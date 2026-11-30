@@ -188,12 +188,12 @@ export function DocBuilder({ mode, prefill }: { mode: BuilderMode; prefill?: Bui
   return (
     <div className="flex flex-col gap-5">
       {mode !== 'order' && company.data && !company.data.ready && (
-        <Alert tone="warn">Set the company state and GSTIN in Settings → Company before issuing GST documents. Until then tax can&apos;t be worked out.</Alert>
+        <Alert tone="warn">Set the company state and GSTIN in Settings → Company first.</Alert>
       )}
       <Card>
         <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <SelectField label="Customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)} error={fe.customerId} wrapperClassName="lg:col-span-2">
-            <option value="">Choose a doctor, hospital or clinic…</option>
+            <option value="">Choose…</option>
             {customers.data?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.code})</option>)}
           </SelectField>
           <SelectField label="Deliver to" value={ship?.id ?? ''} onChange={(e) => setShipId(e.target.value)} disabled={!customer}>
@@ -201,7 +201,7 @@ export function DocBuilder({ mode, prefill }: { mode: BuilderMode; prefill?: Bui
           </SelectField>
           {mode !== 'order' ? <TextField label={mode === 'invoice' ? 'Invoice date' : 'Date'} type="date" value={date} onChange={(e) => setDate(e.target.value)} /> : (
             <SelectField label="Who will deliver it" required value={handler} onChange={(e) => setHandler(e.target.value)} error={fe.assignedToId}
-              hint={staff.error ? errorMessage(staff.error) : 'They get the delivery. Anyone can make the invoice and pack it meanwhile.'}>
+              hint={staff.error ? errorMessage(staff.error) : undefined}>
               <option value="" disabled>Choose…</option>
               {handlers.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
               <option value={NOBODY}>Not assigned yet</option>
@@ -215,12 +215,12 @@ export function DocBuilder({ mode, prefill }: { mode: BuilderMode; prefill?: Bui
           )}
           {customer && ship && mode !== 'order' && (
             <p className="self-end pb-2 text-sm text-muted lg:col-span-2">
-              GST: <strong className="text-ink">{companyState === ship.stateCode ? 'CGST + SGST' : 'IGST'}</strong> (deliver to {stateByCode(ship.stateCode)?.name}) · terms {customer.paymentTermsDays} days
+              GST: <strong className="text-ink">{companyState === ship.stateCode ? 'CGST + SGST' : 'IGST'}</strong> ({stateByCode(ship.stateCode)?.name}) · terms {customer.paymentTermsDays} days
             </p>
           )}
         </CardBody>
         <button type="button" aria-expanded={showExtra} onClick={() => setShowExtra(!showExtra)} className="flex w-full items-center gap-1 border-t border-line px-5 py-2 text-sm text-teal-700 hover:bg-aqua-50">
-          <ChevronDown className={cn('size-4 transition-transform', showExtra && 'rotate-180')} aria-hidden /> {mode === 'order' ? 'Patient / surgery details' : 'More details (buyer’s order, dispatch, terms)'}
+          <ChevronDown className={cn('size-4 transition-transform', showExtra && 'rotate-180')} aria-hidden /> {mode === 'order' ? 'Patient / surgery details' : 'More details'}
         </button>
         {showExtra && (
           <CardBody className="grid gap-4 border-t border-line sm:grid-cols-3">
@@ -231,7 +231,7 @@ export function DocBuilder({ mode, prefill }: { mode: BuilderMode; prefill?: Bui
               <TextField label="Destination" placeholder={ship?.city} value={extra.destination} onChange={(e) => setExtra({ ...extra, destination: e.target.value })} />
               <TextField label="Terms of delivery" value={extra.termsOfDelivery} onChange={(e) => setExtra({ ...extra, termsOfDelivery: e.target.value })} wrapperClassName="sm:col-span-2" />
             </>}
-            {mode === 'proforma' && <TextField label="Valid until" type="date" value={extra.validUntil} onChange={(e) => setExtra({ ...extra, validUntil: e.target.value })} hint="Blank uses the default from Settings" />}
+            {mode === 'proforma' && <TextField label="Valid until" type="date" value={extra.validUntil} onChange={(e) => setExtra({ ...extra, validUntil: e.target.value })} />}
             {mode === 'order' && <>
               <TextField label="Patient name (optional)" value={extra.patientName} onChange={(e) => setExtra({ ...extra, patientName: e.target.value })} />
               <TextField label="Surgery date (optional)" type="date" value={extra.surgeryDate} onChange={(e) => setExtra({ ...extra, surgeryDate: e.target.value })} />
@@ -244,7 +244,7 @@ export function DocBuilder({ mode, prefill }: { mode: BuilderMode; prefill?: Bui
       <Card>
         <CardHeader title="Items" description={`${lines.length} line(s), ${units} unit(s)`} />
         <CardBody className="flex flex-col gap-3">
-          <ScanField ref={scan} onScan={onScan} placeholder="Find products below, or scan a barcode" />
+          <ScanField ref={scan} onScan={onScan} placeholder="Scan a barcode" />
           {msg && <Alert tone={msg.tone === 'danger' ? 'danger' : msg.tone === 'warn' ? 'warn' : 'ok'}>{msg.text}</Alert>}
           <VariantPicker onPick={(v) => { if (!customerId) { setMsg({ tone: 'danger', text: 'Choose the customer first' }); return; } void addVariant(v); }} />
         </CardBody>
@@ -289,17 +289,17 @@ export function DocBuilder({ mode, prefill }: { mode: BuilderMode; prefill?: Bui
         {orderValue != null && (
           <div className="flex flex-col items-end border-t border-line px-5 py-4 text-sm">
             <p><span className="font-semibold">Order value</span> <span className="num ml-6 text-lg font-semibold">{rupees(orderValue)}</span></p>
-            <p className="text-xs text-muted">At this customer’s prices, before GST. GST is added on the tax invoice.</p>
+            <p className="text-xs text-muted">Before GST</p>
           </div>
         )}
       </Card>
 
       {m.error && <Alert>{Object.keys(fe).length && !Object.keys(fe).some((k) => k.startsWith('lines')) ? 'Please correct the highlighted fields.' : errorMessage(m.error)}</Alert>}
       <div className="flex flex-wrap items-center justify-end gap-3">
-        {shortSerials.map((l) => { const n = Math.max(1, l.wanted ?? 0) - l.serials.length; return <span key={l.key} className="text-sm text-warn">Tick {n} serial{n === 1 ? '' : 's'} for {l.name}{l.label ? ` ${l.label}` : ''}{l.serials.length === 0 ? ' (or remove the line)' : ''}</span>; })}
-        {lines.some((l) => l.qty < 1 && !(mode === 'invoice' && l.trackSerial)) && <span className="text-sm text-warn">Each line needs a quantity of at least 1.</span>}
-        {serialProblems && <span className="text-sm text-warn">Each serial-tracked item needs one serial per unit.</span>}
-        {noHandler && <span className="text-sm text-warn">Choose who will deliver this order (or “Not assigned yet”).</span>}
+        {shortSerials.map((l) => { const n = Math.max(1, l.wanted ?? 0) - l.serials.length; return <span key={l.key} className="text-sm text-warn">Tick {n} serial{n === 1 ? '' : 's'} for {l.name}{l.label ? ` ${l.label}` : ''}</span>; })}
+        {lines.some((l) => l.qty < 1 && !(mode === 'invoice' && l.trackSerial)) && <span className="text-sm text-warn">Quantity must be at least 1.</span>}
+        {serialProblems && <span className="text-sm text-warn">One serial per unit needed.</span>}
+        {noHandler && <span className="text-sm text-warn">Choose who will deliver.</span>}
         {/* Stays disabled after saving until the new page opens (proformas have no idempotency key, so a second click would save twice). */}
         <Button size="lg" disabled={!customerId || !lines.length || serialProblems || zeroQty || noHandler || m.isSuccess} loading={m.isPending || m.isSuccess} onClick={submit}>{TITLES[mode]}{total != null ? ` · ${rupees(total)}` : ''}</Button>
       </div>
@@ -333,7 +333,7 @@ function StockPick({ line, onChange }: { line: BuilderLine; onChange: (p: Partia
   return (
     <div>
       <select aria-label={`Batch for ${line.name}`} value={line.batchId ?? ''} onChange={(e) => onChange({ batchId: e.target.value || null })} className="h-9 max-w-64 rounded-md border border-line bg-white px-2 text-sm">
-        <option value="">Auto (earliest expiry first)</option>
+        <option value="">Auto (earliest expiry)</option>
         {batches.map((b) => <option key={`${b.batchId}-${b.location.id}`} value={b.batchId}>{b.batchNo}{b.expiryDate ? ` · ${formatDate(b.expiryDate)}` : ''} · {b.qty}</option>)}
       </select>
       <div className={cn('text-xs', total < line.qty ? 'text-danger' : 'text-muted')}>{total} in stock</div>

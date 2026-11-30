@@ -15,7 +15,7 @@ import { IntegrationsSection } from './integrations-section';
 
 const TABS = [
   ['company', 'Company'],
-  ['bank', 'Bank, UPI & signature'],
+  ['bank', 'Bank & signature'],
   ['numbering', 'Document numbering'],
   ['documents', 'Terms & declaration'],
   ['masters', 'GST rates & units'],

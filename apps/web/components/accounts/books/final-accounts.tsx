@@ -19,28 +19,28 @@ const fyStart = (today = istDateString()) => `${financialYear(today).slice(0, 4)
 
 /** Reports index: the final accounts and the books, as in Tally's Display menu. */
 export function ReportsIndex() {
-  const tiles: [string, typeof Scale, string, string][] = [
-    ['trial-balance', Scale, 'Trial Balance', 'Group-wise closing balances, Dr and Cr'],
-    ['profit-loss', FileText, 'Profit & Loss A/c', 'Trading account to gross profit, then net profit'],
-    ['balance-sheet', Scale, 'Balance Sheet', 'Liabilities and assets as on a date'],
-    ['group-summary', BookOpen, 'Group Summary', 'A group’s ledgers with opening, debit, credit, closing'],
-    ['cash-bank', Landmark, 'Cash / Bank Book', 'Each cash and bank account: receipts, payments, balance'],
-    ['sales-register', Receipt, 'Sales Register', 'Month-wise sales, then each invoice'],
-    ['purchase-register', ShoppingBag, 'Purchase Register', 'Month-wise purchases, then each bill'],
-    ['gstr-3b', FileText, 'GSTR-3B', 'Outward tax, input tax credit and net payable for a month'],
+  const tiles: [string, typeof Scale, string][] = [
+    [`${REPORTS}/trial-balance`, Scale, 'Trial Balance'],
+    [`${REPORTS}/profit-loss`, FileText, 'Profit & Loss'],
+    [`${REPORTS}/balance-sheet`, Scale, 'Balance Sheet'],
+    [`${REPORTS}/group-summary`, BookOpen, 'Group Summary'],
+    [`${REPORTS}/cash-bank`, Landmark, 'Cash / Bank Book'],
+    [`${REPORTS}/sales-register`, Receipt, 'Sales Register'],
+    [`${REPORTS}/purchase-register`, ShoppingBag, 'Purchase Register'],
+    [`${REPORTS}/gstr-3b`, FileText, 'GSTR-3B'],
+    [DAYBOOK, BookOpen, 'Day Book'],
+    [LEDGERS, FileText, 'Ledgers'],
   ];
   return (
     <>
-      <PageHeader title="Reports" description="Every report prints in Tally’s layout and downloads to Excel." />
+      <PageHeader title="Reports" />
       <BooksTabs />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {tiles.map(([slug, Icon, title, hint]) => (
-          <Link key={slug} href={`${REPORTS}/${slug}`} className="flex items-start gap-3 rounded-[var(--radius-card)] border border-line bg-white px-4 py-4 hover:border-teal hover:bg-aqua-50">
-            <Icon className="mt-0.5 size-5 text-teal-700" aria-hidden /><span><span className="block font-semibold">{title}</span><span className="block text-sm text-muted">{hint}</span></span>
+        {tiles.map(([href, Icon, title]) => (
+          <Link key={href} href={href} className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-white px-4 py-4 hover:border-teal hover:bg-aqua-50">
+            <Icon className="size-5 text-teal-700" aria-hidden /><span className="font-semibold">{title}</span>
           </Link>
         ))}
-        <Link href={DAYBOOK} className="flex items-start gap-3 rounded-[var(--radius-card)] border border-line bg-white px-4 py-4 hover:border-teal hover:bg-aqua-50"><BookOpen className="mt-0.5 size-5 text-teal-700" aria-hidden /><span><span className="block font-semibold">Day Book</span><span className="block text-sm text-muted">Every voucher, by date, type or ledger</span></span></Link>
-        <Link href={LEDGERS} className="flex items-start gap-3 rounded-[var(--radius-card)] border border-line bg-white px-4 py-4 hover:border-teal hover:bg-aqua-50"><FileText className="mt-0.5 size-5 text-teal-700" aria-hidden /><span><span className="block font-semibold">Ledger</span><span className="block text-sm text-muted">Open any ledger from the chart of accounts</span></span></Link>
       </div>
     </>
   );
@@ -55,7 +55,7 @@ export function TrialBalance({ asOf: start }: { asOf?: string }) {
   const rows = (d?.rows ?? []).filter((r) => detailed || r.kind === 'group');
   return (
     <>
-      <PageHeader title="Trial Balance" description={d ? `${tallyDate(d.booksFrom)} to ${tallyDate(d.asOf)} · closing balances` : undefined}
+      <PageHeader title="Trial Balance" description={d ? `${tallyDate(d.booksFrom)} to ${tallyDate(d.asOf)}` : undefined}
         actions={<PrintExcel pdf={`/api/books/report/trial-balance${qs({ asOf, detailed: detailed ? '1' : '0' })}`} excel={excelUrl('books-trial-balance', { to: asOf })} />} />
       <BooksTabs />
       <AsOnBar value={asOf} onChange={setAsOf}><Detailed value={detailed} onChange={setDetailed} /></AsOnBar>
@@ -65,7 +65,7 @@ export function TrialBalance({ asOf: start }: { asOf?: string }) {
           <THead><tr><Th>Particulars</Th><Th className="text-right">Debit</Th><Th className="text-right">Credit</Th></tr></THead>
           <tbody>
             {!d && <LoadingRow cols={3} error={q.error} />}
-            {d && rows.length === 0 && <EmptyRow cols={3}>No balances yet.</EmptyRow>}
+            {d && rows.length === 0 && <EmptyRow cols={3}>No balances yet</EmptyRow>}
             {rows.map((r) => (
               <Tr key={r.key} className={r.kind === 'group' && r.level === 0 ? 'bg-canvas/60' : ''}>
                 <Td style={{ paddingLeft: `${1.25 + r.level * 1.25}rem` }} className={cn(r.kind === 'group' ? (r.level === 0 ? 'font-semibold text-navy' : 'font-medium') : 'text-sm italic text-muted')}>
@@ -81,7 +81,7 @@ export function TrialBalance({ asOf: start }: { asOf?: string }) {
           </tbody>
         </Table>
       </Card>
-      {d?.openingDifference && <p className="mt-3 text-sm text-muted">The opening balances (ledgers ₹{formatINR(Math.abs(d.openingLedgerTotal))} {d.openingLedgerTotal < 0 ? 'Cr' : 'Dr'}, plus opening stock ₹{formatINR(d.openingStock)}) don’t net to zero; Tally shows the gap as “Difference in opening balances”. Correct the openings in the ledgers to clear it.</p>}
+      {d?.openingDifference && <p className="mt-3 text-sm text-warn">Opening balances don’t match: ledgers ₹{formatINR(Math.abs(d.openingLedgerTotal))} {d.openingLedgerTotal < 0 ? 'Cr' : 'Dr'}, opening stock ₹{formatINR(d.openingStock)}.</p>}
     </>
   );
 }
@@ -101,7 +101,7 @@ export function ProfitLoss({ from, to }: { from?: string; to?: string }) {
   });
   return (
     <>
-      <PageHeader title="Profit & Loss A/c" description={d ? `${tallyDate(d.from)} to ${tallyDate(d.to)} · opening and closing stock at cost from the stock register` : undefined}
+      <PageHeader title="Profit & Loss" description={d ? `${tallyDate(d.from)} to ${tallyDate(d.to)}` : undefined}
         actions={<PrintExcel pdf={`/api/books/report/profit-loss${qs({ ...range, detailed: detailed ? '1' : '0' })}`} excel={excelUrl('books-profit-loss', range)} />} />
       <BooksTabs />
       <RangeBar value={range} onChange={setRange}><Detailed value={detailed} onChange={setDetailed} /></RangeBar>
@@ -143,7 +143,7 @@ export function BalanceSheet({ asOf: start }: { asOf?: string }) {
   });
   return (
     <>
-      <PageHeader title="Balance Sheet" description={d ? `as at ${tallyDate(d.asOf)} · current period from ${tallyDate(d.periodStart)}` : undefined}
+      <PageHeader title="Balance Sheet" description={d ? `As at ${tallyDate(d.asOf)} · period from ${tallyDate(d.periodStart)}` : undefined}
         actions={<PrintExcel pdf={`/api/books/report/balance-sheet${qs({ asOf, detailed: detailed ? '1' : '0' })}`} excel={excelUrl('books-balance-sheet', { to: asOf })} />} />
       <BooksTabs />
       <AsOnBar value={asOf} onChange={setAsOf}><Detailed value={detailed} onChange={setDetailed} /></AsOnBar>
@@ -152,7 +152,7 @@ export function BalanceSheet({ asOf: start }: { asOf?: string }) {
       {d && (
         <div className="flex flex-col gap-4">
           {d.totals.liabilities !== d.totals.assets && <Alert>The two sides differ by ₹{formatINR(Math.abs(d.totals.liabilities - d.totals.assets))}.</Alert>}
-          {d.openingDifference && <Alert tone="warn">There is a difference in the opening balances of ₹{formatINR(d.openingDifference.debit || d.openingDifference.credit)}. Correct the ledger openings (or the capital) to clear it.</Alert>}
+          {d.openingDifference && <Alert tone="warn">Opening balances differ by ₹{formatINR(d.openingDifference.debit || d.openingDifference.credit)}.</Alert>}
           <Card className="overflow-hidden">
             <TFormat left={d.liabilities.map(entry)} right={d.assets.map(entry)} total={Math.max(d.totals.liabilities, d.totals.assets)} leftTitle="Liabilities" rightTitle="Assets" detailed={detailed} />
           </Card>
@@ -183,7 +183,7 @@ export function GroupSummary({ group: startGroup, from, to }: { group?: string; 
           <THead><tr><Th>Particulars</Th><Th className="text-right">Opening Balance</Th><Th className="text-right">Debit</Th><Th className="text-right">Credit</Th><Th className="text-right">Closing Balance</Th></tr></THead>
           <tbody>
             {!d && <LoadingRow cols={5} error={q.error} />}
-            {d && d.rows.length === 0 && <EmptyRow cols={5}>Nothing in this group for the period.</EmptyRow>}
+            {d && d.rows.length === 0 && <EmptyRow cols={5}>No entries</EmptyRow>}
             {d?.rows.map((r) => (
               <Tr key={r.key}>
                 <Td className={r.kind === 'group' ? 'font-semibold' : r.kind === 'stock' ? 'italic' : ''}>

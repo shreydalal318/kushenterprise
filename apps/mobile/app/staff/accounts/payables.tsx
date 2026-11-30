@@ -3,7 +3,7 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { AGEING_BUCKETS, PAYMENT_MODE_LABEL, tallyDate, type PaymentMode } from '@kush/core';
-import { ageText, BillCard, NoAccountsAccess, owedText, WebsiteNote } from '@/components/accounts/purchases/common';
+import { ageText, BillCard, NoAccountsAccess, owedText } from '@/components/accounts/purchases/common';
 import { Amount, EmptyCard, Failed, ListShell, Muted, SearchBox } from '@/components/sales/common';
 import { Card, H2, Loading, P, Row, Screen } from '@/components/ui';
 import { useCan } from '@/lib/auth';
@@ -19,7 +19,7 @@ import { trpc } from '@/lib/trpc';
 export default function WhoWeOwe() {
   const { supplierId } = useLocalSearchParams<{ supplierId?: string }>();
   const can = useCan();
-  if (!can('VIEW_ACCOUNTS')) return <Screen><Stack.Screen options={{ title: 'Who we owe' }} /><NoAccountsAccess what="what we owe suppliers" /></Screen>;
+  if (!can('VIEW_ACCOUNTS')) return <Screen><Stack.Screen options={{ title: 'Payables' }} /><NoAccountsAccess what="payables" /></Screen>;
   return supplierId ? <SupplierOwed supplierId={supplierId} /> : <OwedList />;
 }
 
@@ -30,7 +30,7 @@ function OwedList() {
   const term = search.trim().toLowerCase();
   const rows = (q.data?.rows ?? []).filter((r) => !term || `${r.name} ${r.code}`.toLowerCase().includes(term));
   const t = q.data?.totals;
-  const title = <Stack.Screen options={{ title: 'Who we owe' }} />;
+  const title = <Stack.Screen options={{ title: 'Payables' }} />;
   return (
     <ListShell top={<SearchBox value={search} onChange={setSearch} placeholder="Search supplier" />}>
       {title}
@@ -39,14 +39,13 @@ function OwedList() {
           refreshing={pulling} onRefresh={() => { setPulling(true); void q.refetch().finally(() => setPulling(false)); }}
           ListHeaderComponent={t ? (
             <Card>
-              <Amount k="We owe suppliers" v={rupees(t.outstanding)} strong />
-              {t.overdue > 0 && <Amount k="Overdue (past the due date)" v={rupees(t.overdue)} tone="danger" />}
-              {t.onAccount > 0 && <Amount k="Paid in advance (on account)" v={rupees(t.onAccount)} />}
+              <Amount k="Total" v={rupees(t.outstanding)} strong />
+              {t.overdue > 0 && <Amount k="Overdue" v={rupees(t.overdue)} tone="danger" />}
+              {t.onAccount > 0 && <Amount k="Paid in advance" v={rupees(t.onAccount)} />}
               {!!ageText(t.ageing) && <Muted>{ageText(t.ageing)}</Muted>}
-              <WebsiteNote />
             </Card>
           ) : undefined}
-          ListEmptyComponent={<EmptyCard icon={term ? 'search-outline' : 'checkmark-done-circle-outline'} title={term ? `No supplier matches “${search.trim()}”` : 'We owe nothing'} hint={term ? undefined : 'Every supplier bill is paid.'} />}
+          ListEmptyComponent={<EmptyCard icon={term ? 'search-outline' : 'checkmark-done-circle-outline'} title={term ? `No supplier matches “${search.trim()}”` : 'Nothing to pay'} />}
           renderItem={({ item: r }) => (
             <Pressable accessibilityRole="button" accessibilityLabel={`${r.name}, ${owedText(r.outstanding)}`} onPress={() => router.push(`/staff/accounts/payables?supplierId=${r.supplierId}`)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
               <Card style={r.overdue > 0 ? { borderColor: C.danger } : undefined}>
@@ -60,7 +59,7 @@ function OwedList() {
                 </Row>
                 {r.overdue > 0 && <Text style={{ fontSize: 15, color: C.danger, fontWeight: '700' }}>{`${rupees(r.overdue)} overdue (up to ${r.maxOverdueDays} days)`}</Text>}
                 {!!ageText(r.ageing) && <Muted>{ageText(r.ageing)}</Muted>}
-                {r.onAccount > 0 && <Muted>{`${rupees(r.onAccount)} paid in advance, not yet set against a bill`}</Muted>}
+                {r.onAccount > 0 && <Muted>{`${rupees(r.onAccount)} paid in advance`}</Muted>}
               </Card>
             </Pressable>
           )} />
@@ -85,16 +84,16 @@ function SupplierOwed({ supplierId }: { supplierId: string }) {
         ListHeaderComponent={
           <View style={{ gap: 10 }}>
             <Card>
-              <Amount k="We owe" v={owedText(d.outstanding)} strong tone={d.outstanding < 0 ? 'ok' : undefined} />
+              <Amount k="Due" v={owedText(d.outstanding)} strong tone={d.outstanding < 0 ? 'ok' : undefined} />
               {d.overdue > 0 && <Amount k="Overdue" v={rupees(d.overdue)} tone="danger" />}
-              {d.onAccount > 0 && <Amount k="Paid in advance (on account)" v={rupees(d.onAccount)} />}
+              {d.onAccount > 0 && <Amount k="Paid in advance" v={rupees(d.onAccount)} />}
               {AGEING_BUCKETS.some((b) => d.ageing[b] > 0) && <Muted>{ageText(d.ageing)}</Muted>}
               <Muted>{`${d.supplier.paymentTermsDays} days’ credit${d.supplier.mobile ? ` · ${d.supplier.mobile}` : ''}`}</Muted>
             </Card>
             <H2>{d.pendingBills.length ? `Pending bills (${d.pendingBills.length})` : 'Pending bills'}</H2>
           </View>
         }
-        ListEmptyComponent={<EmptyCard icon="checkmark-done-circle-outline" title="No pending bills" hint="Every bill from this supplier is paid." />}
+        ListEmptyComponent={<EmptyCard icon="checkmark-done-circle-outline" title="No pending bills" />}
         renderItem={({ item: b }) => <BillCard showSupplier={false} b={{ ...b, total: b.opening, due: b.pending }} />}
         ListFooterComponent={
           <View style={{ gap: 10, marginTop: 6 }}>
@@ -102,7 +101,6 @@ function SupplierOwed({ supplierId }: { supplierId: string }) {
               <Card>
                 <H2>Paid in advance</H2>
                 {d.unapplied.map((p) => <Amount key={p.id} k={`${p.number} · ${tallyDate(p.date)}`} v={rupees(p.left)} />)}
-                <Muted>Not yet set against a bill.</Muted>
               </Card>
             )}
             <H2>Recent payments</H2>
@@ -119,7 +117,6 @@ function SupplierOwed({ supplierId }: { supplierId: string }) {
                       {p.onAccount > 0 && <Text style={{ fontSize: 15, color: C.warn, fontWeight: '600' }}>{`${rupees(p.onAccount)} kept on account`}</Text>}
                     </Card>
                   ))}
-            <WebsiteNote />
           </View>
         } />
     </ListShell>

@@ -38,23 +38,22 @@ export default function Customers() {
           <View style={{ gap: 8 }}>
             <SearchBox value={search} onChange={setSearch} placeholder="Name, code, mobile or GSTIN" />
             <Pills value={type} options={TYPES} onChange={setType} />
-            <LinkButton title={filters ? 'Hide more filters' : 'More filters'} icon={<Ionicons name="options-outline" size={18} color={C.teal700} />} onPress={() => setFilters(!filters)} />
+            <LinkButton title={filters ? 'Hide filters' : 'Filters'} icon={<Ionicons name="options-outline" size={18} color={C.teal700} />} onPress={() => setFilters(!filters)} />
             {filters && (
               <Card>
                 <Picker label="Looked after by" value={assigned} onChange={setAssigned} options={[{ value: '', label: 'Anyone' }, ...(staff.data ?? []).map((u) => ({ value: u.id, label: u.name }))]} />
-                <Check label="Show inactive customers too" value={inactive} onChange={setInactive} />
+                <Check label="Show inactive" value={inactive} onChange={setInactive} />
               </Card>
             )}
             {list.error && <Failed error={list.error} busy={list.isFetching} onRetry={() => void list.refetch()} />}
             {!list.data && !list.error && <Loading />}
-            {list.data && <Note>{rows.length === 500 ? 'Showing the first 500. Search to find others.' : `${rows.length} customer${rows.length === 1 ? '' : 's'}`}</Note>}
+            {list.data && <Note>{rows.length === 500 ? 'First 500 shown' : `${rows.length} customer${rows.length === 1 ? '' : 's'}`}</Note>}
           </View>
         }
         ListEmptyComponent={list.data ? (
           <Card style={{ alignItems: 'center', paddingVertical: 24 }}>
             <Ionicons name={term ? 'search-outline' : 'people-outline'} size={36} color={C.teal700} />
-            <P style={{ fontWeight: '700', textAlign: 'center' }}>{term ? `No customer matches “${term}”` : 'No customers here yet'}</P>
-            <Note style={{ textAlign: 'center' }}>{term ? 'Check the spelling, or search by mobile or code.' : 'Tap New customer to add the first one.'}</Note>
+            <P style={{ fontWeight: '700', textAlign: 'center' }}>{term ? `No customer matches “${term}”` : 'No customers yet'}</P>
           </Card>
         ) : undefined}
         renderItem={({ item: c }) => (

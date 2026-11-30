@@ -33,7 +33,6 @@ export default function Stock() {
           <Card style={{ alignItems: 'center', paddingVertical: 28 }}>
             <Ionicons name="search-outline" size={36} color={C.teal700} />
             <P style={{ fontWeight: '700', textAlign: 'center' }}>{term ? `No product matches “${term}”` : 'No products yet'}</P>
-            <Small style={{ textAlign: 'center' }}>{term ? 'Try part of the name, or the product code.' : 'Products added on the website show up here.'}</Small>
           </Card>
         ) : undefined}
         renderItem={({ item: r }) => {
@@ -64,7 +63,7 @@ function Sizes({ productId }: { productId: string }) {
   if (!st.data) return st.error ? <Alert>{errorText(st.error)}</Alert> : <Loading />;
   const today = istDateString();
   const all = st.data.variants.filter((v) => v.isActive);
-  if (!all.length) return <Small>This product has no sizes.</Small>;
+  if (!all.length) return <Small>No sizes</Small>;
   const term = vq.trim().toLowerCase();
   const shown = term ? all.filter((v) => `${v.label ?? ''} ${v.sku}`.toLowerCase().includes(term)) : all;
   const expiry = (v: (typeof all)[number]) => !v.qty || !v.nearestExpiry ? null : (
@@ -74,7 +73,7 @@ function Sizes({ productId }: { productId: string }) {
   );
   return (
     <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10 }}>
-      {st.data.product.isLens && <LinkButton title="Open the power grid (what to reorder)" icon={<Ionicons name="grid-outline" size={18} color={C.teal700} />} onPress={() => router.push(`/staff/stock-reports/powers/${productId}`)} />}
+      {st.data.product.isLens && <LinkButton title="Power grid" icon={<Ionicons name="grid-outline" size={18} color={C.teal700} />} onPress={() => router.push(`/staff/stock-reports/powers/${productId}`)} />}
       {all.length > 12 && <TextInput accessibilityLabel="Find a power or size" value={vq} onChangeText={setVq} placeholder="Find a power or size" style={s.input} placeholderTextColor="#9aa5b1" autoCorrect={false} autoCapitalize="none" />}
       {!shown.length && <Small>No size matches “{vq.trim()}”.</Small>}
       {all.length > 8 ? (

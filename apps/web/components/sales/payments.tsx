@@ -23,9 +23,9 @@ export function PaymentsScreen() {
   const rec = trpc.ledger.receivables.useQuery(undefined, { enabled: tab === 'receivables' });
   return (
     <>
-      <PageHeader title="Payments" description="Money received, applied to invoices. Anything not applied stays on the customer’s account." actions={<Button onClick={() => setOpen(true)}><Plus className="size-4" aria-hidden /> Record payment</Button>} />
+      <PageHeader title="Payments" actions={<Button onClick={() => setOpen(true)}><Plus className="size-4" aria-hidden /> Record payment</Button>} />
       <div role="tablist" className="mb-4 flex w-fit rounded-lg bg-white p-0.5 ring-1 ring-line">
-        {([['payments', 'Received'], ['receivables', 'Outstanding']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('h-9 rounded-md px-3 text-sm', tab === k ? 'bg-aqua-100 font-semibold text-navy' : 'text-muted')}>{l}</button>)}
+        {([['payments', 'Received'], ['receivables', 'Receivables']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('h-9 rounded-md px-3 text-sm', tab === k ? 'bg-aqua-100 font-semibold text-navy' : 'text-muted')}>{l}</button>)}
       </div>
       <Card className="overflow-hidden">
         {tab === 'payments' ? (
@@ -97,12 +97,12 @@ export function RecordPaymentDialog({ onClose, customerId: initialCustomer, invo
           <SelectField label="Mode" value={v.mode} onChange={(e) => setV({ ...v, mode: e.target.value as PaymentMode })}>{PAYMENT_MODES.map((m) => <option key={m} value={m}>{PAYMENT_MODE_LABEL[m]}</option>)}</SelectField>
           <TextField label="UTR / cheque no." value={v.reference} onChange={(e) => setV({ ...v, reference: e.target.value })} />
         </div>
-        <Checkbox label="Apply to the oldest invoices automatically" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+        <Checkbox label="Auto-apply to oldest invoices" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
         {!auto && ledger.data && (
           <Table minWidth={520}>
             <THead><tr><Th>Invoice</Th><Th>Date</Th><Th className="text-right">Due</Th><Th>Status</Th><Th className="w-32">Apply (₹)</Th></tr></THead>
             <tbody>
-              {ledger.data.openInvoices.length === 0 && <EmptyRow cols={5}>No unpaid invoices. The payment will stay on account.</EmptyRow>}
+              {ledger.data.openInvoices.length === 0 && <EmptyRow cols={5}>No unpaid invoices</EmptyRow>}
               {ledger.data.openInvoices.map((i) => (
                 <Tr key={i.id}>
                   <Td className="font-mono text-sm">{i.number}</Td><Td>{formatDate(i.date)}</Td><Td className="num">{rupees(i.due)}</Td><Td><PaymentBadge status={i.status} /></Td>

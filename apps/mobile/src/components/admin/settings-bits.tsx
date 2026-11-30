@@ -15,7 +15,7 @@ export type Settings = RouterOutputs['settings']['get'];
 export function OwnerOnly({ title, children }: { title: string; children: ReactNode }) {
   const { me } = useAuth();
   const head = <Stack.Screen options={{ title }} />;
-  if (me?.role !== 'OWNER') return <Screen>{head}<Alert tone="warn">Only the owner can change settings.</Alert></Screen>;
+  if (me?.role !== 'OWNER') return <Screen>{head}<Alert tone="warn">Owner only.</Alert></Screen>;
   return <>{head}{children}</>;
 }
 
@@ -43,7 +43,6 @@ export function SaveBar({ error, saving, dirty, onSave }: { error: unknown; savi
   return (
     <>
       {error ? <Alert>{errorText(error)}</Alert> : null}
-      {!dirty && !saving && <Note style={{ textAlign: 'center' }}>Nothing changed yet.</Note>}
       <Button title="Save changes" loading={saving} disabled={!dirty} onPress={onSave} />
     </>
   );
@@ -69,18 +68,18 @@ export function ChipEditor<T extends string | number>({ label, values, onChange,
             <Ionicons name="close" size={18} color={C.muted} />
           </Pressable>
         ))}
-        {!values.length && <Note>None yet.</Note>}
+        {!values.length && <Note>None</Note>}
       </View>
       {!full && (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
           <View style={{ flex: 1 }}>
-            <Input label={`Add to ${label.toLowerCase()}`} value={draft} onChangeText={setDraft} placeholder={placeholder} keyboardType={numeric ? 'decimal-pad' : 'default'}
+            <Input label="Add" accessibilityLabel={`Add to ${label.toLowerCase()}`} value={draft} onChangeText={setDraft} placeholder={placeholder} keyboardType={numeric ? 'decimal-pad' : 'default'}
               autoCapitalize="none" onSubmitEditing={add} returnKeyType="done" maxLength={20} style={{ borderRadius: R.md }} />
           </View>
           <View style={{ paddingBottom: 2 }}><SmallButton icon="add" title="Add" disabled={parsed == null} onPress={add} /></View>
         </View>
       )}
-      {full && <Note>{`At most ${max}. Remove one to add another.`}</Note>}
+      {full && <Note>{`Max ${max}`}</Note>}
     </View>
   );
 }

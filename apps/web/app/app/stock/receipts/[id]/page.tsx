@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { requireStaff } from '@/lib/session';
 import { ReceiptDetail } from '@/components/stock/receipts';
 
-export const metadata: Metadata = { title: 'Goods receipt' };
+export const metadata: Metadata = { title: 'Receipt' };
 
 export default async function ReceiptPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
   await requireStaff();

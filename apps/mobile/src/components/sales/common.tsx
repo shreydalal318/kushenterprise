@@ -172,24 +172,23 @@ export function ShareLink({ kind, id }: { kind: 'invoice' | 'proforma' | 'credit
   const m = trpc.integrations.shareLink.useMutation();
   const [openError, setOpenError] = useState<string | null>(null);
   const d = m.data;
-  const make = () => { setOpenError(null); m.mutate({ kind, id }, { onSuccess: () => showDone('Link ready', 'Send it by WhatsApp, email or any app below.') }); };
-  if (m.isIdle) return <LinkButton title="Send a link (WhatsApp, email)" icon={<Ionicons name="link-outline" size={18} color={C.teal700} />} onPress={make} />;
+  const make = () => { setOpenError(null); m.mutate({ kind, id }, { onSuccess: () => showDone('Link ready') }); };
+  if (m.isIdle) return <LinkButton title="Share link" icon={<Ionicons name="link-outline" size={18} color={C.teal700} />} onPress={make} />;
   if (m.isPending) return <Loading />;
   if (m.error || !d) return <View style={{ gap: 8 }}><Alert>{errorText(m.error)}</Alert><Button variant="secondary" title="Try again" onPress={make} /></View>;
   const message = `${d.title} from Kush Enterprise:\n${d.url}\n(Link valid for ${d.expiresInDays} days)`;
   const mobile = (d.contact?.mobile ?? '').replace(/\D/g, '');
-  const go = (url: string) => void Linking.openURL(url).catch(() => setOpenError('Could not open that app on this phone. Use “Share another way”.'));
+  const go = (url: string) => void Linking.openURL(url).catch(() => setOpenError('Could not open that app.'));
   const mail = `mailto:${d.contact?.email ?? ''}?subject=${encodeURIComponent(d.title)}&body=${encodeURIComponent(`Dear ${d.contact?.name ?? 'Sir/Madam'},\n\nPlease find ${d.title} here:\n${d.url}\n\nThe link is valid for ${d.expiresInDays} days.\n\nRegards,\nKush Enterprise`)}`;
   return (
     <View style={{ gap: 8 }}>
-      <Muted>{`Anyone with this link can open this one PDF for ${d.expiresInDays} days.`}</Muted>
+      <Muted>{`Valid for ${d.expiresInDays} days`}</Muted>
       <Text selectable style={{ fontSize: 15, color: C.navy, backgroundColor: C.canvas, borderRadius: R.md, padding: 10 }}>{d.url}</Text>
       <Button variant="secondary" title={`WhatsApp${d.contact?.mobile ? ` ${d.contact.mobile}` : ''}`} icon={<Ionicons name="logo-whatsapp" size={20} color={C.ok} />}
         onPress={() => go(`https://wa.me/${mobile}?text=${encodeURIComponent(message)}`)} />
       <Button variant="secondary" title={`Email${d.contact?.email ? ` ${d.contact.email}` : ''}`} icon={<Ionicons name="mail-outline" size={20} color={C.navy} />} onPress={() => go(mail)} />
-      <LinkButton title="Share another way" icon={<Ionicons name="share-outline" size={18} color={C.teal700} />}
-        onPress={() => void Share.share({ message, title: d.title }).catch(() => setOpenError('Sharing is not available here. Hold the link above to copy it.'))} />
-      {!d.contact?.mobile && <Muted>No mobile number saved for {d.contact?.name ?? 'this customer'}: WhatsApp will ask you to pick a chat.</Muted>}
+      <LinkButton title="Other apps" icon={<Ionicons name="share-outline" size={18} color={C.teal700} />}
+        onPress={() => void Share.share({ message, title: d.title }).catch(() => setOpenError('Sharing is not available here.'))} />
       {!!openError && <Alert tone="warn">{openError}</Alert>}
     </View>
   );
@@ -225,7 +224,7 @@ export function CustomerPicker({ customers, onPick }: { customers: Customer[]; o
           <P>{c.name}</P><Muted>{customerLine(c)}</Muted>
         </Pressable>
       ))}
-      {matches.length > 12 && <Muted>{`Showing 12 of ${matches.length}. Type more of the name to find others.`}</Muted>}
+      {matches.length > 12 && <Muted>{`12 of ${matches.length} shown`}</Muted>}
       {!matches.length && <Muted>{term ? `No customer matches “${search.trim()}”.` : 'No customers yet.'}</Muted>}
     </Card>
   );
@@ -282,7 +281,7 @@ export function EmptyCard({ icon, title, hint }: { icon: Icon; title: string; hi
 
 /** Proforma state in plain words. */
 const PROFORMA_WORD: Record<string, [string, 'ok' | 'warn' | 'danger' | 'teal' | 'neutral']> = {
-  DRAFT: ['Not sent yet', 'neutral'], SENT: ['Sent', 'teal'], CONVERTED: ['Invoiced', 'ok'], EXPIRED: ['Expired', 'warn'], CANCELLED: ['Cancelled', 'danger'],
+  DRAFT: ['Draft', 'neutral'], SENT: ['Sent', 'teal'], CONVERTED: ['Invoiced', 'ok'], EXPIRED: ['Expired', 'warn'], CANCELLED: ['Cancelled', 'danger'],
 };
 export const proformaWord = (s: string) => (PROFORMA_WORD[s] ?? [s, 'neutral'])[0];
 export const ProformaBadge = ({ status }: { status: string }) => <Badge label={proformaWord(status)} tone={(PROFORMA_WORD[status] ?? [status, 'neutral'])[1]} />;

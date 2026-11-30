@@ -19,7 +19,7 @@ export default function Proformas() {
   const [pulling, setPulling] = useState(false);
   const list = trpc.proformas.list.useQuery({ q: term || undefined }, { enabled: allowed, placeholderData: (prev) => prev });
   const title = <Stack.Screen options={{ title: 'Proforma' }} />;
-  if (!allowed) return <ListShell>{title}<View style={{ padding: 16 }}><Alert tone="warn">You can’t see proformas. Ask the owner to give you that permission.</Alert></View></ListShell>;
+  if (!allowed) return <ListShell>{title}<View style={{ padding: 16 }}><Alert tone="warn">You can’t see proformas.</Alert></View></ListShell>;
   const refresh = () => { setPulling(true); void list.refetch().finally(() => setPulling(false)); };
 
   return (
@@ -29,8 +29,7 @@ export default function Proformas() {
       {list.error && !list.data ? <Failed padded error={list.error} busy={list.isFetching} onRetry={() => void list.refetch()} /> : !list.data ? <Loading /> : (
         <FlatList data={list.data} keyExtractor={(p) => p.id} contentContainerStyle={{ padding: 12, paddingTop: 4, gap: 10 }} keyboardShouldPersistTaps="handled"
           refreshing={pulling} onRefresh={refresh}
-          ListHeaderComponent={<Muted>A proforma is a quote at the customer’s prices. No stock is taken until it becomes a tax invoice.</Muted>}
-          ListEmptyComponent={<EmptyCard icon={term ? 'search-outline' : 'document-text-outline'} title={term ? `No proformas match “${term}”` : 'No proformas yet'} hint={term ? 'Check the number or the customer’s name.' : can('CREATE_PROFORMA') ? 'Tap New proforma to make a quote.' : undefined} />}
+          ListEmptyComponent={<EmptyCard icon={term ? 'search-outline' : 'document-text-outline'} title={term ? `No proformas match “${term}”` : 'No proformas yet'} />}
           renderItem={({ item: p }) => (
             <Pressable accessibilityRole="button" accessibilityLabel={`Proforma ${p.number}, ${p.customer.name}, ${rupees(p.total)}`} onPress={() => router.push(`/staff/proformas/${p.id}`)}>
               {({ pressed }) => (

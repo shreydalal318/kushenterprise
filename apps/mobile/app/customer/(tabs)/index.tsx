@@ -45,9 +45,9 @@ export default function OrderScreen() {
   const header = (
     <View style={{ gap: 12 }}>
       {outbox.map((o) => (
-        <Notice key={o.id} tone={o.error ? 'danger' : 'warn'}>{o.error ? `Not sent: ${o.label}. ${o.error}` : `Waiting for internet: ${o.label}. It is saved on this phone and will be sent automatically.`}</Notice>
+        <Notice key={o.id} tone={o.error ? 'danger' : 'warn'}>{o.error ? `Not sent: ${o.label}. ${o.error}` : `Waiting for internet: ${o.label}`}</Notice>
       ))}
-      {outbox.some((o) => o.error) && <Button variant="secondary" title="Remove orders that were not sent" onPress={() => outbox.filter((o) => o.error).forEach((o) => void discard(o.id))} />}
+      {outbox.some((o) => o.error) && <Button variant="secondary" title="Remove unsent" onPress={() => outbox.filter((o) => o.error).forEach((o) => void discard(o.id))} />}
       {!searching && recent.length > 0 && (
         <View style={{ gap: 8 }}>
           <Text style={{ fontWeight: '700', color: C.navy, fontSize: 17 }}>Order again</Text>
@@ -120,7 +120,7 @@ export default function OrderScreen() {
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={list.data ? (
           <View style={{ alignItems: 'center', gap: 10, paddingVertical: 24 }}>
-            <Note style={{ textAlign: 'center' }}>Nothing found. Try another name or power, or see all products.</Note>
+            <Note style={{ textAlign: 'center' }}>Nothing found</Note>
             <Button variant="secondary" title="See all products" onPress={clear} />
           </View>
         ) : undefined}
@@ -162,7 +162,7 @@ export default function OrderScreen() {
           style={({ pressed }) => ({ position: 'absolute', left: 16, right: 16, bottom: 12, minHeight: 60, backgroundColor: pressed ? C.teal : C.teal700, borderRadius: R.lg, paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', elevation: 4, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } })}>
           <View>
             <Text style={{ color: C.white, fontWeight: '700', fontSize: 16 }}>{cart.count} item{cart.count === 1 ? '' : 's'}{priced.data ? ` · ${rupees(total)}` : ''}</Text>
-            <Text style={{ color: C.aqua100, fontSize: 13 }}>GST is added on the invoice</Text>
+            <Text style={{ color: C.aqua100, fontSize: 13 }}>+ GST</Text>
           </View>
           <Row style={{ gap: 4 }}><Ionicons name="cart" size={20} color={C.white} /><Text style={{ color: C.white, fontWeight: '700', fontSize: 16 }}>Go to cart</Text></Row>
         </Pressable>

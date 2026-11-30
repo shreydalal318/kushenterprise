@@ -12,7 +12,7 @@ export function MastersSection({ s }: { s: Settings }) {
   const fe = fieldErrors(save.error);
   const v = f.values!;
   return (
-    <SectionForm title="GST rates & units" description="Choices offered in the product master. Each product stores its own HSN code and rate; confirm rates with your accountant."
+    <SectionForm title="GST rates & units"
       onSubmit={() => save.mutate(v)} saving={save.isPending} saved={save.isSuccess} dirty={f.dirty} error={save.error}>
       <ChipList label="GST rates (%)" values={v.gstRates} inputType="number" placeholder="e.g. 5" format={(x) => `${x}%`} parse={Number} onChange={(x) => f.set('gstRates', x as number[])} />
       {fe.gstRates && <p className="text-xs text-danger">{fe.gstRates}</p>}

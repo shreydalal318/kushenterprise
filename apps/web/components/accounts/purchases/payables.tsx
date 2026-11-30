@@ -23,17 +23,17 @@ export function PayablesScreen() {
   const tot = q.data?.totals;
   return (
     <>
-      <PageHeader title="Payables" description="What we owe each supplier: the balance in the books, bills pending (opening bills from Tally included), what is overdue and how old it is." />
+      <PageHeader title="Payables" />
       {tot && (
         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          <Card className="col-span-2 px-4 py-3"><p className="text-xs text-muted">We owe</p><p className="text-2xl font-semibold text-navy">{rupees(tot.outstanding)}</p>{tot.advances > 0 && <p className="text-xs text-muted">{rupees(tot.advances)} paid in advance</p>}</Card>
+          <Card className="col-span-2 px-4 py-3"><p className="text-xs text-muted">Outstanding</p><p className="text-2xl font-semibold text-navy">{rupees(tot.outstanding)}</p>{tot.advances > 0 && <p className="text-xs text-muted">{rupees(tot.advances)} advance</p>}</Card>
           <Card className="px-4 py-3"><p className="text-xs text-muted">Overdue</p><p className={cn('text-lg font-semibold', tot.overdue > 0 && 'text-danger')}>{rupees(tot.overdue)}</p></Card>
           {AGEING_BUCKETS.map((b) => <Card key={b} className="px-4 py-3"><p className="text-xs text-muted">{b} days</p><p className="text-lg font-semibold">{rupees(tot.ageing[b])}</p></Card>)}
         </div>
       )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <label className="relative"><span className="sr-only">Search</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Supplier name or code" className={`${sel} w-60 pl-9`} /></label>
+          <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search" className={`${sel} w-60 pl-9`} /></label>
         <label className="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm"><input type="checkbox" className="size-4 accent-teal-700" checked={overdueOnly} onChange={(e) => setOverdueOnly(e.target.checked)} /> Overdue only</label>
       </div>
       <Card className="overflow-hidden">
@@ -41,7 +41,7 @@ export function PayablesScreen() {
           <THead><tr><Th>Supplier</Th><Th className="text-right">Balance (books)</Th><Th className="text-right">Bills pending</Th><Th className="text-right">Overdue</Th>{AGEING_BUCKETS.map((b) => <Th key={b} className="text-right">{b} days</Th>)}<Th className="text-right">On account</Th></tr></THead>
           <tbody>
             {!q.data && <LoadingRow cols={9} error={q.error} />}
-            {q.data && rows.length === 0 && <EmptyRow cols={9}>{t || overdueOnly ? 'No supplier matches.' : 'We owe nothing. Every supplier bill is paid.'}</EmptyRow>}
+            {q.data && rows.length === 0 && <EmptyRow cols={9}>{t || overdueOnly ? 'No match' : 'Nothing to pay'}</EmptyRow>}
             {rows.map((r) => (
               <Tr key={r.supplierId} className="hover:bg-aqua-50/60">
                 <Td><Link className="font-medium text-navy hover:underline" href={`${PAYABLES}/${r.supplierId}`}>{r.name}</Link><div className="text-xs text-muted">{r.code} · {r.bills} bill(s) · terms {r.paymentTermsDays} d</div></Td>
@@ -81,17 +81,13 @@ export function SupplierPayablesScreen({ supplierId }: { supplierId: string }) {
         <Card className="col-span-2 px-4 py-3"><p className="text-xs text-muted">Balance (books)</p><p className={cn('text-2xl font-semibold', d.outstanding > 0 ? 'text-navy' : 'text-ok')}>{cr(d.outstanding)}</p>{d.overdue > 0 && <p className="text-xs text-danger">{rupees(d.overdue)} overdue</p>}{d.onAccount > 0 && <p className="text-xs text-muted">{rupees(d.onAccount)} on account</p>}</Card>
         {AGEING_BUCKETS.map((b) => <Card key={b} className="px-4 py-3"><p className="text-xs text-muted">{b} days</p><p className="text-lg font-semibold">{rupees(d.ageing[b])}</p></Card>)}
       </div>
-      {d.pending !== round(d.outstanding + d.onAccount) && d.outstanding > 0 && (
-        <p className="text-sm text-muted">Bills pending {rupees(d.pending)}{d.onAccount > 0 ? `, less ${rupees(d.onAccount)} on account` : ''}; the rest of the balance is from entries not set against a bill (debit notes, journals or the opening balance).</p>
-      )}
-
       <Card className="overflow-hidden">
         {/* Tally's bill-wise Pending Bills. */}
         <CardHeader title="Pending Bills" description={d.pendingBills.length ? `${d.pendingBills.length} bill(s), ${rupees(d.pending)} pending` : undefined} />
         <Table minWidth={780}>
           <THead><tr><Th>Date</Th><Th>Ref. No.</Th><Th className="text-right">Opening Amount</Th><Th className="text-right">Pending Amount</Th><Th>Due on</Th><Th className="text-right">Overdue by days</Th><Th>Status</Th></tr></THead>
           <tbody>
-            {d.pendingBills.length === 0 && <EmptyRow cols={7}>No pending bills.</EmptyRow>}
+            {d.pendingBills.length === 0 && <EmptyRow cols={7}>No pending bills</EmptyRow>}
             {d.pendingBills.map((b) => (
               <Tr key={b.id}>
                 <Td className="whitespace-nowrap">{tallyDate(b.billDate)}</Td>
@@ -109,7 +105,7 @@ export function SupplierPayablesScreen({ supplierId }: { supplierId: string }) {
                 <Td><Link className="text-sm text-teal-700 hover:underline" href={`${PAYMENTS}/${p.id}`}>On account ({p.number})</Link></Td>
                 <Td className="num whitespace-nowrap">{amt(p.amount)} Dr</Td>
                 <Td className="num whitespace-nowrap font-semibold text-warn">{amt(p.left)} Dr</Td>
-                <Td colSpan={3} className="text-xs text-muted">Advance not yet applied to a bill</Td>
+                <Td colSpan={3} className="text-xs text-muted">Unapplied advance</Td>
               </Tr>
             ))}
             {(d.pendingBills.length > 0 || d.unapplied.length > 0) && (
@@ -119,7 +115,7 @@ export function SupplierPayablesScreen({ supplierId }: { supplierId: string }) {
         </Table>
       </Card>
 
-      {d.ledger ? <TallyLedger ledgerId={d.ledger.id} title={`Ledger: ${d.ledger.name}`} /> : <Card className="px-5 py-4 text-sm text-muted">No entries in the books for this supplier yet.</Card>}
+      {d.ledger ? <TallyLedger ledgerId={d.ledger.id} title={`Ledger: ${d.ledger.name}`} /> : <Card className="px-5 py-4 text-sm text-muted">No ledger entries yet</Card>}
     </div>
   );
 }

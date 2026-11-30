@@ -15,12 +15,12 @@ import { ScanField, type ScanFieldHandle } from './scan-field';
 type Result = RouterOutputs['scan']['resolve'];
 const BAD = ['EXPIRED', 'OUT_OF_STOCK', 'SERIAL_NOT_IN_STOCK', 'INACTIVE'];
 const WARN_TEXT: Record<string, string> = {
-  EXPIRED: 'This batch has EXPIRED. Do not sell or use.',
-  OUT_OF_STOCK: 'Out of stock: no units on hand.',
-  BATCH_NOT_IN_STOCK: 'This batch is not in stock (other batches are).',
-  SERIAL_NOT_IN_STOCK: 'This serial number is not in stock (already sold or returned).',
-  INACTIVE: 'This item is marked inactive.',
-  NEAR_EXPIRY: 'Expires within 30 days.',
+  EXPIRED: 'Batch EXPIRED. Do not sell or use.',
+  OUT_OF_STOCK: 'Out of stock',
+  BATCH_NOT_IN_STOCK: 'Batch not in stock',
+  SERIAL_NOT_IN_STOCK: 'Serial not in stock',
+  INACTIVE: 'Item inactive',
+  NEAR_EXPIRY: 'Expires within 30 days',
 };
 const VIA: Record<string, string> = { barcode: 'Internal code', gs1: 'Manufacturer GS1 code', gtin: 'Manufacturer EAN/GTIN', alias: 'Linked manufacturer code', serial: 'Serial number' };
 
@@ -50,7 +50,7 @@ export function ScanLookup() {
 
   return (
     <>
-      <PageHeader title="Scan" description="Scan the barcode on any box (GS1 DataMatrix, EAN, the maker's own code) or a serial number to see stock, batch and expiry. USB, Bluetooth or the camera. Unknown codes can be linked to an item here once." />
+      <PageHeader title="Scan" />
       <ScanField ref={field} onScan={onScan} busy={busy} className="mb-5" />
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <div className="min-w-0">
@@ -115,7 +115,7 @@ function FoundCard({ r }: { r: Extract<Result, { found: true }> }) {
             {r.serial && <div><p className="text-xs text-muted">Serial</p><p className="font-mono font-semibold">{r.serial.serialNo} <Badge tone={r.serial.status === 'IN_STOCK' ? 'ok' : 'danger'}>{r.serial.status.replace(/_/g, ' ').toLowerCase()}</Badge></p></div>}
           </div>
         )}
-        {r.suggested && <p className="text-sm">Pick first (FEFO): batch <strong className="font-mono">{r.suggested.batchNo}</strong>{r.suggested.expiryDate ? `, expires ${formatDate(r.suggested.expiryDate)}` : ''}.</p>}
+        {r.suggested && <p className="text-sm">Pick first: batch <strong className="font-mono">{r.suggested.batchNo}</strong>{r.suggested.expiryDate ? ` · exp ${formatDate(r.suggested.expiryDate)}` : ''}</p>}
         {r.stock.batches.length > 0 && (
           <Table minWidth={420}>
             <THead><tr><Th>Batch</Th><Th>Expiry</Th><Th>Location</Th><Th className="text-right">Qty</Th></tr></THead>
@@ -124,7 +124,7 @@ function FoundCard({ r }: { r: Extract<Result, { found: true }> }) {
             </tbody>
           </Table>
         )}
-        <Link href={`/app/stock/product/${r.product.id}`} className="text-sm text-teal-700 hover:underline">Open stock for this product →</Link>
+        <Link href={`/app/stock/product/${r.product.id}`} className="text-sm text-teal-700 hover:underline">Stock →</Link>
       </CardBody>
     </Card>
   );

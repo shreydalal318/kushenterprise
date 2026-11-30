@@ -17,24 +17,24 @@ export default function Returns() {
   const [pulling, setPulling] = useState(false);
   const [flash, setFlash] = useFlash('supplier-returns');
   const q = trpc.inventory.supplierReturns.useQuery(undefined, { enabled: can('MANAGE_STOCK') });
-  if (!can('MANAGE_STOCK')) return <NoAccess title="Returns to supplier">Returns to supplier need the “Manage stock” permission. Ask the owner.</NoAccess>;
+  if (!can('MANAGE_STOCK')) return <NoAccess title="Returns">You can’t see returns.</NoAccess>;
   const term = search.trim().toLowerCase();
   const rows = (q.data ?? []).filter((r) => !term || `${r.number} ${r.supplier} ${r.reason}`.toLowerCase().includes(term));
   return (
     <ListScreen
       top={
         <>
-          <Stack.Screen options={{ title: 'Returns to supplier' }} />
+          <Stack.Screen options={{ title: 'Returns' }} />
           <Done message={flash} onShown={() => setFlash(null)} />
-          <SearchBox value={search} onChange={setSearch} placeholder="Debit note no., supplier or reason" />
+          <SearchBox value={search} onChange={setSearch} placeholder="Search debit note, supplier or reason" />
           {q.error && <Failed error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />}
           {!q.data && !q.error && <Loading />}
         </>
       }
-      footer={<Button title="Return goods to a supplier" icon={<Ionicons name="return-up-back-outline" size={20} color={C.white} />} onPress={() => router.push('/staff/stock-reports/new-return')} />}
+      footer={<Button title="New return" icon={<Ionicons name="return-up-back-outline" size={20} color={C.white} />} onPress={() => router.push('/staff/stock-reports/new-return')} />}
       data={rows} keyExtractor={(r) => r.id}
       refreshing={pulling} onRefresh={() => { setPulling(true); void q.refetch().finally(() => setPulling(false)); }}
-      ListEmptyComponent={q.data ? <EmptyCard title={term ? `Nothing matches “${search.trim()}”` : 'No returns yet'} hint={term ? undefined : 'Damaged or near-expiry goods sent back to a supplier show up here.'} /> : undefined}
+      ListEmptyComponent={q.data ? <EmptyCard title={term ? `Nothing matches “${search.trim()}”` : 'No returns yet'} /> : undefined}
       renderItem={({ item: r }) => (
         <TapCard label={`Debit note ${r.number}, ${r.units} units to ${r.supplier}`}>
           <Row style={{ justifyContent: 'space-between' }}>

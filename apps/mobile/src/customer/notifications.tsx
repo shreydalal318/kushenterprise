@@ -16,13 +16,13 @@ export function CustomerMessages() {
   const utils = trpc.useUtils();
   const q = trpc.notifications.list.useQuery({ limit: 100 });
   const mark = trpc.notifications.markRead.useMutation({ onSuccess: () => utils.notifications.invalidate() });
-  const markAll = () => mark.mutate({}, { onSuccess: () => toast('All messages marked as read') });
+  const markAll = () => mark.mutate({}, { onSuccess: () => toast('Marked as read') });
   if (!q.data) return q.error ? <Screen><ErrorBox text={errorText(q.error)} onRetry={() => void q.refetch()} busy={q.isFetching} /></Screen> : <Loading />;
   const unread = q.data.filter((n) => !n.readAt).length;
   return (
     <Screen>
       {q.data.length === 0 ? (
-        <EmptyState icon={<Ionicons name="chatbubble-ellipses-outline" size={44} color={C.teal700} />} text="No messages yet. We'll send you one here each time your order moves to the next step." />
+        <EmptyState icon={<Ionicons name="chatbubble-ellipses-outline" size={44} color={C.teal700} />} text="No messages yet" />
       ) : (
         <>
           {unread > 0 && <Button variant="secondary" title={`Mark all ${unread} as read`} loading={mark.isPending} onPress={markAll} />}

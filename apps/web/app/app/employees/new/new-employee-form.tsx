@@ -21,18 +21,18 @@ export function NewEmployeeForm() {
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); create.mutate({ ...v, permissions: permissions as never }); }} className="flex flex-col gap-6">
-      <PageHeader title="Add employee" description="They sign in with the temporary password below and must choose their own on first sign-in." />
+      <PageHeader title="Add employee" />
       <Card>
         <CardHeader title="Details" />
         <CardBody className="grid gap-4 sm:grid-cols-2">
           <TextField label="Full name" value={v.name} onChange={set('name')} error={fe.name} required autoFocus />
-          <TextField label="Mobile" type="tel" placeholder="98765 43210" value={v.mobile} onChange={set('mobile')} error={fe.mobile} hint="Also used for OTP sign-in" />
+          <TextField label="Mobile" type="tel" placeholder="98765 43210" value={v.mobile} onChange={set('mobile')} error={fe.mobile} />
           <TextField label="Email" type="email" value={v.email} onChange={set('email')} error={fe.email} />
-          <TextField label="Temporary password" type="text" autoComplete="off" value={v.password} onChange={set('password')} error={fe.password} hint="At least 10 characters with letters and a number" required />
+          <TextField label="Temporary password" type="text" autoComplete="off" placeholder="10+ characters, letters and a number" value={v.password} onChange={set('password')} error={fe.password} required />
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title="Permissions" description="Untick anything this person should not see or do. The server enforces these on every request." />
+        <CardHeader title="Permissions" />
         <CardBody><PermissionPicker value={permissions} onChange={setPermissions} /></CardBody>
       </Card>
       {create.error && <Alert>{Object.keys(fe).length ? 'Please correct the highlighted fields.' : errorMessage(create.error)}</Alert>}

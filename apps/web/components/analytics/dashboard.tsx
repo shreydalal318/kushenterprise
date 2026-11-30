@@ -25,7 +25,7 @@ function Delta({ now, before }: { now: number; before: number }) {
   if (!before) return null;
   const pct = Math.round(((now - before) / Math.abs(before)) * 100);
   const up = pct >= 0;
-  return <span className={cn('inline-flex items-center gap-0.5 text-xs font-medium', up ? 'text-ok' : 'text-danger')}>{up ? <ArrowUpRight className="size-3.5" aria-hidden /> : <ArrowDownRight className="size-3.5" aria-hidden />}{Math.abs(pct)}% vs last month (same days)</span>;
+  return <span className={cn('inline-flex items-center gap-0.5 text-xs font-medium', up ? 'text-ok' : 'text-danger')}>{up ? <ArrowUpRight className="size-3.5" aria-hidden /> : <ArrowDownRight className="size-3.5" aria-hidden />}{Math.abs(pct)}% vs last month</span>;
 }
 
 /** analytics.home has no unassigned count, so count the open ones from the order list (refreshed whenever orders change). */
@@ -51,7 +51,7 @@ function OwnerView({ d, notAssigned }: { d: NonNullable<Home['owner']>; notAssig
       </div>
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
         <Card>
-          <CardHeader title="Sales, last 30 days" description="Daily sales before GST, net of returns; compared with the 30 days before." actions={<Link href="/app/analytics" className="text-sm text-teal-700 hover:underline">Analytics →</Link>} />
+          <CardHeader title="Sales" actions={<Link href="/app/analytics" className="text-sm text-teal-700 hover:underline">Analytics →</Link>} />
           <CardBody>
             <LineChart title="Daily sales, last 30 days compared with the previous 30 days" series={[
               { name: 'Last 30 days', points: d.trend.current.map((p) => ({ label: dayLabel(p.date), value: p.sales })) },
@@ -60,7 +60,7 @@ function OwnerView({ d, notAssigned }: { d: NonNullable<Home['owner']>; notAssig
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="Orders waiting" description="Make the tax invoice, then dispatch." />
+          <CardHeader title="Orders waiting" />
           <ul className="divide-y divide-line">
             {WAITING.map((w) => (
               <li key={w.status}><Link href={`/app/orders?status=${w.status}`} className="flex items-center justify-between px-5 py-2.5 text-sm hover:bg-aqua-50"><span className="font-medium text-navy">{w.label}</span><span className="text-lg font-semibold tabular-nums">{w.statuses.reduce((t, s) => t + (d.pendingOrders[s] ?? 0), 0)}</span></Link></li>
@@ -77,17 +77,17 @@ function OwnerView({ d, notAssigned }: { d: NonNullable<Home['owner']>; notAssig
             <Link href="/app/stock/low" className="flex justify-between hover:underline"><span className="text-muted">Low stock</span><strong className={cn('tabular-nums', d.stock.lowCount && 'text-warn')}>{d.stock.lowCount} item(s)</strong></Link>
             <Link href="/app/stock/low" className="flex justify-between hover:underline"><span className="text-muted">Out of stock</span><strong className={cn('tabular-nums', d.stock.outCount && 'text-danger')}>{d.stock.outCount} item(s)</strong></Link>
             <Link href="/app/stock/expiring" className="flex justify-between hover:underline"><span className="text-muted">Expiring within {d.stock.expiryWindowDays} days</span><strong className="tabular-nums">{d.stock.expiringUnits} unit(s){d.stock.expiringValue != null ? ` · ${rupees(d.stock.expiringValue)}` : ''}</strong></Link>
-            {d.stock.expiredUnits > 0 && <p className="flex items-center gap-1.5 text-danger"><AlertTriangle className="size-4" aria-hidden /> {d.stock.expiredUnits} expired unit(s) still on the shelf</p>}
+            {d.stock.expiredUnits > 0 && <p className="flex items-center gap-1.5 text-danger"><AlertTriangle className="size-4" aria-hidden /> {d.stock.expiredUnits} expired unit(s) in stock</p>}
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="Receivables ageing" actions={<Link href="/app/payments" className="text-sm text-teal-700 hover:underline">Outstanding →</Link>} />
+          <CardHeader title="Receivables ageing" actions={<Link href="/app/payments" className="text-sm text-teal-700 hover:underline">Payments →</Link>} />
           <CardBody><AgeingBar ageing={d.ageing} /></CardBody>
         </Card>
         <Card>
           <CardHeader title="Top overdue" />
           <ul className="divide-y divide-line">
-            {d.topOverdue.length === 0 && <li className="px-5 py-6 text-center text-sm text-muted">Nobody is overdue.</li>}
+            {d.topOverdue.length === 0 && <li className="px-5 py-6 text-center text-sm text-muted">Nothing overdue</li>}
             {d.topOverdue.map((c) => <li key={c.customerId}><Link href={`/app/ledger/${c.customerId}`} className="flex items-center justify-between gap-3 px-5 py-2.5 text-sm hover:bg-aqua-50"><span className="truncate">{c.name}</span><span className="shrink-0 font-semibold tabular-nums text-danger">{rupees(c.overdue)}</span></Link></li>)}
           </ul>
         </Card>
@@ -100,9 +100,9 @@ function StaffView({ s, notAssigned }: { s: Home['staff']; notAssigned?: number 
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
       <Card>
-        <CardHeader title="My orders" description="Orders you're handling that still need work." />
+        <CardHeader title="My orders" />
         <ul className="divide-y divide-line">
-          {s.myOrders.length === 0 && <li className="px-5 py-8 text-center text-sm text-muted">Nothing assigned to you right now.</li>}
+          {s.myOrders.length === 0 && <li className="px-5 py-8 text-center text-sm text-muted">No orders</li>}
           {s.myOrders.map((o) => (
             <li key={o.id}><Link href={`/app/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 hover:bg-aqua-50">
               <div><span className="font-mono text-sm font-medium text-navy">{o.number}</span><div className="text-xs text-muted">{o.customer} · {o.units} unit(s)</div></div>
@@ -117,7 +117,7 @@ function StaffView({ s, notAssigned }: { s: Home['staff']; notAssigned?: number 
         {notAssigned != null && <Link href="/app/orders?assigned=none" className="rounded-xl hover:ring-1 hover:ring-teal"><Card className="flex items-center gap-3 px-4 py-3"><UserRoundX className={cn('size-6', notAssigned > 0 ? 'text-warn' : 'text-teal-700')} aria-hidden /><div><p className="text-xs text-muted">Not assigned</p><p className="text-xl font-semibold">{notAssigned}</p></div></Card></Link>}
         <Card className="flex items-center gap-3 px-4 py-3"><Boxes className="size-6 text-warn" aria-hidden /><div><p className="text-xs text-muted">Low / out of stock</p><p className="text-xl font-semibold">{s.lowCount} / {s.outCount}</p></div></Card>
         <Card className="flex items-center gap-3 px-4 py-3"><Clock className="size-6 text-danger" aria-hidden /><div><p className="text-xs text-muted">Expiring within {s.expiryWindowDays} days</p><p className="text-xl font-semibold">{s.expiringUnits} unit(s)</p>{s.expiredUnits > 0 && <p className="text-xs text-danger">{s.expiredUnits} already expired</p>}</div></Card>
-        <Card className="flex items-center gap-3 px-4 py-3"><PackageCheck className="size-6 text-ok" aria-hidden /><Link href="/app/scan" className="text-sm font-semibold text-teal-700 hover:underline">Scan to look up an item →</Link></Card>
+        <Card className="flex items-center gap-3 px-4 py-3"><PackageCheck className="size-6 text-ok" aria-hidden /><Link href="/app/scan" className="text-sm font-semibold text-teal-700 hover:underline">Scan →</Link></Card>
       </div>
     </div>
   );

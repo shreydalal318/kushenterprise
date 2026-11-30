@@ -31,7 +31,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <ul className="mt-3 flex flex-col gap-2 text-sm">
               <li><Link className="hover:text-white" href="/products">Products</Link></li>
               <li><Link className="hover:text-white" href="/about">About us</Link></li>
-              <li><Link className="hover:text-white" href="/contact">Contact &amp; enquiry</Link></li>
+              <li><Link className="hover:text-white" href="/contact">Contact</Link></li>
               <li><Link className="hover:text-white" href="/login">Customer login</Link></li>
             </ul>
           </div>
@@ -41,7 +41,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               {c.addressLines.length > 0 && <li className="flex gap-2"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{c.addressLines.join(', ')}{c.state ? `, ${c.state}` : ''}</span></li>}
               {c.phone && <li className="flex gap-2"><Phone className="mt-0.5 size-4 shrink-0" aria-hidden /><a className="hover:text-white" href={`tel:${c.phone.replace(/\s/g, '')}`}>{c.phone}</a></li>}
               {c.email && <li className="flex gap-2"><Mail className="mt-0.5 size-4 shrink-0" aria-hidden /><a className="hover:text-white" href={`mailto:${c.email}`}>{c.email}</a></li>}
-              {!c.addressLines.length && !c.phone && !c.email && <li><Link className="hover:text-white" href="/contact">Send us an enquiry →</Link></li>}
+              {!c.addressLines.length && !c.phone && !c.email && <li><Link className="hover:text-white" href="/contact">Contact →</Link></li>}
             </ul>
           </div>
         </div>

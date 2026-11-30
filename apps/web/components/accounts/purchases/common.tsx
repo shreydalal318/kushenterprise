@@ -45,14 +45,14 @@ export function SupplierFilter({ value, onChange, label = 'All suppliers' }: { v
 
 /** Owner-only actions that need a reason (cancel a bill, delete a payment). */
 export function ReasonDialog({ title, description, action, busy, error, onConfirm, onClose }: {
-  title: string; description: string; action: string; busy: boolean; error: unknown; onConfirm: (reason: string) => void; onClose: () => void;
+  title: string; description?: string; action: string; busy: boolean; error: unknown; onConfirm: (reason: string) => void; onClose: () => void;
 }) {
   const [reason, setReason] = useState('');
   const fe = fieldErrors(error);
   return (
     <Dialog open onClose={onClose} title={title} size="sm" description={description}
       footer={<><Button variant="secondary" onClick={onClose}>Back</Button><Button variant="danger" loading={busy} disabled={reason.trim().length < 5} onClick={() => onConfirm(reason.trim())}>{action}</Button></>}>
-      <TextAreaField label="Reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} error={fe.reason} hint="At least 5 characters. It is kept in the activity log." />
+      <TextAreaField label="Reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} error={fe.reason} placeholder="At least 5 characters" />
       {!!error && !fe.reason && <div className="mt-3"><Alert>{errorMessage(error)}</Alert></div>}
     </Dialog>
   );
@@ -66,7 +66,7 @@ export function VoucherCard({ voucher }: { voucher: VoucherView }) {
   const rows = [...voucher.entries].sort((a, b) => b.debit - a.debit);
   return (
     <Card className="overflow-hidden">
-      <CardHeader title={`${voucher.vchType} voucher ${voucher.number}`} description={`${tallyDate(voucher.date)}${voucher.cancelled ? ' · cancelled (left out of all balances)' : ''}`} />
+      <CardHeader title={`${voucher.vchType} voucher ${voucher.number}`} description={`${tallyDate(voucher.date)}${voucher.cancelled ? ' · cancelled' : ''}`} />
       <Table minWidth={520}>
         <THead><tr><Th>Particulars</Th><Th className="text-right">Debit</Th><Th className="text-right">Credit</Th></tr></THead>
         <tbody>
@@ -101,7 +101,7 @@ export function TallyLedger({ ledgerId, title = 'Ledger Account' }: { ledgerId: 
           {d && (
             <>
               <Tr className="bg-canvas"><Td>{tallyDate(d.from)}</Td><Td className="font-semibold" colSpan={3}>Opening Balance</Td><Td className="num">{d.opening > 0 ? amt(d.opening) : ''}</Td><Td className="num">{d.opening < 0 ? amt(-d.opening) : ''}</Td><Td className="num whitespace-nowrap font-semibold">{drCr(d.opening)}</Td></Tr>
-              {d.rows.length === 0 && <EmptyRow cols={7}>No entries in this period.</EmptyRow>}
+              {d.rows.length === 0 && <EmptyRow cols={7}>No entries</EmptyRow>}
               {d.rows.map((r, i) => {
                 const h = href(r);
                 return (

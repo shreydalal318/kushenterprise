@@ -47,7 +47,7 @@ export function ExcelButtons({ query, canImport, onApply, applying }: {
       )}
       {error && <span className="text-sm text-danger">{error}</span>}
       {done && <span className="text-sm text-ok">{done}</span>}
-      <Dialog open={!!preview} onClose={() => setPreview(null)} size="xl" title="Review imported prices"
+      <Dialog open={!!preview} onClose={() => setPreview(null)} size="xl" title="Import preview"
         description={preview && `${preview.totalRows} row(s) read: ${preview.changes.length} change(s), ${preview.unchanged} unchanged, ${preview.errors.length} problem(s).`}
         footer={<>
           <Button variant="secondary" onClick={() => setPreview(null)}>Cancel</Button>
@@ -58,17 +58,17 @@ export function ExcelButtons({ query, canImport, onApply, applying }: {
         </>}>
         {preview && (
           <div className="flex flex-col gap-4">
-            {blocked && <Alert>Some rates are above MRP. Fix them in the sheet and import again.</Alert>}
+            {blocked && <Alert>Some rates are above MRP.</Alert>}
             {preview.errors.length > 0 && (
               <Alert tone="warn">
-                <p className="font-medium">These rows were skipped:</p>
+                <p className="font-medium">Skipped rows</p>
                 <ul className="mt-1 list-disc pl-5">{preview.errors.slice(0, 20).map((e, i) => <li key={i}>{e.rowNo ? `Row ${e.rowNo}: ` : ''}{e.message}</li>)}</ul>
               </Alert>
             )}
             <Table minWidth={680}>
               <THead><tr><Th>Product</Th><Th className="text-right">Now</Th><Th className="text-right">New</Th><Th>Valid</Th><Th>Note</Th></tr></THead>
               <tbody>
-                {preview.changes.length === 0 && <EmptyRow cols={5}>Nothing to change.</EmptyRow>}
+                {preview.changes.length === 0 && <EmptyRow cols={5}>No changes</EmptyRow>}
                 {preview.changes.map((c) => (
                   <Tr key={c.productId} className={c.aboveMrp ? 'bg-danger-50' : ''}>
                     <Td><span className="font-mono text-xs">{c.code}</span> {c.name}</Td>

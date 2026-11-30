@@ -33,13 +33,13 @@ export default function Account() {
   const [flash, setFlash] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const nextErr = next ? passwordError(next) : null;
-  const mismatch = !!again && again !== next ? 'The two new passwords are not the same.' : null;
+  const mismatch = !!again && again !== next ? 'Passwords do not match' : null;
   const fe = fieldErrors(change.error);
   const ready = !!cur && !!next && !nextErr && again === next;
 
   const save = () => {
     setFlash(null);
-    change.mutate({ currentPassword: cur, newPassword: next }, { onSuccess: () => { setCur(''); setNext(''); setAgain(''); setFlash('Password changed ✓ Your other phones and computers are signed out.'); } });
+    change.mutate({ currentPassword: cur, newPassword: next }, { onSuccess: () => { setCur(''); setNext(''); setAgain(''); setFlash('Password changed ✓'); } });
   };
   return (
     <Screen footer={
@@ -57,15 +57,13 @@ export default function Account() {
 
       <Card>
         <H2>Change password</H2>
-        <Note>When you change it, your other phones and computers are signed out.</Note>
         <Input label="Current password" secureTextEntry autoCapitalize="none" value={cur} onChangeText={setCur} error={fe.currentPassword} maxLength={200} />
-        <Input label="New password" secureTextEntry autoCapitalize="none" value={next} onChangeText={setNext} error={nextErr ?? fe.newPassword} hint="At least 10 characters, with letters and a number." maxLength={200} />
+        <Input label="New password" secureTextEntry autoCapitalize="none" value={next} onChangeText={setNext} error={nextErr ?? fe.newPassword} placeholder="At least 10 characters" maxLength={200} />
         <Input label="New password again" secureTextEntry autoCapitalize="none" value={again} onChangeText={setAgain} error={mismatch} maxLength={200} />
       </Card>
 
       <Card>
-        <H2>Signed-in devices</H2>
-        <Note>Sign out of any device you don’t recognise.</Note>
+        <H2>Devices</H2>
         {!sessions.data && <Waiting q={sessions} />}
         {revoke.error && !confirmId && <Alert>{errorText(revoke.error)}</Alert>}
         {sessions.data?.map((s) => (
@@ -73,11 +71,11 @@ export default function Account() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Ionicons name={s.client === 'mobile' ? 'phone-portrait-outline' : 'desktop-outline'} size={22} color={C.muted} />
               <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: C.ink }}>{device(s.userAgent, s.client)}</Text>
-              {s.current && <Tag label="This one" tone="teal" />}
+              {s.current && <Tag label="This device" tone="teal" />}
             </View>
             <Note>{`Last used ${formatDateTime(s.lastUsedAt)}${s.ip ? ` · ${s.ip}` : ''} · signed in ${formatDateTime(s.createdAt)}`}</Note>
             {!s.current && (confirmId === s.id ? (
-              <Confirm question="Sign out of this device?" detail="Whoever uses it will have to sign in again." yes="Yes, sign it out" no="No, leave it"
+              <Confirm question="Sign out of this device?" yes="Yes, sign it out" no="No, leave it"
                 busy={revoke.isPending} error={revoke.error} onNo={() => { revoke.reset(); setConfirmId(null); }}
                 onYes={() => revoke.mutate({ id: s.id }, { onSuccess: () => { setConfirmId(null); setFlash(`Signed out of ${device(s.userAgent, s.client)} ✓`); } })} />
             ) : (

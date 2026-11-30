@@ -16,7 +16,7 @@ export default function Receipt() {
   const can = useCan();
   const q = trpc.inventory.receipt.useQuery({ id: id! });
   const [openSerials, setOpenSerials] = useState<string | null>(null);
-  if (!q.data) return q.error ? <FailedScreen title="Goods received" error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : <LoadingScreen title="Goods received" />;
+  if (!q.data) return q.error ? <FailedScreen title="Receipt" error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : <LoadingScreen title="Receipt" />;
   const g = q.data;
   const showRate = g.lines.some((l) => l.rate !== undefined);
   const noBarcode = [...new Map(g.lines.filter((l) => !l.hasBarcode).map((l) => [l.variantId, l])).values()];
@@ -33,15 +33,15 @@ export default function Receipt() {
         {!!g.by && <Line k="Received by" v={g.by} />}
         {g.po && (seesPos ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Open purchase order ${g.po.number}`} onPress={() => router.push(`/staff/purchase-orders/${g.po!.id}`)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-            <Note>Against purchase order</Note>
+            <Note>Purchase order</Note>
             <Row><Text style={{ fontSize: 15, fontWeight: '700', color: C.teal700 }}>{g.po.number}</Text><Ionicons name="chevron-forward" size={16} color={C.teal700} /></Row>
           </Pressable>
-        ) : <Line k="Against purchase order" v={g.po.number} />)}
+        ) : <Line k="Purchase order" v={g.po.number} />)}
       </Card>
       {!!g.note && <Alert tone="info">{g.note}</Alert>}
       {noBarcode.length > 0 && (
         <Card style={{ borderColor: C.warn }}>
-          <P style={{ fontWeight: '700', color: C.warn }}>No barcode linked, so these can’t be scanned yet:</P>
+          <P style={{ fontWeight: '700', color: C.warn }}>No barcode linked</P>
           {noBarcode.map((l) => (
             can('MANAGE_PRODUCTS') ? (
               <Pressable key={l.variantId} accessibilityRole="button" accessibilityLabel={`Link a barcode to ${l.productName} ${l.label ?? ''}`} onPress={() => router.push(`/staff/products/power?productId=${l.productId}&variantId=${l.variantId}`)}
@@ -51,7 +51,6 @@ export default function Receipt() {
               </Pressable>
             ) : <P key={l.variantId}>• {l.productName} {l.label ?? ''}</P>
           ))}
-          {!can('MANAGE_PRODUCTS') && <Note>Ask someone who manages products to link them.</Note>}
         </Card>
       )}
       <H2>Items</H2>

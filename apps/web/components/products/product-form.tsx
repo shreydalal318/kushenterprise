@@ -80,7 +80,7 @@ export function ProductForm({ product }: { product?: Product }) {
           <CardHeader title="Basics" />
           <CardBody className="grid gap-4 sm:grid-cols-2">
             <TextField label="Product name" value={v.name} onChange={t('name')} error={fe.name} required wrapperClassName="sm:col-span-2" />
-            <TextField label="Product code / SKU" value={v.code} onChange={t('code')} error={fe.code} className="uppercase" hint="Lens power SKUs are built from this, e.g. CODE-+21.50" required />
+            <TextField label="Product code / SKU" value={v.code} onChange={t('code')} error={fe.code} className="uppercase" required />
             <TextField label="Model (optional)" value={v.model} onChange={t('model')} error={fe.model} />
             <SelectField label="Category" value={v.categoryId} onChange={(e) => onCategory(e.target.value)} error={fe.categoryId}>
               <option value="">Choose…</option>
@@ -92,7 +92,7 @@ export function ProductForm({ product }: { product?: Product }) {
         </Card>
 
         <Card>
-          <CardHeader title="Tax & pricing" description="Selling rate cannot exceed MRP. Customer-specific prices are set on the Pricing screen." />
+          <CardHeader title="Tax & pricing" />
           <CardBody className="grid gap-4 sm:grid-cols-3">
             <TextField label="HSN code" inputMode="numeric" value={v.hsnCode} onChange={t('hsnCode')} error={fe.hsnCode} />
             <SelectField label="GST rate" value={v.gstRate} onChange={t('gstRate')} error={fe.gstRate}>
@@ -105,14 +105,14 @@ export function ProductForm({ product }: { product?: Product }) {
             <TextField label="MRP (₹)" type="number" step="0.01" min={0} value={v.mrp} onChange={t('mrp')} error={fe.mrp} />
             {showCost ? (
               <TextField label="Purchase cost (₹)" type="number" step="0.01" min={0} value={v.purchaseCost} onChange={t('purchaseCost')} error={fe.purchaseCost}
-                hint={margin != null ? `Margin at default rate: ${margin}%` : 'Visible only to people who can view costs'} />
+                hint={margin != null ? `Margin at default rate: ${margin}%` : undefined} />
             ) : <div />}
-            <TextField label="Reorder level (optional)" type="number" min={0} value={v.reorderLevel} onChange={t('reorderLevel')} error={fe.reorderLevel} hint={`Blank uses the default (${settings.data?.defaultReorderLevel ?? '…'})`} />
+            <TextField label="Reorder level (optional)" type="number" min={0} value={v.reorderLevel} onChange={t('reorderLevel')} error={fe.reorderLevel} placeholder={settings.data ? `Default ${settings.data.defaultReorderLevel}` : undefined} />
           </CardBody>
         </Card>
 
         <Card>
-          <CardHeader title="Lens details" description="Lenses have one variant per power, each with its own stock and barcode." actions={
+          <CardHeader title="Lens details" actions={
             <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="size-4 accent-teal-700" checked={v.isLens} onChange={(e) => set('isLens', e.target.checked)} /> This is a lens</label>
           } />
           {v.isLens && (
@@ -141,8 +141,8 @@ export function ProductForm({ product }: { product?: Product }) {
           <CardBody className="grid gap-1 sm:grid-cols-2">
             <Checkbox label="Track batch / lot number" checked={v.trackBatch} onChange={(e) => set('trackBatch', e.target.checked)} />
             <Checkbox label="Track expiry date (FEFO)" checked={v.trackExpiry} onChange={(e) => set('trackExpiry', e.target.checked)} />
-            <Checkbox label="Track serial number per unit" description="Most IOLs carry a unique serial per lens" checked={v.trackSerial} onChange={(e) => set('trackSerial', e.target.checked)} />
-            <Checkbox label="Show in the public catalogue" description="Prices are never shown publicly" checked={v.showOnWebsite} onChange={(e) => set('showOnWebsite', e.target.checked)} />
+            <Checkbox label="Track serial number per unit" checked={v.trackSerial} onChange={(e) => set('trackSerial', e.target.checked)} />
+            <Checkbox label="Show in the public catalogue" checked={v.showOnWebsite} onChange={(e) => set('showOnWebsite', e.target.checked)} />
           </CardBody>
         </Card>
       </fieldset>

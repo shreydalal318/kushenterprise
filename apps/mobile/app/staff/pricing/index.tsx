@@ -32,9 +32,8 @@ export default function Pricing() {
   const q = tab === 'customers' ? customers : lists;
   const header = (
     <View style={{ gap: 8 }}>
-      <Note>Each customer pays their special price if they have one, else their price list’s rate, else the normal rate. Customers only ever see their own price.</Note>
       <Tabs big value={tab} onChange={setTab} options={[['customers', 'Customer prices'], ['lists', 'Price lists']]} />
-      {tab === 'customers' && <SearchBox value={search} onChange={setSearch} placeholder="Find a customer" />}
+      {tab === 'customers' && <SearchBox value={search} onChange={setSearch} placeholder="Search customer" />}
       {q.error && <Failed error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />}
       {!q.data && !q.error && <Loading />}
     </View>
@@ -56,7 +55,7 @@ export default function Pricing() {
       ) : (
         <FlatList data={lists.data ?? []} keyExtractor={(l) => l.id} contentContainerStyle={{ padding: 12, gap: 10 }}
           ListHeaderComponent={header}
-          ListEmptyComponent={lists.data ? <Card><Note style={{ textAlign: 'center' }}>No price lists yet. A price list (for example “Govt hospitals”) sets rates for every customer on it.</Note></Card> : undefined}
+          ListEmptyComponent={lists.data ? <Card><Note style={{ textAlign: 'center' }}>No price lists yet</Note></Card> : undefined}
           renderItem={({ item: l }) => (
             <Tap label={`Price list ${l.name}`} onPress={() => router.push(`/staff/pricing/list/${l.id}`)}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
@@ -81,7 +80,7 @@ function NewList({ onBack }: { onBack: () => void }) {
   const utils = trpc.useUtils();
   const [v, setV] = useState({ name: '', description: '' });
   const create = trpc.priceLists.create.useMutation({
-    onSuccess: (l) => { void utils.priceLists.list.invalidate(); flashOn(`price-list-${l.id}`, `Price list “${l.name}” made ✓ Next: add products and their rates.`); onBack(); router.push(`/staff/pricing/list/${l.id}`); },
+    onSuccess: (l) => { void utils.priceLists.list.invalidate(); flashOn(`price-list-${l.id}`, `Price list “${l.name}” made ✓`); onBack(); router.push(`/staff/pricing/list/${l.id}`); },
   });
   const fe = fieldErrors(create.error);
   return (

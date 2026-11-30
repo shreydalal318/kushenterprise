@@ -6,15 +6,15 @@ import { Note, type Tone } from './bits';
 /** One word for where an employee's login stands. */
 export function employeeStatus(e: { isActive: boolean; lockedUntil: Date | string | null; mustChangePassword: boolean }): [string, Tone] {
   if (!e.isActive) return ['Deactivated', 'danger'];
-  if (e.lockedUntil && new Date(e.lockedUntil) > new Date()) return ['Locked for now', 'warn'];
-  if (e.mustChangePassword) return ['Not signed in yet', 'warn'];
+  if (e.lockedUntil && new Date(e.lockedUntil) > new Date()) return ['Locked', 'warn'];
+  if (e.mustChangePassword) return ['Not signed in', 'warn'];
   return ['Active', 'ok'];
 }
 
 /** The ticked permissions, grouped like the website's boxes. */
 export function PermissionSummary({ value }: { value: string[] }) {
   const groups = PERMISSION_GROUPS.map((g) => ({ group: g.group, items: g.permissions.filter((p) => value.includes(p)) })).filter((g) => g.items.length);
-  if (!groups.length) return <Note>Nothing ticked yet: they can sign in but can’t see or do anything.</Note>;
+  if (!groups.length) return <Note>No permissions</Note>;
   return (
     <View style={{ gap: 8 }}>
       {groups.map((g) => (

@@ -18,7 +18,7 @@ export default function Ledger() {
   const [pulling, setPulling] = useState(false);
   const f = from.trim(), t = to.trim();
   const q = trpc.inventory.ledger.useQuery({ variantId: variantId!, from: isDay(f) ? f : undefined, to: isDay(t) ? t : undefined }, { enabled: can('MANAGE_STOCK'), placeholderData: (p) => p });
-  if (!can('MANAGE_STOCK')) return <NoAccess title="Stock history">Stock history needs the “Manage stock” permission. Ask the owner.</NoAccess>;
+  if (!can('MANAGE_STOCK')) return <NoAccess title="Stock history">You can’t see stock history.</NoAccess>;
   const d = q.data;
   const tot = (k: string) => d?.totals[k] ?? 0;
   const rows = d ? [...d.rows].reverse() : [];
@@ -31,31 +31,30 @@ export default function Ledger() {
             <Card>
               <Text style={{ fontSize: 18, fontWeight: '700', color: C.navy }}>{d.variant.productName}</Text>
               <Note>{d.variant.label ? `${d.variant.label} · ` : ''}{d.variant.sku}</Note>
-              <View style={{ alignItems: 'flex-start' }}><LinkButton title="Stock and batches" onPress={() => router.push(`/staff/stock-reports/product/${d.variant.productId}`)} /></View>
+              <View style={{ alignItems: 'flex-start' }}><LinkButton title="Batches" onPress={() => router.push(`/staff/stock-reports/product/${d.variant.productId}`)} /></View>
             </Card>
           )}
           <Row style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1 }}><Field label="From (YYYY-MM-DD)" placeholder="Any" keyboardType="numbers-and-punctuation" value={from} onChangeText={setFrom} maxLength={10} error={f && !isDay(f) ? 'Use YYYY-MM-DD' : null} /></View>
-            <View style={{ flex: 1 }}><Field label="To (YYYY-MM-DD)" placeholder="Today" keyboardType="numbers-and-punctuation" value={to} onChangeText={setTo} maxLength={10} error={t && !isDay(t) ? 'Use YYYY-MM-DD' : null} /></View>
+            <View style={{ flex: 1 }}><Field label="From" placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" value={from} onChangeText={setFrom} maxLength={10} error={f && !isDay(f) ? 'Use YYYY-MM-DD' : null} /></View>
+            <View style={{ flex: 1 }}><Field label="To" placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" value={to} onChangeText={setTo} maxLength={10} error={t && !isDay(t) ? 'Use YYYY-MM-DD' : null} /></View>
           </Row>
           {q.error && <Failed error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />}
           {!d && !q.error && <Loading />}
           {d && (
             <Stats>
-              <Stat label={isDay(f) ? `On ${formatDate(f)}` : 'At the start'} value={String(d.opening)} />
-              <Stat label="Now / at the end" value={String(d.closing)} tone="ok" />
+              <Stat label={isDay(f) ? `On ${formatDate(f)}` : 'Opening'} value={String(d.opening)} />
+              <Stat label="Closing" value={String(d.closing)} tone="ok" />
               <Stat label="Received" value={String(tot('GRN') + tot('OPENING'))} />
               <Stat label="Sold" value={String(-tot('SALE'))} />
               <Stat label="Returns" value={String(tot('SALES_RETURN') + tot('PURCHASE_RETURN'))} />
               <Stat label="Adjustments" value={String(tot('ADJUSTMENT'))} />
             </Stats>
           )}
-          {d && rows.length > 0 && <Note>Newest first. The number on the right is the stock after that movement.</Note>}
         </View>
       }
       data={rows} keyExtractor={(r) => r.id} initialNumToRender={20}
       refreshing={pulling} onRefresh={() => { setPulling(true); void q.refetch().finally(() => setPulling(false)); }}
-      ListEmptyComponent={d ? <EmptyCard icon="time-outline" title="No movements in this time" /> : undefined}
+      ListEmptyComponent={d ? <EmptyCard icon="time-outline" title="No movements" /> : undefined}
       renderItem={({ item: r }) => (
         <Card>
           <Row style={{ alignItems: 'flex-start' }}>

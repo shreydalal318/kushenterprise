@@ -35,14 +35,14 @@ export function CartCheckout() {
   const shipping = info.data?.addresses.filter((a) => a.kind === 'SHIPPING') ?? [];
   const billing = info.data?.addresses.find((a) => a.kind === 'BILLING');
 
-  if (placed) return (<><PageHeader title="Cart" /><p className="text-sm text-muted">Order placed. Opening it…</p></>);
-  if (!cart.ready || (ids.length > 0 && !lines.data && !lines.error)) return (<><PageHeader title="Cart" /><p className="text-sm text-muted">Loading your cart…</p></>);
+  if (placed) return (<><PageHeader title="Cart" /><p className="text-sm text-muted">Order placed</p></>);
+  if (!cart.ready || (ids.length > 0 && !lines.data && !lines.error)) return (<><PageHeader title="Cart" /><p className="text-sm text-muted">Loading…</p></>);
   if (ids.length > 0 && !lines.data) return (<><PageHeader title="Cart" /><Alert>{errorMessage(lines.error)} <button className="font-semibold underline" onClick={() => void lines.refetch()}>Try again</button></Alert></>);
-  if (!ids.length) return (<><PageHeader title="Cart" /><Card><CardBody className="py-12 text-center text-sm text-muted">Your cart is empty. <Link className="text-teal-700 hover:underline" href="/portal/catalogue">Browse the catalogue</Link>.</CardBody></Card></>);
+  if (!ids.length) return (<><PageHeader title="Cart" /><Card><CardBody className="py-12 text-center text-sm text-muted">Cart is empty · <Link className="text-teal-700 hover:underline" href="/portal/catalogue">Catalogue</Link></CardBody></Card></>);
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Cart & checkout" description="Prices are your own rates. The final GST invoice is raised when your order is dispatched." />
-      {unavailable.length > 0 && <Alert tone="warn">{unavailable.length} item(s) in your cart are no longer available and will be left out. <button className="underline" onClick={() => unavailable.forEach((id) => cart.set(id, 0))}>Remove them</button></Alert>}
+      <PageHeader title="Cart" />
+      {unavailable.length > 0 && <Alert tone="warn">{unavailable.length} item(s) no longer available. <button className="underline" onClick={() => unavailable.forEach((id) => cart.set(id, 0))}>Remove</button></Alert>}
       <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
         <Card>
           <CardHeader title={`${rows.length} item(s)`} />
@@ -87,7 +87,7 @@ export function CartCheckout() {
               onClick={() => place.mutate({ clientRequestId: requestId.current, shippingAddressId: v.shippingAddressId || null, forDoctorId: v.forDoctorId || null, patientName: v.patientName || null, surgeryDate: v.surgeryDate || null, customerNote: v.customerNote || null, lines: rows.map((l) => ({ variantId: l.variantId, qty: l.qty })) })}>
               Place order
             </Button>
-            <p className="text-xs text-muted">Addresses are kept on your account by Kush Enterprise. Need another one? <Link className="text-teal-700 hover:underline" href="/portal/profile">Ask us from your profile</Link>.</p>
+            <Link className="text-xs text-teal-700 hover:underline" href="/portal/profile">Change address</Link>
           </CardBody>
         </Card>
       </div>

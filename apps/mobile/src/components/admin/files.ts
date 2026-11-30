@@ -14,11 +14,11 @@ export type FileKind = keyof typeof KINDS;
 
 /** Plain words for a refused download ("response has status: 403" means nothing to most people). */
 function plain(status: number, body = ''): Error {
-  if (status === 401) return new Error('Your sign-in has ended. Sign out and sign in again.');
+  if (status === 401) return new Error('Please sign in again.');
   if (status === 403) return new Error('You don’t have permission for this file.');
   if (status === 404) return new Error('That file wasn’t found.');
-  if (status >= 500) return new Error('The server had a problem making the file. Please try again.');
-  return new Error(body.trim().slice(0, 200) || 'The server could not make this file for these dates.');
+  if (status >= 500) return new Error('Server error. Try again.');
+  return new Error(body.trim().slice(0, 200) || 'Could not make this file.');
 }
 
 /**

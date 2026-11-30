@@ -15,8 +15,8 @@ export function DocView({ url, token, onError }: { url: string; token: string | 
       setDisplayZoomControls={false}
       startInLoadingState
       renderLoading={() => <Loading />}
-      onHttpError={(e) => onError(e.nativeEvent.statusCode === 404 ? 'This document was not found, or you can’t see it.' : 'Could not open the preview.')}
-      onError={() => onError('Could not open the preview. Check the internet connection.')}
+      onHttpError={(e) => onError(e.nativeEvent.statusCode === 404 ? 'Document not found.' : 'Could not open the preview.')}
+      onError={() => onError('Could not open the preview.')}
     />
   );
 }

@@ -81,7 +81,7 @@ export function AuditTrail() {
 
   return (
     <>
-      <PageHeader title="Accounting audit trail" description="Every change to the books: who made it, when, and the values before and after. Entries cannot be edited or deleted." />
+      <PageHeader title="Audit trail" />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <select aria-label="Area" className={sel} value={area} onChange={(e) => setArea(e.target.value as AuditArea | '')}>
           <option value="">All areas</option>
@@ -94,14 +94,14 @@ export function AuditTrail() {
         <label className="flex items-center gap-2 text-sm text-muted">From <input type="date" className={dateInput} value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} aria-label="From date" /></label>
         <label className="flex items-center gap-2 text-sm text-muted">to <input type="date" className={dateInput} value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label="To date" /></label>
         <label className="relative"><span className="sr-only">Search</span><Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search: ledger, voucher no., party…" className={cn(sel, 'w-64 pl-8')} maxLength={100} /></label>
+          <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search" className={cn(sel, 'w-64 pl-8')} maxLength={100} /></label>
         {filtered && <Button variant="ghost" size="sm" onClick={() => { setArea(''); setActorId(''); setFrom(''); setTo(''); setTerm(''); }}>Clear filters</Button>}
       </div>
       {list.error && <div className="mb-4"><Alert>{errorMessage(list.error)}</Alert></div>}
       <Card className="overflow-hidden">
         <ul className="divide-y divide-line">
           {list.isLoading && <li className="px-5 py-10 text-center text-sm text-muted">Loading…</li>}
-          {!list.isLoading && !list.error && rows.length === 0 && <li className="px-5 py-10 text-center text-sm text-muted">{filtered ? 'No accounting changes match these filters.' : 'No accounting changes yet.'}</li>}
+          {!list.isLoading && !list.error && rows.length === 0 && <li className="px-5 py-10 text-center text-sm text-muted">{filtered ? 'No match' : 'No changes yet'}</li>}
           {rows.map((r) => <AuditRow key={r.id} r={r} areaLabel={r.area ? areaLabel.get(r.area) ?? r.area : null} />)}
         </ul>
         {list.hasNextPage && (

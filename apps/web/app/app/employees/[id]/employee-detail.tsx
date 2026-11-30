@@ -27,7 +27,7 @@ export function EmployeeDetail({ id, created }: { id: string; created: boolean }
         description={<>Last sign-in: {e.lastLoginAt ? formatDateTime(e.lastLoginAt) : 'never'}</>}
         actions={!e.isActive ? <Badge tone="danger">Deactivated</Badge> : e.mustChangePassword ? <Badge tone="warn">Awaiting first sign-in</Badge> : <Badge tone="ok">Active</Badge>}
       />
-      {created && <Alert tone="ok">Employee created. Share the temporary password with them; they will set their own on first sign-in.</Alert>}
+      {created && <Alert tone="ok">Employee created.</Alert>}
       <DetailsCard e={e} onSaved={refresh} />
       <PermissionsCard id={e.id} initial={e.permissions} onSaved={refresh} />
       <SecurityCard e={e} onSaved={refresh} />
@@ -69,7 +69,7 @@ function PermissionsCard({ id, initial, onSaved }: { id: string; initial: string
   const save = trpc.employees.setPermissions.useMutation({ onSuccess: onSaved });
   return (
     <Card>
-      <CardHeader title="Permissions" description="Saved changes take effect on the employee’s next click, with no need to sign out." />
+      <CardHeader title="Permissions" />
       <CardBody><PermissionPicker value={perms} onChange={setPerms} /></CardBody>
       <div className="flex items-center justify-end gap-3 border-t border-line px-5 py-3">
         {save.error && <span className="text-sm text-danger">{errorMessage(save.error)}</span>}
@@ -87,18 +87,16 @@ function SecurityCard({ e, onSaved }: { e: Emp; onSaved: () => void }) {
   const fe = fieldErrors(reset.error);
   return (
     <Card>
-      <CardHeader title="Sign-in & access" />
+      <CardHeader title="Security" />
       <CardBody className="flex flex-col gap-6">
         <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={(ev) => { ev.preventDefault(); reset.mutate({ id: e.id, password: pw }); }}>
-          <TextField label="New temporary password" autoComplete="off" value={pw} onChange={(x) => setPw(x.target.value)} error={fe.password} wrapperClassName="sm:w-72"
-            hint="Signs them out everywhere; they must choose a new password." />
-          <Button type="submit" variant="secondary" loading={reset.isPending} disabled={!pw} className="sm:mb-5">Reset password</Button>
+          <TextField label="New temporary password" autoComplete="off" value={pw} onChange={(x) => setPw(x.target.value)} error={fe.password} wrapperClassName="sm:w-72" />
+          <Button type="submit" variant="secondary" loading={reset.isPending} disabled={!pw}>Reset password</Button>
         </form>
         {reset.isSuccess && <Alert tone="ok">Password reset and all sessions signed out.</Alert>}
-        <div className="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted">{e.isActive ? 'Deactivating signs them out immediately and blocks sign-in. Their history stays in the activity log.' : 'This employee cannot sign in.'}</p>
+        <div className="border-t border-line pt-4">
           <Button variant={e.isActive ? 'danger' : 'secondary'} loading={active.isPending}
-            onClick={() => { if (!e.isActive || confirm(`Deactivate ${e.name}? They will be signed out immediately.`)) active.mutate({ id: e.id, isActive: !e.isActive }); }}>
+            onClick={() => { if (!e.isActive || confirm(`Deactivate ${e.name}?`)) active.mutate({ id: e.id, isActive: !e.isActive }); }}>
             {e.isActive ? 'Deactivate' : 'Re-activate'}
           </Button>
         </div>

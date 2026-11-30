@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { PAYMENT_MODE_LABEL, tallyDate, type PaymentMode } from '@kush/core';
-import { NoAccountsAccess, WebsiteNote } from '@/components/accounts/purchases/common';
+import { NoAccountsAccess } from '@/components/accounts/purchases/common';
 import { Amount, Failed, Muted } from '@/components/sales/common';
 import { OpeningBadge, PayBadge } from '@/components/status';
 import { Alert, Card, Divider, H2, LinkButton, Loading, P, Row, Screen } from '@/components/ui';
@@ -16,8 +16,8 @@ export default function SupplierBill() {
   const can = useCan();
   const allowed = can('VIEW_ACCOUNTS') || can('MANAGE_ACCOUNTS');
   const q = trpc.accounts.purchaseBills.get.useQuery({ id: id! }, { enabled: allowed });
-  const title = <Stack.Screen options={{ title: 'Supplier bill' }} />;
-  if (!allowed) return <Screen>{title}<NoAccountsAccess what="supplier bills" /></Screen>;
+  const title = <Stack.Screen options={{ title: 'Purchase bill' }} />;
+  if (!allowed) return <Screen>{title}<NoAccountsAccess what="purchase bills" /></Screen>;
   if (!q.data) return q.error ? <Screen>{title}<Failed error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /></Screen> : <>{title}<Loading /></>;
   const b = q.data;
   const cancelled = b.status === 'CANCELLED';
@@ -29,7 +29,7 @@ export default function SupplierBill() {
       <Card>
         <P style={{ fontWeight: '700', color: C.navy, fontSize: 17 }}>{b.supplier.name}</P>
         <Muted>{`Bill ${b.billNo} · ${tallyDate(b.billDate)}`}</Muted>
-        <Muted>{`Purchase voucher ${b.number}${b.grn ? ` · goods received ${b.grn.number}` : ''}`}</Muted>
+        <Muted>{`Voucher ${b.number}${b.grn ? ` · receipt ${b.grn.number}` : ''}`}</Muted>
         <Row style={{ flexWrap: 'wrap' }}>{cancelled ? <PayBadge status="CANCELLED" /> : <PayBadge status={b.payStatus} />}{b.isOpening && <OpeningBadge />}</Row>
       </Card>
       {cancelled && <Alert>{`Cancelled: ${b.cancelReason ?? ''}`}</Alert>}
@@ -37,13 +37,13 @@ export default function SupplierBill() {
       <Card style={late && !cancelled ? { borderColor: C.danger } : undefined}>
         <Amount k="Bill amount" v={rupees(b.grandTotal)} />
         <Amount k="Paid" v={rupees(b.amountPaid)} />
-        <Amount k="Left to pay" v={rupees(b.due)} strong tone={late ? 'danger' : undefined} />
+        <Amount k="Due" v={rupees(b.due)} strong tone={late ? 'danger' : undefined} />
         {!cancelled && b.due > 0 && <Text style={{ fontSize: 15, color: late ? C.danger : C.muted, fontWeight: late ? '700' : '400' }}>{late ? `Due ${tallyDate(b.dueDate)}: ${b.overdueDays} days overdue` : `Due ${tallyDate(b.dueDate)}`}</Text>}
       </Card>
 
-      {b.isOpening ? <Alert tone="info">Brought over from Tally as part of the opening balance, so there are no items here.</Alert> : (
+      {b.isOpening ? null : (
         <Card>
-          <H2>What was bought</H2>
+          <H2>Items</H2>
           {b.lines.map((l) => (
             <View key={l.id} style={{ gap: 2 }}>
               <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -54,7 +54,7 @@ export default function SupplierBill() {
             </View>
           ))}
           <Divider />
-          <Amount k="Before GST" v={rupees(b.taxableTotal)} />
+          <Amount k="Taxable" v={rupees(b.taxableTotal)} />
           {inter ? <Amount k="IGST" v={rupees(b.igstTotal)} /> : <><Amount k="CGST" v={rupees(b.cgstTotal)} /><Amount k="SGST" v={rupees(b.sgstTotal)} /></>}
           {b.roundOff !== 0 && <Amount k="Round off" v={rupees(b.roundOff)} />}
           <Amount k="Total" v={rupees(b.grandTotal)} strong />
@@ -63,12 +63,11 @@ export default function SupplierBill() {
 
       <Card>
         <H2>Payments</H2>
-        {b.payments.length === 0 ? <Muted>Nothing paid against this bill yet.</Muted> : b.payments.map((p) => (
+        {b.payments.length === 0 ? <Muted>No payments</Muted> : b.payments.map((p) => (
           <Amount key={p.id} k={`${tallyDate(p.date)} · ${PAYMENT_MODE_LABEL[p.mode as PaymentMode] ?? p.mode}${p.reference ? ` ${p.reference}` : ''}`} v={rupees(p.amount)} />
         ))}
       </Card>
-      {can('VIEW_ACCOUNTS') && <LinkButton title={`Everything we owe ${b.supplier.name}`} onPress={() => router.push(`/staff/accounts/payables?supplierId=${b.supplier.id}`)} />}
-      <WebsiteNote />
+      {can('VIEW_ACCOUNTS') && <LinkButton title="Payables" onPress={() => router.push(`/staff/accounts/payables?supplierId=${b.supplier.id}`)} />}
     </Screen>
   );
 }

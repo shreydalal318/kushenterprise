@@ -76,8 +76,8 @@ export const isDay = (v: string) => { const d = new Date(`${v}T00:00:00Z`); retu
 export const dayOk = (v: string) => !v.trim() || isDay(v.trim());
 export function DateInput({ label, value, onChange, hint }: { label: string; value: string; onChange: (v: string) => void; hint?: string }) {
   return (
-    <Input label={label} value={value} onChangeText={onChange} placeholder="YYYY-MM-DD" hint={hint ?? 'For example 2026-04-01'} keyboardType="numbers-and-punctuation" maxLength={10} autoCorrect={false} autoCapitalize="none"
-      error={dayOk(value) ? null : 'Write the date as YYYY-MM-DD, for example 2026-04-01'} />
+    <Input label={label} value={value} onChangeText={onChange} placeholder="YYYY-MM-DD" hint={hint} keyboardType="numbers-and-punctuation" maxLength={10} autoCorrect={false} autoCapitalize="none"
+      error={dayOk(value) ? null : 'Use YYYY-MM-DD'} />
   );
 }
 /** Money or a count typed by hand: a number, or null when it isn't one. */
@@ -300,4 +300,4 @@ export const whatsApp = (mobile: string) => void Linking.openURL(`https://wa.me/
 export const sendEmail = (email: string) => void Linking.openURL(`mailto:${email}`).catch(() => {});
 
 /** Shown instead of a screen the person isn't allowed to use. */
-export const NotAllowed = ({ what }: { what: string }) => <Alert tone="warn">{`You can’t ${what}. Ask the owner to give you that permission.`}</Alert>;
+export const NotAllowed = ({ what }: { what: string }) => <Alert tone="warn">{`You can’t ${what}.`}</Alert>;

@@ -30,10 +30,11 @@ export function ProductStock({ id }: { id: string }) {
       <PageHeader title={product.name} description={<>{product.code} · {product.category} · <strong className="text-ink">{total} {product.unit}</strong> on hand</>}
         actions={<Link href={`/app/products/${product.id}`} className="text-sm text-teal-700 hover:underline">Product details →</Link>} />
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 text-sm">
-          {variants.length > 1 && <label className="flex items-center gap-2 text-muted"><input type="checkbox" className="accent-teal-700" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} /> Hide powers with no stock ({variants.length - variants.filter((v) => v.qty > 0).length})</label>}
-          <span className="text-muted">Batches are listed first-expiry-first-out (FEFO).</span>
-        </div>
+        {variants.length > 1 && (
+          <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 text-sm">
+            <label className="flex items-center gap-2 text-muted"><input type="checkbox" className="accent-teal-700" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} /> Hide powers with no stock ({variants.length - variants.filter((v) => v.qty > 0).length})</label>
+          </div>
+        )}
         <Table minWidth={760}>
           <THead><tr><Th className="w-8" /><Th>{product.isLens ? 'Power' : 'Variant'}</Th><Th className="text-right">On hand</Th><Th className="text-right">Reorder at</Th><Th>Nearest expiry</Th><Th>Status</Th><Th /></tr></THead>
           <tbody>

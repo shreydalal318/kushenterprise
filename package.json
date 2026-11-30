@@ -15,7 +15,7 @@
     "db:deploy": "pnpm --filter @kush/db migrate:deploy",
     "db:seed": "pnpm --filter @kush/db seed",
     "db:studio": "pnpm --filter @kush/db studio",
-    "db:seed:demo": "pnpm --filter @kush/db seed:demo && pnpm --filter @kush/api seed:demo-activity",
+    "db:seed:demo": "pnpm --filter @kush/db seed:demo && pnpm --filter @kush/api seed:demo-activity && pnpm --filter @kush/api seed:demo-books",
     "setup:demo": "node scripts/ensure-env.mjs && pnpm --filter @kush/db db:generate && pnpm db:deploy && pnpm db:seed && pnpm db:seed:demo",
     "preview": "node scripts/preview-guard.mjs && pnpm install --frozen-lockfile && pnpm setup:demo && node scripts/ensure-chromium.mjs && pnpm --filter @kush/web build && pnpm --filter @kush/web start",
     "otp": "node scripts/show-otp.mjs"

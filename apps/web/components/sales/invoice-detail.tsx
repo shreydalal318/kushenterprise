@@ -44,16 +44,15 @@ export function InvoiceDetail({ id, isNew }: { id: string; isNew: boolean }) {
           {!cancelled && !opening && can('CREATE_TAX_INVOICE') && <Button variant="secondary" onClick={() => setCreditOpen(true)}><Undo2 className="size-4" aria-hidden /> Credit note (return)</Button>}
           {!cancelled && !opening && isOwner && <Button variant="danger" onClick={() => setCancelOpen(true)}><Ban className="size-4" aria-hidden /> Cancel invoice</Button>}
         </div>} />
-      {isNew && <Alert tone="ok">Invoice saved and stock updated. Print or download it below.</Alert>}
-      {cancelled && <Alert>Cancelled{i.cancelledBy ? ` by ${i.cancelledBy}` : ''}{i.cancelledAt ? ` on ${formatDateTime(i.cancelledAt)}` : ''}: {i.cancelReason}. Stock was returned.</Alert>}
+      {isNew && <Alert tone="ok">Invoice saved and stock updated.</Alert>}
+      {cancelled && <Alert>Cancelled{i.cancelledBy ? ` by ${i.cancelledBy}` : ''}{i.cancelledAt ? ` on ${formatDateTime(i.cancelledAt)}` : ''}: {i.cancelReason}</Alert>}
 
       <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
         {opening ? (
           <Card>
             <CardHeader title="Opening balance bill" />
             <CardBody className="flex flex-col gap-2 text-sm">
-              <p>This bill was brought over from Tally{i.referenceNo ? <> (bill ref <span className="font-mono">{i.referenceNo}</span>)</> : null}. It was raised before these books began, so it has no items and no PDF here.</p>
-              <p className="text-muted">Its amount is already part of the customer&apos;s opening balance. Payments can be applied to it as usual.</p>
+              <p>From Tally{i.referenceNo ? <> · ref <span className="font-mono">{i.referenceNo}</span></> : null}</p>
             </CardBody>
           </Card>
         ) : <DocViewer kind="invoice" id={i.id} withCopies defaultCopies={(company.data?.defaultCopies as never) ?? ['ORIGINAL']} />}
@@ -109,7 +108,7 @@ function CancelDialog({ inv, onClose }: { inv: Inv; onClose: () => void }) {
   const cancel = trpc.invoices.cancel.useMutation({ onSuccess: async () => { await utils.invalidate(); onClose(); } });
   const fe = fieldErrors(cancel.error);
   return (
-    <Dialog open onClose={onClose} title={`Cancel ${inv.number}?`} description="The invoice stays on record marked CANCELLED; its stock and serial numbers go back on the shelf. This cannot be undone." size="sm"
+    <Dialog open onClose={onClose} title={`Cancel ${inv.number}?`} description="This cannot be undone." size="sm"
       footer={<><Button variant="secondary" onClick={onClose}>Keep invoice</Button><Button variant="danger" loading={cancel.isPending} onClick={() => cancel.mutate({ id: inv.id, reason })}>Cancel invoice</Button></>}>
       <TextAreaField label="Reason (kept for audit)" value={reason} onChange={(e) => setReason(e.target.value)} error={fe.reason} />
       {cancel.error && !Object.keys(fe).length && <p className="mt-2 text-sm text-danger">{errorMessage(cancel.error)}</p>}
@@ -128,14 +127,14 @@ function CreditNoteDialog({ inv, onClose }: { inv: Inv; onClose: () => void }) {
   const fe = fieldErrors(create.error);
   const total = inv.lines.reduce((t, l) => t + (qty[l.id] ?? 0) * l.rate * (1 - l.discPct / 100) * (1 + l.gstRate / 100), 0);
   return (
-    <Dialog open onClose={onClose} title="Credit note for returned goods" description={`Against ${inv.number}. Same rates and GST as the invoice.`} size="xl"
+    <Dialog open onClose={onClose} title="Credit note" description={`Against ${inv.number}`} size="xl"
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={create.isPending} onClick={() => create.mutate({ invoiceId: inv.id, date, reason, restock, lines: inv.lines.map((l) => ({ invoiceLineId: l.id, qty: qty[l.id] ?? 0, serialNos: serials[l.id] ?? [] })) })}>Create credit note (≈ {rupees(total)})</Button></>}>
       <div className="flex flex-col gap-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <TextField label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           <TextField label="Reason" placeholder="Wrong power, damaged, not used…" value={reason} onChange={(e) => setReason(e.target.value)} error={fe.reason} wrapperClassName="sm:col-span-2" />
         </div>
-        <Checkbox label="Put the returned goods back into stock" description="Untick for damaged goods that will be written off" checked={restock} onChange={(e) => setRestock(e.target.checked)} />
+        <Checkbox label="Return to stock" checked={restock} onChange={(e) => setRestock(e.target.checked)} />
         <Table minWidth={640}>
           <THead><tr><Th>Item</Th><Th className="text-right">Sold</Th><Th className="text-right">Already credited</Th><Th className="w-28">Return</Th></tr></THead>
           <tbody>

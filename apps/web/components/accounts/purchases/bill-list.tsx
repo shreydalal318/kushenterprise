@@ -13,7 +13,7 @@ import { trpc } from '@/lib/trpc';
 import { useMe } from '@/lib/use-me';
 import { BillBadges, BILLS, sel, SupplierFilter } from './common';
 
-const TABS = [['DUE', 'To pay'], ['OVERDUE', 'Overdue'], ['PAID', 'Paid'], ['CANCELLED', 'Cancelled'], ['ALL', 'All'], ['GRN', 'Not billed yet']] as const;
+const TABS = [['DUE', 'Pending'], ['OVERDUE', 'Overdue'], ['PAID', 'Paid'], ['CANCELLED', 'Cancelled'], ['ALL', 'All'], ['GRN', 'Unbilled GRNs']] as const;
 type Tab = (typeof TABS)[number][0];
 
 /** Supplier bills (Tally purchase vouchers), with what is still to pay, and the GRNs that have no bill yet. */
@@ -39,7 +39,7 @@ export function PurchaseBillsScreen() {
   const regTo = to || today;
   return (
     <>
-      <PageHeader title="Purchase bills" description="Bills from suppliers (Tally purchase vouchers): goods received on a GRN, or expenses like courier, rent and repairs. Opening bills brought over from Tally are marked Opening."
+      <PageHeader title="Purchase bills"
         actions={<div className="flex flex-wrap gap-2">
           {can('VIEW_ACCOUNTS') && <a href={`/api/reports/purchase-register.xlsx?from=${regFrom}&to=${regTo}`} className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-aqua-50"><FileSpreadsheet className="size-4" aria-hidden /> Purchase register</a>}
           {can('MANAGE_ACCOUNTS') && <LinkButton href={`${BILLS}/new`}><Plus className="size-4" aria-hidden /> New bill</LinkButton>}
@@ -53,7 +53,7 @@ export function PurchaseBillsScreen() {
           ))}
         </div>
         <label className="relative"><span className="sr-only">Search</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === 'GRN' ? 'GRN, invoice no. or supplier' : 'Bill no., voucher or supplier'} className={`${sel} w-60 pl-9`} /></label>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className={`${sel} w-60 pl-9`} /></label>
         <SupplierFilter value={supplierId} onChange={setSupplierId} />
         {tab !== 'GRN' && <>
           <input aria-label="Bill date from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={sel} />
@@ -68,7 +68,7 @@ export function PurchaseBillsScreen() {
             <THead><tr><Th>GRN</Th><Th>Supplier</Th><Th>Supplier invoice</Th><Th className="text-right">Items</Th><Th className="text-right">Value (before GST)</Th><Th className="text-right">Waiting</Th><Th /></tr></THead>
             <tbody>
               {!grns.data && <LoadingRow cols={7} error={grns.error} />}
-              {grns.data?.length === 0 && <EmptyRow cols={7}>Every GRN has its bill.</EmptyRow>}
+              {grns.data?.length === 0 && <EmptyRow cols={7}>No unbilled GRNs</EmptyRow>}
               {grns.data?.map((g) => (
                 <Tr key={g.id}>
                   <Td><span className="font-mono text-sm font-medium text-navy">{g.number}</span><div className="text-xs text-muted">{tallyDate(g.date)}{g.po ? ` · ${g.po.number}` : ''}</div></Td>
@@ -89,7 +89,7 @@ export function PurchaseBillsScreen() {
             <THead><tr><Th>Voucher</Th><Th>Supplier</Th><Th>Supplier bill</Th><Th>Due on</Th><Th className="text-right">Bill amount</Th><Th className="text-right">Paid</Th><Th className="text-right">Pending</Th><Th>Status</Th></tr></THead>
             <tbody>
               {!list.data && <LoadingRow cols={8} error={list.error} />}
-              {list.data?.length === 0 && <EmptyRow cols={8}>{tab === 'DUE' ? 'Nothing to pay. Every bill is settled.' : 'No bills here.'}</EmptyRow>}
+              {list.data?.length === 0 && <EmptyRow cols={8}>{tab === 'DUE' ? 'Nothing to pay' : 'No bills'}</EmptyRow>}
               {rows.map((b) => (
                 <Tr key={b.id} className={cn('hover:bg-aqua-50/60', b.status === 'CANCELLED' && 'text-muted')}>
                   <Td><Link href={`${BILLS}/${b.id}`} className="font-mono text-sm font-medium text-navy hover:underline">{b.number}</Link><div className="text-xs text-muted">{tallyDate(b.billDate)}</div></Td>

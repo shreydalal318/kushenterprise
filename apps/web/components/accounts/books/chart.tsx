@@ -76,7 +76,7 @@ export function ChartOfAccounts() {
 
   return (
     <>
-      <PageHeader title="Chart of accounts" description="Tally's groups with their ledgers and closing balances (Dr / Cr). Customers and suppliers get their ledgers by themselves." actions={canEdit && <Button onClick={() => setEdit('new')}><Plus className="size-4" aria-hidden /> New ledger</Button>} />
+      <PageHeader title="Chart of accounts" actions={canEdit && <Button onClick={() => setEdit('new')}><Plus className="size-4" aria-hidden /> New ledger</Button>} />
       <BooksTabs />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <label className="relative">
@@ -112,7 +112,6 @@ export function LedgerDialog({ ledger, onClose, defaultGroup, onSaved }: { ledge
   const fe = fieldErrors(m.error);
   const amount = Number(v.opening || 0);
   const bank = v.group === 'BANK_ACCOUNTS';
-  const nature = accountGroup(v.group)?.nature;
 
   function save() {
     const body = {
@@ -123,18 +122,17 @@ export function LedgerDialog({ ledger, onClose, defaultGroup, onSaved }: { ledge
     else create.mutate(body);
   }
   return (
-    <Dialog open onClose={onClose} title={ledger ? `Edit ${ledger.name}` : 'New ledger'} description={ledger?.kind === 'PARTY' ? 'A customer or supplier ledger: its name follows the master.' : ledger?.kind === 'SYSTEM' ? 'Used by the app for postings: its group is fixed.' : 'Like Tally’s Ledger Creation: a name, the group it sits under, and its opening balance.'}
+    <Dialog open onClose={onClose} title={ledger ? `Edit ${ledger.name}` : 'New ledger'}
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={m.isPending} onClick={save} disabled={!v.name.trim()}>{ledger ? 'Save' : 'Create ledger'}</Button></>}>
       <div className="flex flex-col gap-4">
         {m.error && !Object.keys(fe).length && <Alert>{errorMessage(m.error)}</Alert>}
-        <TextField label="Name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} error={fe.name} disabled={!!ledger && !ledger.canRename} autoFocus={!ledger} placeholder="e.g. Office Rent, HDFC Current A/c, Partner Capital" />
+        <TextField label="Name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} error={fe.name} disabled={!!ledger && !ledger.canRename} autoFocus={!ledger} placeholder="e.g. Office Rent" />
         <SelectField label="Under (group)" value={v.group} onChange={(e) => setV({ ...v, group: e.target.value })} error={fe.group} disabled={!!ledger && !ledger.canChangeGroup}>
           {ACCOUNT_GROUPS.map((g) => <option key={g.key} value={g.key}>{g.parent ? `    ${g.name}` : g.name}</option>)}
         </SelectField>
         <div className="grid grid-cols-[1fr_auto] items-end gap-2">
-          <TextField label="Opening balance (as on the books start)" inputMode="decimal" value={v.opening} onChange={(e) => setV({ ...v, opening: e.target.value.replace(/[^\d.]/g, '') })} error={fe.openingBalance} placeholder="0.00"
-            hint={nature === 'ASSET' || nature === 'EXPENSE' ? 'Usually Dr for this group' : 'Usually Cr for this group'} />
-          <select aria-label="Debit or credit" className="mb-6 h-10 rounded-lg border border-line bg-white px-2 text-sm" value={v.side} onChange={(e) => setV({ ...v, side: e.target.value })}><option>Dr</option><option>Cr</option></select>
+          <TextField label="Opening balance" inputMode="decimal" value={v.opening} onChange={(e) => setV({ ...v, opening: e.target.value.replace(/[^\d.]/g, '') })} error={fe.openingBalance} placeholder="0.00" />
+          <select aria-label="Debit or credit" className="h-10 rounded-lg border border-line bg-white px-2 text-sm" value={v.side} onChange={(e) => setV({ ...v, side: e.target.value })}><option>Dr</option><option>Cr</option></select>
         </div>
         {bank && (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -143,7 +141,7 @@ export function LedgerDialog({ ledger, onClose, defaultGroup, onSaved }: { ledge
           </div>
         )}
         <TextAreaField label="Note (optional)" value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} error={fe.note} className="min-h-16" />
-        {ledger && <Checkbox label="Active" description="Inactive ledgers can't be used in new vouchers; their history stays." checked={v.isActive} disabled={ledger.kind === 'SYSTEM'} onChange={(e) => setV({ ...v, isActive: e.target.checked })} />}
+        {ledger && <Checkbox label="Active" checked={v.isActive} disabled={ledger.kind === 'SYSTEM'} onChange={(e) => setV({ ...v, isActive: e.target.checked })} />}
       </div>
     </Dialog>
   );

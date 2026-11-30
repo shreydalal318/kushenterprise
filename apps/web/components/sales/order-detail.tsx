@@ -92,7 +92,7 @@ export function OrderDetail({ id, isNew, openDispatch = false }: { id: string; i
           {open && backorder > 0 && can('CREATE_PURCHASE_ORDERS') && sq.data && <Button variant={toOrder > 0 ? 'primary' : 'secondary'} onClick={() => setSourceOpen(true)}><Truck className="size-4" aria-hidden /> Order from supplier</Button>}
         </div>} />
       {isNew && <Alert tone="ok">Order placed.</Alert>}
-      {open && toOrder > 0 && <Alert tone="info">{toOrder} unit(s) on this order are not in stock{can('CREATE_PURCHASE_ORDERS') ? ' — use “Order from supplier” to raise a purchase order.' : '.'}</Alert>}
+      {open && toOrder > 0 && <Alert tone="info">{toOrder} unit(s) on this order are not in stock.</Alert>}
       {setStatus.error && <Alert>{errorMessage(setStatus.error)}</Alert>}
 
       <Card>
@@ -133,7 +133,7 @@ export function OrderDetail({ id, isNew, openDispatch = false }: { id: string; i
 
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
         <Card className="overflow-hidden">
-          <CardHeader title="Items" description={backorder > 0 && hasInvoice ? `${backorder} unit(s) still to invoice (back-order)` : undefined} />
+          <CardHeader title="Items" description={backorder > 0 && hasInvoice ? `${backorder} unit(s) to invoice` : undefined} />
           {/* Phones: one row per item instead of a 7-column table. */}
           <ul className="divide-y divide-line sm:hidden">
             {o.lines.map((l) => {
@@ -279,13 +279,13 @@ function DispatchDialog({ o, refreshing, onClose }: { o: Order; refreshing: bool
     } });
   }
   return (
-    <Dialog open onClose={onClose} title="Dispatch" description="How is this order going out? The details print on the invoice and the customer is told." size="md"
+    <Dialog open onClose={onClose} title="Dispatch" size="md"
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={m.isPending} disabled={!invoices.length} onClick={save}>{v.method === 'PICKUP' ? 'Mark ready for pickup' : 'Mark dispatched'}</Button></>}>
       <div className="flex flex-col gap-4">
         {invoices.length === 0 && (refreshing ? <Alert tone="info">Checking for the tax invoice…</Alert> : (
           <Alert tone="warn">
             <span className="flex flex-wrap items-center justify-between gap-3">
-              <span>A tax invoice is needed before dispatch. You&apos;ll come straight back here to finish dispatching.</span>
+              <span>Tax invoice needed first.</span>
               {can('CREATE_TAX_INVOICE') && <LinkButton href={`/app/invoices/new?order=${o.id}&next=dispatch`} className="h-9 shrink-0"><Receipt className="size-4" aria-hidden /> Create tax invoice</LinkButton>}
             </span>
           </Alert>
@@ -301,7 +301,7 @@ function DispatchDialog({ o, refreshing, onClose }: { o: Order; refreshing: bool
         {invoices.length > 1 && <SelectField label="Invoice" value={invoiceId} onChange={(e) => setV({ ...v, invoiceId: e.target.value })}>{invoices.map((i) => <option key={i.id} value={i.id}>{i.number}{sent.has(i.id) ? ' (already dispatched)' : ''}</option>)}</SelectField>}
         {v.method === 'OWN_DELIVERY' && (
           <>
-            <SelectField label="Delivered by" value={v.deliveryPersonId} onChange={(e) => setV({ ...v, deliveryPersonId: e.target.value })} hint={other ? 'Anyone who can update orders marks it delivered.' : 'Starts with the person chosen on the order. They see it in their app, and only they (or the owner) can mark it delivered.'}>
+            <SelectField label="Delivered by" value={v.deliveryPersonId} onChange={(e) => setV({ ...v, deliveryPersonId: e.target.value })}>
               <option value="">Choose…</option>
               {staff.data?.map((u) => <option key={u.id} value={u.id}>{u.name}{u.mobile ? ` · ${u.mobile}` : ''}</option>)}
               <option value="OTHER">Someone else (enter name)</option>
@@ -317,7 +317,6 @@ function DispatchDialog({ o, refreshing, onClose }: { o: Order; refreshing: bool
             {v.method === 'TRANSPORT' && <TextField label="Vehicle no. (optional)" value={v.vehicleNo} onChange={(e) => setV({ ...v, vehicleNo: e.target.value.toUpperCase() })} />}
           </div>
         )}
-        {v.method === 'PICKUP' && <p className="text-sm text-muted">The customer is told the order is ready to collect. Mark it delivered when they pick it up.</p>}
         <TextField label={v.method === 'PICKUP' ? 'Ready on' : 'Dispatch date'} type="date" value={v.dispatchDate} onChange={(e) => setV({ ...v, dispatchDate: e.target.value })} wrapperClassName="max-w-xs" />
         {m.error && <Alert>{errorMessage(m.error)}</Alert>}
       </div>
@@ -333,7 +332,7 @@ function DeliverDialog({ o, onClose }: { o: Order; onClose: () => void }) {
   const m = trpc.orders.markDelivered.useMutation({ onSuccess: async () => { await refresh(); onClose(); } });
   const fe = fieldErrors(m.error);
   return (
-    <Dialog open onClose={onClose} title="Mark delivered" description="Who received the goods? Optional; if you fill it in, it is kept as proof of delivery and shown to the customer." size="sm"
+    <Dialog open onClose={onClose} title="Mark delivered" size="sm"
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={m.isPending} onClick={() => m.mutate({ id: o.id, receivedBy: receivedBy.trim() || null, note })}>Mark delivered</Button></>}>
       <div className="flex flex-col gap-3">
         <TextField label="Received by (optional)" placeholder="e.g. Sister Mary, OT store" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} error={fe.receivedBy} />

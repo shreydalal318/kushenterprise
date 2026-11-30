@@ -28,12 +28,12 @@ export default function OrdersScreen() {
             <Card key={o.id} style={{ borderColor: C.warn, backgroundColor: C.warn50, marginBottom: 10 }}>
               <Row><Ionicons name={o.error ? 'alert-circle' : 'cloud-offline-outline'} size={22} color={C.warn} /><Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: C.warn }}>{o.error ? 'Not sent' : 'Waiting for internet'}</Text></Row>
               <Text style={{ fontSize: 15, color: C.ink }}>{o.label} · saved {formatDate(new Date(o.createdAt))}</Text>
-              <Note>{o.error ? `${o.error} Remove it on the Order screen and order again.` : 'Saved on your phone. It will be sent automatically when you are online.'}</Note>
+              {!!o.error && <Note>{o.error}</Note>}
             </Card>
           ))}
         </>}
         ListEmptyComponent={q.data && !waiting.length ? (
-          <EmptyState icon={<Ionicons name="cube-outline" size={48} color={C.teal700} />} text="No orders yet. Tap Order to start."
+          <EmptyState icon={<Ionicons name="cube-outline" size={48} color={C.teal700} />} text="No orders yet"
             action={<Button title="Start ordering" onPress={() => router.navigate('/customer')} />} />
         ) : undefined}
         renderItem={({ item: o }) => (

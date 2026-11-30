@@ -29,14 +29,14 @@ export default function NewReturn() {
   // Each line's batches, read from the same query the line's card uses.
   const stocks = trpc.useQueries((t) => lines.map((l) => t.inventory.productStock({ productId: l.productId })));
 
-  if (!can('MANAGE_STOCK')) return <NoAccess title="Return to supplier">Returns to supplier need the “Manage stock” permission. Ask the owner.</NoAccess>;
-  if (!suppliers.data) return suppliers.error ? <FailedScreen title="Return to supplier" error={suppliers.error} busy={suppliers.isFetching} onRetry={() => void suppliers.refetch()} /> : <LoadingScreen title="Return to supplier" />;
+  if (!can('MANAGE_STOCK')) return <NoAccess title="New return">You can’t make returns.</NoAccess>;
+  if (!suppliers.data) return suppliers.error ? <FailedScreen title="New return" error={suppliers.error} busy={suppliers.isFetching} onRetry={() => void suppliers.refetch()} /> : <LoadingScreen title="New return" />;
 
   const update = (key: string, p: Partial<Line>) => { setConfirm(false); setLines((cur) => cur.map((l) => (l.key === key ? { ...l, ...p } : l))); };
   function onPick(p: Picked) {
     setConfirm(false);
     setLines((cur) => [...cur, { key: `l${seq.current++}`, productId: p.productId, variantId: p.variantId, productName: p.productName, label: p.label, trackSerial: p.trackSerial, batch: '', qty: '1', serials: [] }]);
-    setAdded(`Added ${nameOf(p)}. Choose its batch below.`);
+    setAdded(`Added ${nameOf(p)}`);
   }
   const batchOf = (l: Line, i: number) => stocks[i]?.data?.variants.find((v) => v.id === l.variantId)?.batches.find((b) => keyOf(b) === l.batch);
   // Serial-tracked items go back one unit per ticked serial number.
@@ -47,15 +47,15 @@ export default function NewReturn() {
     const b = batchOf(l, i);
     const n = qtyOf(l);
     return [
-      !b ? `${nameOf(l)}: choose the batch` : null,
-      b && n < 1 ? `${nameOf(l)}: ${l.trackSerial ? 'tick the serial numbers going back' : 'write how many'}` : b && n > b.qty ? `${nameOf(l)}: only ${b.qty} in batch ${b.batchNo}` : null,
+      !b ? `${nameOf(l)}: batch` : null,
+      b && n < 1 ? `${nameOf(l)}: ${l.trackSerial ? 'serial numbers' : 'quantity'}` : b && n > b.qty ? `${nameOf(l)}: only ${b.qty} in batch ${b.batchNo}` : null,
     ].filter((x): x is string => !!x);
   });
   const missing = [
-    !head.supplierId && 'choose the supplier',
-    head.reason.trim().length < 3 && 'write the reason',
-    !isDay(head.date.trim()) && 'write the date as YYYY-MM-DD',
-    !lines.length && 'add an item',
+    !head.supplierId && 'supplier',
+    head.reason.trim().length < 3 && 'reason',
+    !isDay(head.date.trim()) && 'date (YYYY-MM-DD)',
+    !lines.length && 'items',
   ].filter((x): x is string => !!x);
 
   function save() {
@@ -65,7 +65,7 @@ export default function NewReturn() {
     }, {
       onSuccess: (r) => {
         void utils.inventory.invalidate();
-        flashNext('supplier-returns', `Debit note ${r.number} saved ✓ ${units} unit${units === 1 ? '' : 's'} returned to ${supplier?.name ?? 'the supplier'}. Stock is updated.`);
+        flashNext('supplier-returns', `Debit note ${r.number} saved ✓ ${units} unit${units === 1 ? '' : 's'}`);
         router.replace('/staff/stock-reports/returns');
       },
       onError: () => setConfirm(false),
@@ -77,24 +77,24 @@ export default function NewReturn() {
       <>
         {create.error && <Alert>{readableError(create.error)}</Alert>}
         {confirm ? (
-          <Confirm question={`Return ${units} unit${units === 1 ? '' : 's'} to ${supplier?.name ?? 'the supplier'}? Stock goes down. This can’t be undone.`} yes={`Yes, return ${units}`} busy={create.isPending} onYes={save} onNo={() => setConfirm(false)} />
+          <Confirm question={`Return ${units} unit${units === 1 ? '' : 's'} to ${supplier?.name ?? 'the supplier'}?`} yes={`Yes, return ${units}`} busy={create.isPending} onYes={save} onNo={() => setConfirm(false)} />
         ) : (
           <>
-            {(missing.length > 0 || problems.length > 0) && <Note style={{ textAlign: 'center' }}>To save: {[...missing, ...problems].join('; ')}.</Note>}
+            {(missing.length > 0 || problems.length > 0) && <Note style={{ textAlign: 'center' }}>Missing: {[...missing, ...problems].join('; ')}</Note>}
             <Button variant="danger" title={`Return ${units} unit${units === 1 ? '' : 's'}`} disabled={missing.length > 0 || problems.length > 0} loading={create.isPending} onPress={() => setConfirm(true)} />
           </>
         )}
       </>
     }>
-      <Stack.Screen options={{ title: 'Return to supplier' }} />
+      <Stack.Screen options={{ title: 'New return' }} />
       <Card>
-        <PickList label="Supplier" value={head.supplierId} placeholder="Choose the supplier" items={suppliers.data.map((x) => ({ id: x.id, label: x.name, hint: x.code }))} onChange={(id) => { setConfirm(false); setHead({ ...head, supplierId: id }); }} />
-        <Field label="Why are they going back?" placeholder="Damaged in transit, near expiry…" value={head.reason} onChangeText={(v) => setHead({ ...head, reason: v })} maxLength={200} />
-        <Field label="Date (YYYY-MM-DD)" keyboardType="numbers-and-punctuation" value={head.date} onChangeText={(v) => setHead({ ...head, date: v })} maxLength={10} error={head.date.trim() && !isDay(head.date.trim()) ? 'Use YYYY-MM-DD' : null} />
+        <PickList label="Supplier" value={head.supplierId} placeholder="Choose supplier" items={suppliers.data.map((x) => ({ id: x.id, label: x.name, hint: x.code }))} onChange={(id) => { setConfirm(false); setHead({ ...head, supplierId: id }); }} />
+        <Field label="Reason" placeholder="Damaged in transit, near expiry…" value={head.reason} onChangeText={(v) => setHead({ ...head, reason: v })} maxLength={200} />
+        <Field label="Date" placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" value={head.date} onChangeText={(v) => setHead({ ...head, date: v })} maxLength={10} error={head.date.trim() && !isDay(head.date.trim()) ? 'Use YYYY-MM-DD' : null} />
         <Field label="Note (optional)" value={head.note} onChangeText={(v) => setHead({ ...head, note: v })} maxLength={500} multiline />
       </Card>
       <Card>
-        <H2>Add items</H2>
+        <H2>Items</H2>
         <ProductPicker allSizes onPick={onPick} />
         <Done message={added} onShown={() => setAdded(null)} />
       </Card>
@@ -119,8 +119,8 @@ function ReturnLine({ line: l, stock, onChange, onRemove }: { line: Line; stock:
       </Row>
       {!stock?.data ? (stock?.error ? <Failed error={stock.error} busy={stock.isFetching} onRetry={() => void stock.refetch()} /> : <Loading />) : (
         <>
-          <Note>Which batch?</Note>
-          {!batches.length && <Alert tone="warn">Nothing of this item is in stock, so it can’t be returned. Remove it.</Alert>}
+          <Note>Batch</Note>
+          {!batches.length && <Alert tone="warn">None in stock</Alert>}
           {batches.map((x) => {
             const on = l.batch === keyOf(x);
             const expired = !!x.expiryDate && x.expiryDate < today;
@@ -136,10 +136,10 @@ function ReturnLine({ line: l, stock, onChange, onRemove }: { line: Line; stock:
               </Pressable>
             );
           })}
-          {b && !l.trackSerial && <Field label={`How many? (up to ${b.qty})`} keyboardType="number-pad" value={l.qty} onChangeText={(v) => onChange({ qty: v.replace(/\D/g, '') })} maxLength={6} />}
+          {b && !l.trackSerial && <Field label={`Quantity (max ${b.qty})`} keyboardType="number-pad" value={l.qty} onChangeText={(v) => onChange({ qty: v.replace(/\D/g, '') })} maxLength={6} />}
           {b && l.trackSerial && (
             <>
-              <Note>Tap the serial numbers going back ({l.serials.length} chosen).</Note>
+              <Note>Serials ({l.serials.length})</Note>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {b.serials.map((x) => {
                   const on = l.serials.includes(x);

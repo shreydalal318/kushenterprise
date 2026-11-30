@@ -3,7 +3,7 @@ import { Linking, Pressable, SectionList, Text, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDateTime } from '@kush/core';
-import { EmptyCard, Failed, Hint, ListShell, Muted, SearchBox } from '@/components/sales/common';
+import { EmptyCard, Failed, ListShell, Muted, SearchBox } from '@/components/sales/common';
 import { StaffStatusBadge, SurgeryChip } from '@/components/status';
 import { Alert, Button, Card, Field, LinkButton, Loading, P, Row } from '@/components/ui';
 import { useAuth, useCan } from '@/lib/auth';
@@ -70,7 +70,7 @@ export default function Deliveries() {
     const key = x.pickup ? '~pickup' : you ? '!you' : x.person ? `p:${x.person}` : '~~nobody';
     const g = groups.get(key) ?? {
       key, mobile: you || x.pickup ? null : x.mobile, icon: x.pickup ? 'storefront-outline' : 'bicycle-outline',
-      title: x.pickup ? 'Waiting for the customer to collect' : you ? 'Given to you to deliver' : x.person ?? 'No delivery person written',
+      title: x.pickup ? 'Pickup' : you ? 'My deliveries' : x.person ?? 'Not assigned',
       data: [],
     };
     g.data.push(x);
@@ -97,13 +97,12 @@ export default function Deliveries() {
         ListHeaderComponent={
           <View style={{ gap: 10 }}>
             <Done message={flash} onShown={() => setFlash(null)} />
-            {seesBoard && mine.error && <Alert>{`Couldn’t load what was given to you. ${errorText(mine.error)}`}</Alert>}
-            <Muted>{seesBoard ? 'Orders out with our own delivery staff, and orders waiting for the customer to collect.' : 'Orders handed to you to deliver.'}</Muted>
+            {seesBoard && mine.error && <Alert>{`My deliveries: ${errorText(mine.error)}`}</Alert>}
           </View>
         }
         ListEmptyComponent={term
-          ? <EmptyCard icon="search-outline" title={`Nothing matches “${search.trim()}”`} hint="Check the order number or the name." />
-          : <EmptyCard icon="bicycle-outline" title="Nothing is out right now" hint="Orders show up here when they are sent with our delivery staff or kept for the customer to collect." />}
+          ? <EmptyCard icon="search-outline" title={`Nothing matches “${search.trim()}”`} />
+          : <EmptyCard icon="bicycle-outline" title="Nothing to deliver" />}
         renderSectionHeader={({ section: g }) => (
           <Row style={{ justifyContent: 'space-between', minHeight: 44, marginTop: 6 }}>
             <Row style={{ flex: 1 }}>

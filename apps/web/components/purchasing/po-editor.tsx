@@ -84,7 +84,7 @@ export function PoEditor({ poId }: { poId?: string }) {
   const units = lines.reduce((t, l) => t + l.qty, 0);
   return (
     <div className="flex flex-col gap-5">
-      {defaults.data && !defaults.data.ready && <Alert tone="warn">Set the company state in Settings → Company so GST on the PO can be worked out.</Alert>}
+      {defaults.data && !defaults.data.ready && <Alert tone="warn">Set the company state in Settings.</Alert>}
       <Card>
         <CardBody className="grid gap-4 sm:grid-cols-3">
           <SelectField label="Supplier" value={head.supplierId} onChange={(e) => setHead({ ...head, supplierId: e.target.value })} error={fe.supplierId}>
@@ -108,7 +108,7 @@ export function PoEditor({ poId }: { poId?: string }) {
               <THead><tr><Th className="w-10" /><Th>Item</Th><Th className="text-right">In stock</Th><Th className="text-right">Reorder at</Th><Th className="text-right">On order</Th><Th className="w-28">Order qty</Th><Th className="text-right">Last rate</Th></tr></THead>
               <tbody>
                 {suggestions.isLoading && <EmptyRow cols={7}>Checking stock…</EmptyRow>}
-                {!suggestions.data && <LoadingRow cols={7} error={suggestions.error} />}{suggestions.data?.length === 0 && <EmptyRow cols={7}>Nothing is below its reorder level{head.supplierId ? ' among this supplier’s products' : ''}.</EmptyRow>}
+                {!suggestions.data && <LoadingRow cols={7} error={suggestions.error} />}{suggestions.data?.length === 0 && <EmptyRow cols={7}>Nothing low</EmptyRow>}
                 {suggestions.data?.map((r) => (
                   <Tr key={r.variantId}>
                     <Td><input type="checkbox" aria-label={`Order ${r.productName} ${r.label ?? ''}`} checked={r.variantId in picked} onChange={(e) => { const n = { ...picked }; if (e.target.checked) n[r.variantId] = r.suggestedQty; else delete n[r.variantId]; setPicked(n); }} className="size-4 accent-teal-700" /></Td>
@@ -132,7 +132,7 @@ export function PoEditor({ poId }: { poId?: string }) {
           </div>
         )}
         <CardBody className="flex flex-col gap-3">
-          <ScanField onScan={onScan} keepFocus={false} placeholder="Scan a box to add it, or search below" />
+          <ScanField onScan={onScan} keepFocus={false} placeholder="Scan barcode" />
           {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
           <VariantPicker onPick={(v) => void add(v)} />
         </CardBody>

@@ -16,12 +16,11 @@ export function MapBarcodeDialog({ code, onClose, onMapped }: { code: string; on
       footer={<Button variant="secondary" onClick={onClose}>Close</Button>}>
       {can('MANAGE_PRODUCTS') ? (
         <div className="flex flex-col gap-3">
-          <p className="text-sm">Which item is this? From now on this barcode will be recognised everywhere.</p>
           <VariantPicker buttonLabel="Link barcode" onPick={(v) => map.mutate({ code, variantId: v.variantId })} />
           {map.error && <Alert>{errorMessage(map.error)}</Alert>}
         </div>
       ) : (
-        <p className="text-sm text-muted">This code isn&apos;t linked to a product yet. Ask someone who manages products to link it.</p>
+        <p className="text-sm text-muted">Not linked to a product.</p>
       )}
     </Dialog>
   );

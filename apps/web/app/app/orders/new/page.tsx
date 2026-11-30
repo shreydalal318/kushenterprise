@@ -6,5 +6,5 @@ import { requirePermission } from '@/lib/session';
 export const metadata: Metadata = { title: 'New order' };
 export default async function Page() {
   await requirePermission('CREATE_ORDERS');
-  return <><PageHeader title="New order" description="For phone or WhatsApp orders. Rates are locked at the customer’s current price." /><DocBuilder mode="order" /></>;
+  return <><PageHeader title="New order" /><DocBuilder mode="order" /></>;
 }

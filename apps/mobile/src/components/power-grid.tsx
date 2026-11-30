@@ -8,7 +8,7 @@ export type Power = RouterOutputs['inventory']['productStock']['variants'][numbe
 /** Same colours and words as the website's power grid. */
 export const TONE: Record<PowerTone, { bg: string; border: string; fg: string; label: string }> = {
   ok: { bg: C.ok50, border: '#b7e4cb', fg: C.ok, label: 'Enough' },
-  low: { bg: C.warn50, border: '#f5d3a8', fg: C.warn, label: 'Low: reorder' },
+  low: { bg: C.warn50, border: '#f5d3a8', fg: C.warn, label: 'Low' },
   out: { bg: C.danger50, border: '#f4c1bc', fg: C.danger, label: 'None left' },
   none: { bg: C.canvas, border: C.line, fg: C.muted, label: 'Not kept' },
 };

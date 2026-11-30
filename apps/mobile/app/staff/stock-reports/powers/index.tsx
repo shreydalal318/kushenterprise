@@ -16,9 +16,8 @@ export default function PowerModels() {
   return (
     <Screen>
       <Title title="Power grid" />
-      <Note>Each lens model with its powers. Red = none left, orange = low.</Note>
       <SearchBox value={search} onChange={setSearch} placeholder="Search lens model" />
-      {!lenses.length && <EmptyCard icon="eye-outline" title={term ? `No lens model matches “${search.trim()}”` : 'No lenses yet'} hint={term ? undefined : 'Lens products added on the website show up here.'} />}
+      {!lenses.length && <EmptyCard icon="eye-outline" title={term ? `No lens model matches “${search.trim()}”` : 'No lenses yet'} />}
       {lenses.map((r) => (
         <TapCard key={r.productId} label={`${r.name}: ${r.qty} in stock, ${r.outCount} powers none left, ${r.lowCount} low`} onPress={() => router.push(`/staff/stock-reports/powers/${r.productId}`)}>
           <Text style={{ fontSize: 16, fontWeight: '700', color: C.ink }} numberOfLines={2}>{r.name}</Text>

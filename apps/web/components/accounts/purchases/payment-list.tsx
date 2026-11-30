@@ -27,23 +27,23 @@ export function SupplierPaymentsScreen() {
   const total = rows.reduce((t, p) => t + p.amount, 0);
   return (
     <>
-      <PageHeader title="Supplier payments" description="Payment vouchers to suppliers, applied bill by bill. Anything not applied stays on account as an advance until a bill comes."
+      <PageHeader title="Supplier payments"
         actions={can('MANAGE_ACCOUNTS') && <LinkButton href={`${PAYMENTS}/new`}><Plus className="size-4" aria-hidden /> Pay a supplier</LinkButton>} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <label className="relative"><span className="sr-only">Search</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Voucher, UTR, bill no. or supplier" className={`${sel} w-64 pl-9`} /></label>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className={`${sel} w-64 pl-9`} /></label>
         <SupplierFilter value={supplierId} onChange={setSupplierId} />
         <input aria-label="From date" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={sel} />
         <span className="text-sm text-muted">to</span>
         <input aria-label="To date" type="date" value={to} onChange={(e) => setTo(e.target.value)} className={sel} />
-        <label className="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm"><input type="checkbox" className="size-4 accent-teal-700" checked={onAccount} onChange={(e) => setOnAccount(e.target.checked)} /> With money on account</label>
+        <label className="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm"><input type="checkbox" className="size-4 accent-teal-700" checked={onAccount} onChange={(e) => setOnAccount(e.target.checked)} /> On account only</label>
       </div>
       <Card className="overflow-hidden">
         <Table minWidth={900}>
           <THead><tr><Th>Voucher</Th><Th>Supplier</Th><Th>Paid by</Th><Th>From</Th><Th className="text-right">Amount</Th><Th>Bills settled</Th><Th className="text-right">On account</Th></tr></THead>
           <tbody>
             {!list.data && <LoadingRow cols={7} error={list.error} />}
-            {list.data?.length === 0 && <EmptyRow cols={7}>No payments here.</EmptyRow>}
+            {list.data?.length === 0 && <EmptyRow cols={7}>No payments</EmptyRow>}
             {rows.map((p) => (
               <Tr key={p.id} className="hover:bg-aqua-50/60">
                 <Td><Link className="font-mono text-sm font-medium text-navy hover:underline" href={`${PAYMENTS}/${p.id}`}>{p.number}</Link><div className="text-xs text-muted">{tallyDate(p.date)}</div></Td>

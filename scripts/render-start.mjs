@@ -15,6 +15,9 @@ const db = new PrismaClient();
 const users = await db.user.count();
 // The demo's last step; until it exists (first boot, or an interrupted one) the demo seeds run again.
 const demoLoaded = (await db.salesOrder.count({ where: { clientRequestId: { startsWith: 'demo-dlv-' } } })) > 0;
+// The demo books (opening balances, supplier bills, vouchers, today's orders) came later, so they have their own
+// marker: a demo that already has the rest gets them once, on its next start.
+const booksLoaded = (await db.salesOrder.count({ where: { clientRequestId: 'demo-books-final' } })) > 0;
 await db.$disconnect();
 
 // SEED_DEMO=true loads the demo masters and activity (a hosted demo, never real data). The seeds run
@@ -25,6 +28,14 @@ if (users === 0) run('pnpm --filter @kush/db seed', seedEnv);
 if (demo && !demoLoaded) {
   run('pnpm --filter @kush/db seed:demo', seedEnv);
   run('pnpm --filter @kush/api seed:demo-activity', seedEnv);
+}
+if (demo && !booksLoaded) {
+  // Resumes where it stopped if interrupted; if it fails the app still starts (and it tries again next start).
+  try {
+    run('pnpm --filter @kush/api seed:demo-books', seedEnv);
+  } catch {
+    console.error('Demo books failed; starting the app anyway.');
+  }
 }
 
 // Accounts: post any document that has no voucher yet (e.g. from before accounts existed). Idempotent

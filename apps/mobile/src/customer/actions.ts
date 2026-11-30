@@ -30,10 +30,10 @@ export function useOrderAgain(fromDetail = false) {
       const sold = await utils.portal.cart.fetch({ variantIds: [...new Set(lines.map((l) => l.variantId))] });
       const ok = new Set(sold.filter((v) => v.price != null).map((v) => v.variantId));
       const keep = lines.filter((l) => ok.has(l.variantId));
-      if (!keep.length) { setFailed({ text: 'Nothing from this order is sold any more, so nothing was added.' }); return; }
+      if (!keep.length) { setFailed({ text: 'These items are no longer sold.' }); return; }
       cart.add(keep);
       const units = keep.reduce((t, l) => t + l.qty, 0), left = lines.length - keep.length;
-      toast(`${units} item${units === 1 ? '' : 's'} added to cart`, left ? `${left} item${left === 1 ? ' is' : 's are'} no longer sold, so we left ${left === 1 ? 'it' : 'them'} out.` : 'Check them, then tap Place order.', left ? 5000 : 2500);
+      toast(`${units} item${units === 1 ? '' : 's'} added to cart`, left ? `${left} no longer sold` : undefined, left ? 5000 : 2500);
       if (fromDetail) router.dismissTo('/customer/cart'); else router.navigate('/customer/cart');
     } catch (e) {
       setFailed({ text: errorText(e), retry: () => void run(orderId) });
@@ -54,7 +54,7 @@ export function usePdf() {
     if (busyRef.current) return;
     busyRef.current = true; setBusy(path); setFailed(null);
     openPdf(path, filename)
-      .then(() => toast(done, 'You can open, save, print or send it.'))
+      .then(() => toast(done))
       .catch((e) => setFailed({ text: errorText(e), retry: () => open(path, filename, done) }))
       .finally(() => { busyRef.current = false; setBusy(null); });
   };

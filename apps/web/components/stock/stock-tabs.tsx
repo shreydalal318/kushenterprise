@@ -15,7 +15,7 @@ export function StockTabs() {
     { href: '/app/stock/low', label: 'Low stock', show: can('MANAGE_STOCK') },
     { href: '/app/stock/receipts', label: 'Receipts', show: true },
     { href: '/app/stock/adjustments', label: 'Adjustments', show: can('MANAGE_STOCK') },
-    { href: '/app/stock/returns', label: 'Returns to supplier', show: can('MANAGE_STOCK') },
+    { href: '/app/stock/returns', label: 'Returns', show: can('MANAGE_STOCK') },
     { href: '/app/stock/valuation', label: 'Valuation', show: isOwner },
   ].filter((t) => t.show);
   return (

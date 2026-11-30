@@ -19,8 +19,8 @@ export default function CustomerLayout() {
       <ToastProvider>
         <Stack screenOptions={{ headerTintColor: C.navy, headerTitleStyle: { fontWeight: '700' }, contentStyle: { backgroundColor: C.canvas } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="product/[id]" options={{ title: 'Choose quantity', presentation: 'modal' }} />
-          <Stack.Screen name="order/[id]" options={{ title: 'Your order' }} />
+          <Stack.Screen name="product/[id]" options={{ title: 'Product', presentation: 'modal' }} />
+          <Stack.Screen name="order/[id]" options={{ title: 'Order' }} />
           <Stack.Screen name="placed" options={{ headerShown: false }} />
           <Stack.Screen name="notifications" options={{ title: 'Messages' }} />
         </Stack>

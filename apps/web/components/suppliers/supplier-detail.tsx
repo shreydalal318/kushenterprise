@@ -35,7 +35,7 @@ export function SupplierDetail({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/app/suppliers" className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> All suppliers</Link>
+      <Link href="/app/suppliers" className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> Suppliers</Link>
       <PageHeader title={s.name} description={<>{s.code}{!s.isActive && <Badge tone="danger" className="ml-2">Inactive</Badge>}</>}
         actions={editable && <div className="flex gap-2">
           {s.isActive && <LinkButton href={`/app/purchase-orders/new?supplier=${id}`}>New purchase order</LinkButton>}
@@ -44,7 +44,7 @@ export function SupplierDetail({ id }: { id: string }) {
         </div>} />
       <SupplierForm key={s.updatedAt.toString()} supplier={s} editable={editable} />
       <Card className="overflow-hidden">
-        <CardHeader title="Products supplied" description="Used to suggest suppliers and last purchase rates on purchase orders." actions={editable && (
+        <CardHeader title="Products" actions={editable && (
           <div className="flex gap-2">
             <select aria-label="Add a product" value={pick} onChange={(e) => setPick(e.target.value)} className="h-9 max-w-64 rounded-lg border border-line bg-white px-2 text-sm">
               <option value="">Add a product…</option>
@@ -56,7 +56,7 @@ export function SupplierDetail({ id }: { id: string }) {
         <Table minWidth={600}>
           <THead><tr><Th>Product</Th><Th>Supplier&apos;s SKU</Th>{showRates && <Th className="text-right">Last purchase rate (₹)</Th>}{editable && <Th className="w-12" />}</tr></THead>
           <tbody>
-            {rows.length === 0 && <EmptyRow cols={4}>No products linked yet.</EmptyRow>}
+            {rows.length === 0 && <EmptyRow cols={4}>No products linked</EmptyRow>}
             {rows.map((r, i) => (
               <Tr key={r.productId}>
                 <Td><span className="font-mono text-xs">{r.code}</span> {r.name}</Td>

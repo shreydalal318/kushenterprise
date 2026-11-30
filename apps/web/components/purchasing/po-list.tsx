@@ -26,7 +26,7 @@ export function PoList() {
   const list = trpc.purchaseOrders.list.useQuery({ status: tab || undefined, q: q || undefined, supplierId: supplierId || undefined });
   return (
     <>
-      <PageHeader title="Purchase orders" description="Open orders with suppliers. Anything not yet received stays open until it arrives or the PO is short-closed."
+      <PageHeader title="Purchase orders"
         actions={can('CREATE_PURCHASE_ORDERS') && <LinkButton href="/app/purchase-orders/new"><Plus className="size-4" aria-hidden /> New purchase order</LinkButton>} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div role="tablist" className="flex rounded-lg bg-white p-0.5 ring-1 ring-line">
@@ -42,7 +42,7 @@ export function PoList() {
         <Table minWidth={820}>
           <THead><tr><Th>PO</Th><Th>Supplier</Th><Th>Status</Th><Th>Expected</Th><Th className="text-right">Received</Th><Th className="text-right">Value</Th></tr></THead>
           <tbody>
-            {!list.data && <LoadingRow cols={6} error={list.error} />}{list.data?.length === 0 && <EmptyRow cols={6}>No purchase orders here.</EmptyRow>}
+            {!list.data && <LoadingRow cols={6} error={list.error} />}{list.data?.length === 0 && <EmptyRow cols={6}>No purchase orders</EmptyRow>}
             {list.data?.map((p) => (
               <Tr key={p.id} className="hover:bg-aqua-50/60">
                 <Td><Link href={`/app/purchase-orders/${p.id}`} className="font-mono text-sm font-medium text-navy hover:underline">{p.number}</Link><div className="text-xs text-muted">{formatDate(p.date)}</div></Td>

@@ -24,7 +24,7 @@ export function ProductDetail({ id, created }: { id: string; created?: string })
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/app/products" className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> All products</Link>
+      <Link href="/app/products" className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> Products</Link>
       <PageHeader
         title={p.name}
         description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono">{p.code}</span>·<span>{p.category.name}</span>{p.brand && <>·<span>{p.brand.name}</span></>}{p.lensType && <Badge tone="teal">{LENS_TYPE_LABELS[p.lensType]}</Badge>}{!p.isActive && <Badge tone="danger">Inactive</Badge>}</span>}
@@ -35,7 +35,7 @@ export function ProductDetail({ id, created }: { id: string; created?: string })
       <ProductForm key={p.updatedAt.toString()} product={p} />
       {p.supplierLinks.length > 0 && (
         <Card>
-          <CardHeader title="Supplied by" />
+          <CardHeader title="Suppliers" />
           <CardBody>
             <ul className="divide-y divide-line">
               {p.supplierLinks.map((l) => (
@@ -50,7 +50,7 @@ export function ProductDetail({ id, created }: { id: string; created?: string })
       )}
       {can('VIEW_PRICES_MARGINS') && (
         <Card className="overflow-hidden">
-          <CardHeader title="Price history" description="Every change to the default rate, MRP, cost, price lists and special prices." />
+          <CardHeader title="Price history" />
           <PriceHistory productId={p.id} />
         </Card>
       )}

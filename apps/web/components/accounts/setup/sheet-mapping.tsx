@@ -15,13 +15,13 @@ export interface LedgerMap { sheet: string; headerRow: number; columns: LedgerCo
 export interface BillMap { sheet: string; headerRow: number; columns: BillColumns; side: 'RECEIVABLE' | 'PAYABLE' }
 
 /** What each column means, in an accountant's words. Typed as a full record so a new field in the API shows up here. */
-const LEDGER_LABELS: Record<LedgerField, { label: string; short: string; hint?: string; required?: boolean }> = {
+const LEDGER_LABELS: Record<LedgerField, { label: string; short: string; required?: boolean }> = {
   name: { label: 'Ledger / party name', short: 'Name', required: true },
-  group: { label: 'Group (Under)', short: 'Group', hint: 'Sundry Debtors, Bank Accounts…' },
-  debit: { label: 'Debit (Dr) amount', short: 'Dr', hint: 'Opening Debit column' },
-  credit: { label: 'Credit (Cr) amount', short: 'Cr', hint: 'Opening Credit column' },
-  amount: { label: 'Balance (one column)', short: 'Balance', hint: 'Use this when there is one balance column instead of Debit / Credit' },
-  drCr: { label: 'Dr / Cr column', short: 'Dr/Cr', hint: 'The column that says Dr or Cr next to the balance' },
+  group: { label: 'Group (Under)', short: 'Group' },
+  debit: { label: 'Debit (Dr) amount', short: 'Dr' },
+  credit: { label: 'Credit (Cr) amount', short: 'Cr' },
+  amount: { label: 'Balance (one column)', short: 'Balance' },
+  drCr: { label: 'Dr / Cr column', short: 'Dr/Cr' },
   gstin: { label: 'GSTIN', short: 'GSTIN' },
   address: { label: 'Address line 1', short: 'Address 1' },
   address2: { label: 'Address line 2', short: 'Address 2' },
@@ -36,14 +36,14 @@ const LEDGER_MAIN: LedgerField[] = ['name', 'group', 'debit', 'credit', 'amount'
 const LEDGER_PARTY: LedgerField[] = ['gstin', 'address', 'address2', 'city', 'state', 'pincode', 'mobile', 'email', 'creditDays'];
 const TB_FIELDS: LedgerField[] = ['name', 'debit', 'credit', 'amount', 'drCr'];
 
-const BILL_LABELS: Record<BillField, { label: string; short: string; hint?: string; required?: boolean }> = {
-  party: { label: 'Party name', short: 'Party', required: true, hint: 'Reports that print the party once above its bills work too' },
+const BILL_LABELS: Record<BillField, { label: string; short: string; required?: boolean }> = {
+  party: { label: 'Party name', short: 'Party', required: true },
   ref: { label: 'Bill / ref. no.', short: 'Ref', required: true },
   date: { label: 'Bill date', short: 'Date' },
   dueDate: { label: 'Due date', short: 'Due' },
-  creditDays: { label: 'Credit days', short: 'Days', hint: 'Used for the due date when there is no due date column' },
-  billAmount: { label: 'Bill amount (original)', short: 'Bill amt', hint: 'Used as the pending amount when there is no pending column' },
-  pending: { label: 'Pending amount', short: 'Pending', hint: 'Or choose the bill amount when the report has only that' },
+  creditDays: { label: 'Credit days', short: 'Days' },
+  billAmount: { label: 'Bill amount (original)', short: 'Bill amt' },
+  pending: { label: 'Pending amount', short: 'Pending' },
   drCr: { label: 'Dr / Cr column', short: 'Dr/Cr' },
 };
 const BILL_ORDER: BillField[] = ['party', 'ref', 'date', 'dueDate', 'creditDays', 'pending', 'billAmount', 'drCr'];
@@ -136,7 +136,7 @@ function SheetGrid({ sheet, headerRow, mapped, onHeaderRow }: { sheet: SheetInfo
   );
 }
 
-function ColumnSelect({ label, hint, required, value, labels, onChange }: { label: string; hint?: string; required?: boolean; value: number | null | undefined; labels: string[]; onChange: (v: number | null) => void }) {
+function ColumnSelect({ label, required, value, labels, onChange }: { label: string; required?: boolean; value: number | null | undefined; labels: string[]; onChange: (v: number | null) => void }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
@@ -145,7 +145,6 @@ function ColumnSelect({ label, hint, required, value, labels, onChange }: { labe
         <option value="">— not in the file —</option>
         {labels.map((l, i) => <option key={i} value={i}>{l}</option>)}
       </select>
-      {hint && <p className="text-xs text-muted">{hint}</p>}
     </div>
   );
 }
@@ -169,8 +168,7 @@ function SheetAndHeader({ data, sheet, headerRow, onSheet, onHeaderRow, remember
           onChange={(e) => { const n = Math.trunc(Number(e.target.value)); if (n >= 1) onHeaderRow(n); }} />
       </div>
       <p className="pb-2 text-xs text-muted">
-        {data.fileName}: {sheet.rowCount} rows. The row with the column names is highlighted; click a row number to change it.
-        {remembered && ' Columns are matched to the choices of your last import.'}
+        {data.fileName} · {sheet.rowCount} rows{remembered && ' · columns from last import'}
       </p>
     </div>
   );
@@ -185,7 +183,7 @@ export function LedgerMappingForm({ data, value, onChange, mode, groups }: { dat
   for (const [f, c] of Object.entries(value.columns)) if (c != null) mapped.set(c, [...(mapped.get(c) ?? []), LEDGER_LABELS[f as LedgerField]?.short ?? f]);
   const gid = useId();
   const select = (f: LedgerField) => (
-    <ColumnSelect key={f} label={LEDGER_LABELS[f].label} hint={LEDGER_LABELS[f].hint} required={LEDGER_LABELS[f].required} value={value.columns[f]} labels={labels}
+    <ColumnSelect key={f} label={LEDGER_LABELS[f].label} required={LEDGER_LABELS[f].required} value={value.columns[f]} labels={labels}
       onChange={(c) => onChange({ ...value, columns: setColumn(value.columns, f, c) })} />
   );
   return (
@@ -195,34 +193,29 @@ export function LedgerMappingForm({ data, value, onChange, mode, groups }: { dat
         onHeaderRow={(n) => onChange({ ...value, headerRow: n })} />
       <SheetGrid sheet={sheet} headerRow={value.headerRow} mapped={mapped} onHeaderRow={(n) => onChange({ ...value, headerRow: n })} />
       <div>
-        <h3 className="mb-2 text-sm font-semibold text-navy">Which column holds what</h3>
+        <h3 className="mb-2 text-sm font-semibold text-navy">Columns</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{fields.map(select)}</div>
       </div>
       {mode === 'ledgers' && (
         <details className="rounded-lg border border-line px-3 py-2">
-          <summary className="cursor-pointer text-sm font-semibold text-navy">Party details (optional): GSTIN, address, mobile…</summary>
-          <p className="mt-1 text-xs text-muted">Used when a new customer or supplier is created from a row.</p>
+          <summary className="cursor-pointer text-sm font-semibold text-navy">Party details (optional)</summary>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{LEDGER_PARTY.map(select)}</div>
         </details>
       )}
       <div className="flex flex-wrap items-start gap-6">
         {mode === 'ledgers' && (
           <div className="flex flex-col gap-1">
-            <label htmlFor={gid} className="text-sm font-medium text-ink">Group for rows with no group</label>
+            <label htmlFor={gid} className="text-sm font-medium text-ink">Default group</label>
             <select id={gid} className={cn(sel, 'w-64')} value={value.defaultGroup ?? ''} onChange={(e) => onChange({ ...value, defaultGroup: e.target.value || null })}>
-              <option value="">Ask me in the preview</option>
+              <option value="">Ask in preview</option>
               {groups?.map((g) => <option key={g.key} value={g.key}>{g.name}</option>)}
             </select>
-            <p className="text-xs text-muted">A party list from Marg or Busy usually has no group column: choose Sundry Debtors for customers.</p>
           </div>
         )}
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-ink">A balance with no Dr / Cr means</span>
+          <span className="text-sm font-medium text-ink">Balance without Dr / Cr</span>
           <Segmented label="A balance with no Dr / Cr means" value={value.plainAmount} onChange={(v) => onChange({ ...value, plainAmount: v })}
-            options={mode === 'tb' ? [['DR', 'Debit'], ['CR', 'Credit']] : [['AUTO', 'The group’s usual side'], ['DR', 'Debit'], ['CR', 'Credit']]} />
-          <p className="max-w-md text-xs text-muted">
-            {mode === 'tb' ? 'Only for a single balance column without Dr / Cr; a minus sign means the other side.' : 'The usual side: customers and assets Dr, suppliers, capital and loans Cr. A minus sign means the other side.'}
-          </p>
+            options={mode === 'tb' ? [['DR', 'Debit'], ['CR', 'Credit']] : [['AUTO', 'Group’s usual side'], ['DR', 'Debit'], ['CR', 'Credit']]} />
         </div>
       </div>
     </div>
@@ -238,18 +231,18 @@ export function BillMappingForm({ data, value, onChange }: { data: SheetData; va
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-ink">These bills are</span>
+        <span className="text-sm font-medium text-ink">Bill type</span>
         <Segmented label="These bills are" value={value.side} onChange={(side) => onChange({ ...value, side })}
-          options={[['RECEIVABLE', 'Receivable: customers owe us'], ['PAYABLE', 'Payable: we owe suppliers']]} />
+          options={[['RECEIVABLE', 'Receivable'], ['PAYABLE', 'Payable']]} />
       </div>
       <SheetAndHeader data={data} sheet={sheet} headerRow={value.headerRow} remembered={sheet.bills.remembered}
         onSheet={(name) => onChange(billMapFor(data, name, value.side))} onHeaderRow={(n) => onChange({ ...value, headerRow: n })} />
       <SheetGrid sheet={sheet} headerRow={value.headerRow} mapped={mapped} onHeaderRow={(n) => onChange({ ...value, headerRow: n })} />
       <div>
-        <h3 className="mb-2 text-sm font-semibold text-navy">Which column holds what</h3>
+        <h3 className="mb-2 text-sm font-semibold text-navy">Columns</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {BILL_ORDER.map((f) => (
-            <ColumnSelect key={f} label={BILL_LABELS[f].label} hint={BILL_LABELS[f].hint} required={BILL_LABELS[f].required} value={value.columns[f]} labels={labels}
+            <ColumnSelect key={f} label={BILL_LABELS[f].label} required={BILL_LABELS[f].required} value={value.columns[f]} labels={labels}
               onChange={(c) => onChange({ ...value, columns: setColumn(value.columns, f, c) })} />
           ))}
         </div>

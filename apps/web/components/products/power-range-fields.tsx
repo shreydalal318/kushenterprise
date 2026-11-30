@@ -36,10 +36,10 @@ export function PowerRangeFields({ value, onChange, lensType }: { value: PowerRa
           <option value="0.25">0.25 D</option><option value="0.5">0.50 D</option><option value="1">1.00 D</option>
         </SelectField>
       </div>
-      {lensType === 'TORIC' && <TextField label="Cylinder powers (D)" placeholder="e.g. 1.5, 2.25, 3" value={value.cylinders} onChange={set('cylinders')} hint="One variant is created for every power × cylinder" />}
+      {lensType === 'TORIC' && <TextField label="Cylinder powers (D)" placeholder="e.g. 1.5, 2.25, 3" value={value.cylinders} onChange={set('cylinders')} />}
       {lensType === 'MULTIFOCAL' && <TextField label="Add powers (D), optional" placeholder="e.g. 3.25, 3.75" value={value.addPowers} onChange={set('addPowers')} />}
       <p className={'error' in p ? 'text-sm text-danger' : 'text-sm text-muted'} role="status">
-        {'error' in p ? p.error : <>Will create <strong className="text-ink">{p.count}</strong> variant{p.count === 1 ? '' : 's'}: {p.text}. Existing powers are skipped.</>}
+        {'error' in p ? p.error : <>Will create <strong className="text-ink">{p.count}</strong> variant{p.count === 1 ? '' : 's'}: {p.text}</>}
       </p>
     </div>
   );

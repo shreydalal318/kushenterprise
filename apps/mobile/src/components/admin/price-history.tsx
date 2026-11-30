@@ -13,12 +13,12 @@ export function PriceHistory({ customerId, priceListId }: { customerId?: string;
   const q = trpc.pricing.history.useQuery({ customerId, priceListId, limit: 200 });
   const [search, setSearch] = useState('');
   if (!q.data) return <Waiting q={q} />;
-  if (!q.data.length) return <Note>No price changes yet.</Note>;
+  if (!q.data.length) return <Note>No changes yet</Note>;
   const term = search.trim().toLowerCase();
   const rows = term ? q.data.filter((h) => `${h.product.name} ${h.product.code} ${h.changedBy.name}`.toLowerCase().includes(term)) : q.data;
   return (
     <View style={{ gap: 10 }}>
-      <SearchBox value={search} onChange={setSearch} placeholder="Find a product or person" />
+      <SearchBox value={search} onChange={setSearch} placeholder="Search product or person" />
       {!rows.length && <Note>Nothing matches “{search}”.</Note>}
       {rows.map((h) => (
         <Card key={h.id}>

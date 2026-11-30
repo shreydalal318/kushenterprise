@@ -19,7 +19,6 @@ export function NumberingSection() {
     <Card>
       <CardHeader
         title="Document numbering"
-        description="Numbers restart every financial year (April–March). The year is inserted automatically after the prefix."
         actions={
           <select aria-label="Financial year" value={fy} onChange={(e) => setFy(e.target.value)} className="h-9 rounded-lg border border-line bg-white px-3 text-sm">
             <option value={current}>FY {current} (current)</option>
@@ -30,7 +29,7 @@ export function NumberingSection() {
       <CardBody className="overflow-x-auto p-0">
         <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-canvas text-left text-xs uppercase tracking-wide text-muted">
-            <tr><th className="px-5 py-2 font-medium">Document</th><th className="px-2 py-2 font-medium">Prefix</th><th className="px-2 py-2 font-medium">Next no.</th><th className="px-2 py-2 font-medium">Digits</th><th className="px-2 py-2 font-medium">Next number will be</th><th className="px-5 py-2" /></tr>
+            <tr><th className="px-5 py-2 font-medium">Document</th><th className="px-2 py-2 font-medium">Prefix</th><th className="px-2 py-2 font-medium">Next no.</th><th className="px-2 py-2 font-medium">Digits</th><th className="px-2 py-2 font-medium">Preview</th><th className="px-5 py-2" /></tr>
           </thead>
           <tbody>
             {q.data?.series.map((r) => <SeriesRow key={`${fy}-${r.docType}`} row={r} fy={fy} />)}

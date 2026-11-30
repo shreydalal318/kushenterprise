@@ -73,7 +73,7 @@ export function VariantPicker({ onPick, buttonLabel = 'Add' }: { onPick: (v: Var
       <label className="relative">
         <span className="sr-only">Find product</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-        <input ref={input} value={q} placeholder="Find a product: name, code or power (e.g. 21.5)" autoComplete="off" spellCheck={false}
+        <input ref={input} value={q} placeholder="Name, code or power" autoComplete="off" spellCheck={false}
           role="combobox" aria-expanded={show} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={show && rows[active] ? `${id}-${active}` : undefined}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => q && setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={onKeyDown}
           className="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-10 text-sm" />
@@ -85,7 +85,7 @@ export function VariantPicker({ onPick, buttonLabel = 'Add' }: { onPick: (v: Var
         <div className="mt-1 overflow-hidden rounded-lg border border-line bg-white shadow-sm" onMouseDown={(e) => e.preventDefault()}>
           {res.error ? <p role="alert" className="px-3 py-3 text-sm text-danger">{errorMessage(res.error)}</p>
             : !rows.length && (searching || !res.data) ? <p className="px-3 py-3 text-sm text-muted">Searching…</p>
-              : !rows.length ? <p className="px-3 py-3 text-sm text-muted">Nothing matches “{term}”. Try part of the name or code, or a power such as 21.5.</p>
+              : !rows.length ? <p className="px-3 py-3 text-sm text-muted">No match</p>
                 : (
                   <>
                     <ul id={`${id}-list`} role="listbox" aria-label="Matching products" className={cn('max-h-80 overflow-y-auto', searching && 'opacity-60')}>
@@ -101,7 +101,7 @@ export function VariantPicker({ onPick, buttonLabel = 'Add' }: { onPick: (v: Var
                         </li>
                       ))}
                     </ul>
-                    {res.data?.more && <p className="border-t border-line px-3 py-2 text-xs text-muted">More items match. Add a word or the power to narrow the list.</p>}
+                    {res.data?.more && <p className="border-t border-line px-3 py-2 text-xs text-muted">More items match</p>}
                   </>
                 )}
         </div>

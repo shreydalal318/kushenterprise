@@ -68,8 +68,7 @@ export function MyDeliveries() {
       ListEmptyComponent={
         <Card style={{ alignItems: 'center', paddingVertical: 28 }}>
           <Ionicons name="bicycle-outline" size={36} color={C.teal700} />
-          <P style={{ fontWeight: '700' }}>Nothing to deliver right now</P>
-          <Small style={{ textAlign: 'center' }}>When someone gives you an order to deliver, it shows up here.</Small>
+          <P style={{ fontWeight: '700' }}>Nothing to deliver</P>
         </Card>
       }
       renderItem={({ item: d }) => <DeliveryCard d={d} onDelivered={setDone} />} />

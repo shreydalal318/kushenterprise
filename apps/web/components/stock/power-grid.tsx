@@ -21,7 +21,7 @@ type Power = Stock['variants'][number];
 
 const TONE: Record<PowerTone, { cell: string; label: string }> = {
   ok: { cell: 'border-ok/25 bg-ok-50 text-ok', label: 'Enough' },
-  low: { cell: 'border-warn/30 bg-warn-50 text-warn', label: 'Low: reorder' },
+  low: { cell: 'border-warn/30 bg-warn-50 text-warn', label: 'Low' },
   out: { cell: 'border-danger/30 bg-danger-50 text-danger', label: 'None left' },
   none: { cell: 'border-line bg-canvas text-muted', label: 'Not kept' },
 };
@@ -39,7 +39,7 @@ export function PowerModels() {
       <PageHeader title="Stock" />
       <StockTabs />
       <Card className="overflow-hidden">
-        <CardHeader title="Power grid" description="Each lens model with its powers. Open one to see every power at a glance: green = enough, orange = low, red = none left."
+        <CardHeader title="Power grid"
           actions={(
             <label className="relative">
               <span className="sr-only">Search lens models</span>
@@ -51,7 +51,7 @@ export function PowerModels() {
           <THead><tr><Th>Lens model</Th><Th className="text-right">In stock</Th><Th className="text-right">Powers in stock</Th><Th className="text-right">None left</Th><Th className="text-right">Low</Th><Th className="text-right">Expiring soon</Th></tr></THead>
           <tbody>
             {!q.data && <LoadingRow cols={6} error={q.error} />}
-            {q.data && rows.length === 0 && <EmptyRow cols={6}>{term ? `No lens model matches “${search.trim()}”.` : 'No lenses yet. Add a lens product with its powers first.'}</EmptyRow>}
+            {q.data && rows.length === 0 && <EmptyRow cols={6}>{term ? 'No match' : 'No lenses yet'}</EmptyRow>}
             {rows.map((r) => (
               <Tr key={r.productId} className="hover:bg-aqua-50/60">
                 <Td><Link href={`/app/stock/powers/${r.productId}`} className="font-medium text-navy hover:underline">{r.name}</Link><div className="text-xs text-muted">{r.code}</div></Td>
@@ -102,7 +102,7 @@ export function PowerGridView({ id }: { id: string }) {
     <div className="flex flex-col gap-5">
       <Link href="/app/stock/powers" className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> Power grid</Link>
       <PageHeader title={product.name}
-        description={<>{product.code} · <strong className="text-ink">{total} {product.unit}</strong> in stock · reorder level for each power: <strong className="text-ink">{product.reorderLevel}</strong> unless set on the power</>}
+        description={<>{product.code} · <strong className="text-ink">{total} {product.unit}</strong> in stock · Reorder level <strong className="text-ink">{product.reorderLevel}</strong></>}
         actions={(
           <div className="flex flex-wrap items-center gap-3">
             <Link href={`/app/stock/product/${product.id}`} className="text-sm text-teal-700 hover:underline">Batches &amp; serials →</Link>
@@ -110,9 +110,8 @@ export function PowerGridView({ id }: { id: string }) {
           </div>
         )} />
 
-      {!product.isLens && <Alert tone="info">This product isn’t a lens, so it has no powers. Its sizes are shown instead.</Alert>}
       {active.length === 0 ? (
-        <Card><CardBody><p className="text-sm text-muted">No powers yet. Add the powers on the product page (Products → this lens → Powers).</p></CardBody></Card>
+        <Card><CardBody><p className="text-sm text-muted">No powers yet</p></CardBody></Card>
       ) : (
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3 text-sm">
@@ -122,7 +121,7 @@ export function PowerGridView({ id }: { id: string }) {
             <label className="ml-auto flex items-center gap-2 text-muted"><input type="checkbox" className="accent-teal-700" checked={hideNone} onChange={(e) => setHideNone(e.target.checked)} /> Hide powers we don’t keep</label>
           </div>
           <CardBody>
-            {grid.rows.length === 0 ? <p className="text-sm text-muted">Every power is hidden: untick “Hide powers we don’t keep”.</p>
+            {grid.rows.length === 0 ? <p className="text-sm text-muted">All hidden</p>
               : grid.columns.length === 1 ? (
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-2">
                   {grid.rows.map((r) => r.cells[0] && <Tile key={r.cells[0].id} v={r.cells[0]} selected={sel === r.cells[0].id} onClick={() => setSel(sel === r.cells[0]!.id ? null : r.cells[0]!.id)} />)}
@@ -151,7 +150,6 @@ export function PowerGridView({ id }: { id: string }) {
                   </table>
                 </div>
               )}
-            <p className="mt-3 text-xs text-muted">Tap a power to see its batches. Orange = at or below its reorder level, red = none left of a power we keep, grey = a power we don’t keep (never stocked, or reorder level 0).</p>
           </CardBody>
         </Card>
       )}
@@ -160,8 +158,7 @@ export function PowerGridView({ id }: { id: string }) {
 
       {active.length > 0 && (
         <Card className="overflow-hidden">
-          <CardHeader title={toOrder.length ? `To reorder: ${toOrder.length} power${toOrder.length === 1 ? '' : 's'}` : short.length ? 'Nothing more to order' : 'Nothing to reorder'}
-            description={toOrder.length ? 'Brings each power back to twice its reorder level, less what is already on order. Copy the list to send to the supplier on WhatsApp, or make a purchase order.' : short.length ? 'The low powers below are already on order from the supplier.' : 'Every power we keep is above its reorder level.'}
+          <CardHeader title={`Reorder (${toOrder.length})`}
             actions={toOrder.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" size="sm" onClick={() => void copyList()}><ClipboardCopy className="size-4" aria-hidden /> {copied ? 'Copied ✓' : 'Copy list'}</Button>
@@ -220,18 +217,18 @@ function PowerDetail({ product, v, canEdit, store, onAdjust, onClose }: {
   const dirty = next !== v.ownReorderLevel;
   return (
     <Card className="overflow-hidden">
-      <CardHeader title={`${v.label ?? powerText(v)}: ${v.qty} ${product.unit} in stock`}
-        description={<>{TONE[v.tone].label} · reorder at {v.reorderLevel}{v.ownReorderLevel == null ? ' (the product’s level)' : ''}{v.onOrder ? ` · ${v.onOrder} on order` : ''}{v.nearestExpiry ? ` · first expiry ${formatDate(v.nearestExpiry)}` : ''}</>}
+      <CardHeader title={v.label ?? powerText(v)}
+        description={<>{v.qty} {product.unit} in stock · {TONE[v.tone].label} · Reorder at {v.reorderLevel}{v.onOrder ? ` · ${v.onOrder} on order` : ''}{v.nearestExpiry ? ` · First expiry ${formatDate(v.nearestExpiry)}` : ''}</>}
         actions={(
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            {store && <Link className="text-teal-700 hover:underline" href={`/app/stock/ledger/${v.id}`}>Stock history</Link>}
+            {store && <Link className="text-teal-700 hover:underline" href={`/app/stock/ledger/${v.id}`}>Ledger</Link>}
             {store && <button className="text-teal-700 hover:underline" onClick={() => onAdjust()}>Adjust</button>}
             <button className="text-muted hover:text-ink" onClick={onClose}>Close</button>
           </div>
         )} />
       {canEdit && (
         <div className="flex flex-wrap items-end gap-3 border-b border-line px-5 py-3">
-          <TextField label="Reorder level for this power" type="number" min={0} inputMode="numeric" value={level} onChange={(e) => setLevel(e.target.value.replace(/\D/g, ''))} placeholder={`${product.reorderLevel} (product’s)`} wrapperClassName="w-56" hint="Blank = the product’s level. 0 = we don’t keep it." />
+          <TextField label="Reorder level for this power" type="number" min={0} inputMode="numeric" value={level} onChange={(e) => setLevel(e.target.value.replace(/\D/g, ''))} placeholder={`${product.reorderLevel} (product’s)`} wrapperClassName="w-56" hint="0 = not kept" />
           <Button size="md" loading={save.isPending} disabled={!dirty} onClick={() => save.mutate({ productId: product.id, variantIds: [v.id], level: next })}>Save</Button>
           {save.error && <Alert>{errorMessage(save.error)}</Alert>}
         </div>
@@ -270,16 +267,15 @@ function LevelsDialog({ product, powers, onClose }: { product: Stock['product'];
   const bad = (f != null && !Number.isFinite(f)) || (t != null && !Number.isFinite(t)) || (f != null && t != null && t < f);
   const inRange = powers.filter((p) => (f == null || p >= f) && (t == null || p <= t)).length;
   return (
-    <Dialog open onClose={onClose} title="Set reorder levels" description={product.name} size="sm"
+    <Dialog open onClose={onClose} title="Reorder levels" description={product.name} size="sm"
       footer={<><Button variant="secondary" onClick={onClose}>{done ? 'Close' : 'Cancel'}</Button><Button loading={save.isPending} disabled={bad || !inRange} onClick={() => { setDone(null); save.mutate({ productId: product.id, from: f, to: t, level: levelNumber(level) }); }}>Save for {inRange} power{inRange === 1 ? '' : 's'}</Button></>}>
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-muted">When a power falls to its reorder level it turns orange and goes on the reorder list. Tip: set 2 for every power, then a higher number (say 6) for the powers you sell most, like +19.00 to +23.00.</p>
         <div className="grid grid-cols-2 gap-3">
-          <TextField label="From power" type="number" step="0.25" value={from} onChange={(e) => setFrom(e.target.value)} hint="e.g. -10 or 19" />
-          <TextField label="To power" type="number" step="0.25" value={to} onChange={(e) => setTo(e.target.value)} hint="e.g. 23 or 34" />
+          <TextField label="From power" type="number" step="0.25" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <TextField label="To power" type="number" step="0.25" value={to} onChange={(e) => setTo(e.target.value)} />
         </div>
-        <TextField label="Reorder level" type="number" min={0} inputMode="numeric" value={level} onChange={(e) => setLevel(e.target.value.replace(/\D/g, ''))} placeholder={`${product.reorderLevel} (product’s)`} hint="Blank = use the product’s level. 0 = we don’t keep these powers." />
-        {bad && <Alert tone="warn">“To power” must be the same as or higher than “From power”.</Alert>}
+        <TextField label="Reorder level" type="number" min={0} inputMode="numeric" value={level} onChange={(e) => setLevel(e.target.value.replace(/\D/g, ''))} placeholder={`${product.reorderLevel} (product’s)`} hint="0 = not kept" />
+        {bad && <Alert tone="warn">“To power” must be ≥ “From power”.</Alert>}
         {save.error && <Alert>{errorMessage(save.error)}</Alert>}
         {done && <Alert tone="ok">{done}</Alert>}
       </div>

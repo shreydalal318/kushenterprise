@@ -39,8 +39,8 @@ function RangePicker({ value, onChange }: { value: Range; onChange: (r: Range) =
 }
 
 const xlsx = (name: string, r?: Range) => `/api/reports/${name}.xlsx${r ? `?from=${r.from}&to=${r.to}` : ''}`;
-function Download({ name, r, label = 'Excel' }: { name: string; r?: Range; label?: string }) {
-  return <a href={xlsx(name, r)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-aqua-50"><FileSpreadsheet className="size-4 text-ok" aria-hidden /> {label}</a>;
+function Download({ name, r }: { name: string; r?: Range }) {
+  return <a href={xlsx(name, r)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-aqua-50"><FileSpreadsheet className="size-4 text-ok" aria-hidden /> Excel</a>;
 }
 
 export function Analytics() {
@@ -51,7 +51,7 @@ export function Analytics() {
   const tabs: [typeof tab, string][] = [['sales', 'Sales'], ...(can('VIEW_PRICES_MARGINS') ? [['margin', 'Margins'] as [typeof tab, string]] : []), ['gst', 'GST'], ['reports', 'Reports & Excel']];
   return (
     <>
-      <PageHeader title="Analytics" description="Sales are before GST, net of returns; cancelled invoices are left out." />
+      <PageHeader title="Analytics" />
       <div role="tablist" className="mb-4 flex w-fit flex-wrap rounded-lg bg-white p-0.5 ring-1 ring-line">
         {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('h-9 rounded-md px-3 text-sm', tab === k ? 'bg-aqua-100 font-semibold text-navy' : 'text-muted')}>{l}</button>)}
       </div>
@@ -86,7 +86,7 @@ function SalesTab({ r }: { r: Range }) {
         <Card><CardHeader title="Top customers" /><CardBody><BarList title="Top customers by sales" rows={rows(d.customers as never)} /></CardBody></Card>
         <Card><CardHeader title="By category" /><CardBody><BarList title="Sales by category" rows={rows(d.categories as never)} /></CardBody></Card>
         <Card><CardHeader title="By brand" /><CardBody><BarList title="Sales by brand" rows={rows(d.brands as never)} /></CardBody></Card>
-        <Card><CardHeader title="By employee (billed by)" /><CardBody><BarList title="Sales by employee" rows={rows(d.employees as never)} /></CardBody></Card>
+        <Card><CardHeader title="By employee" /><CardBody><BarList title="Sales by employee" rows={rows(d.employees as never)} /></CardBody></Card>
       </div>
     </div>
   );
@@ -98,15 +98,15 @@ function MarginTab({ r }: { r: Range }) {
   const rows = useMemo(() => ((q.data?.[by] ?? []) as { id: string; name: string; code?: string; qty: number; sales: number; cost?: number; margin?: number; marginPct?: number }[]), [q.data, by]);
   if (q.error) return <Alert>{errorMessage(q.error)}</Alert>;
   if (!q.data) return <p className="text-sm text-muted">Loading…</p>;
-  if (!q.data.margin) return <Alert tone="info">Margins need the "see prices and margins" permission.</Alert>;
+  if (!q.data.margin) return <Alert tone="info">No permission</Alert>;
   return (
     <Card className="overflow-hidden">
-      <CardHeader title={`Gross margin ${rupees(q.data.margin.margin)} (${q.data.margin.pct}%)`} description="Selling price before GST minus the purchase cost of the batch that was sold."
+      <CardHeader title={`Gross margin ${rupees(q.data.margin.margin)} (${q.data.margin.pct}%)`}
         actions={<div className="flex gap-2"><div role="tablist" className="flex rounded-lg bg-canvas p-0.5">{(['products', 'customers'] as const).map((k) => <button key={k} role="tab" aria-selected={by === k} onClick={() => setBy(k)} className={cn('h-8 rounded-md px-3 text-sm', by === k ? 'bg-white font-semibold text-navy shadow-sm' : 'text-muted')}>{k === 'products' ? 'By product' : 'By customer'}</button>)}</div><Download name="sales" r={r} /></div>} />
       <Table minWidth={720}>
         <THead><tr><Th>{by === 'products' ? 'Product' : 'Customer'}</Th><Th className="text-right">Qty</Th><Th className="text-right">Sales</Th><Th className="text-right">Cost</Th><Th className="text-right">Margin</Th><Th className="text-right">Margin %</Th></tr></THead>
         <tbody>
-          {rows.length === 0 && <EmptyRow cols={6}>No sales in this period.</EmptyRow>}
+          {rows.length === 0 && <EmptyRow cols={6}>No sales</EmptyRow>}
           {rows.map((x) => <Tr key={x.id}><Td><div className="font-medium">{x.name}</div>{x.code && <div className="text-xs text-muted">{x.code}</div>}</Td><Td className="num">{x.qty}</Td><Td className="num">{rupees(x.sales)}</Td><Td className="num text-muted">{rupees(x.cost)}</Td><Td className={cn('num font-semibold', (x.margin ?? 0) < 0 && 'text-danger')}>{rupees(x.margin)}</Td><Td className={cn('num', (x.marginPct ?? 0) < 10 && 'text-warn')}>{x.marginPct}%</Td></Tr>)}
         </tbody>
       </Table>
@@ -123,12 +123,12 @@ function GstTab({ r }: { r: Range }) {
   return (
     <div className="flex flex-col gap-5">
       <Card className="overflow-hidden">
-        <CardHeader title="GSTR-1 summary" description="From the tax stored on each invoice and credit note, so it always matches the documents." actions={<Download name="gst" r={r} label="Excel (B2B, B2C, credit notes, HSN)" />} />
+        <CardHeader title="GSTR-1 summary" actions={<Download name="gst" r={r} />} />
         <Table minWidth={680}>
           <THead><tr><Th>Section</Th><Th className="text-right">Taxable value</Th><Th className="text-right">IGST</Th><Th className="text-right">CGST</Th><Th className="text-right">SGST</Th></tr></THead>
           <tbody>
-            <Tr><Td>B2B: {g.b2b.invoices} invoice(s) to registered buyers</Td><T t={g.b2b.totals} /></Tr>
-            <Tr><Td>B2C: unregistered buyers</Td><T t={g.b2c.totals} /></Tr>
+            <Tr><Td>B2B ({g.b2b.invoices} invoice(s))</Td><T t={g.b2b.totals} /></Tr>
+            <Tr><Td>B2C</Td><T t={g.b2c.totals} /></Tr>
             <Tr><Td>Less: credit notes ({g.creditNotes.rows.length})</Td><T t={g.creditNotes.totals} /></Tr>
             <Tr className="bg-canvas font-semibold"><Td>Net</Td><T t={g.net} /></Tr>
           </tbody>
@@ -139,14 +139,14 @@ function GstTab({ r }: { r: Range }) {
         <Table minWidth={760}>
           <THead><tr><Th>HSN</Th><Th>UQC</Th><Th className="text-right">Qty</Th><Th className="text-right">Rate</Th><Th className="text-right">Taxable</Th><Th className="text-right">IGST</Th><Th className="text-right">CGST</Th><Th className="text-right">SGST</Th></tr></THead>
           <tbody>
-            {g.hsn.rows.length === 0 && <EmptyRow cols={8}>No sales in this period.</EmptyRow>}
+            {g.hsn.rows.length === 0 && <EmptyRow cols={8}>No sales</EmptyRow>}
             {g.hsn.rows.map((h) => <Tr key={`${h.hsn}-${h.rate}-${h.uqc}`}><Td className="font-mono text-sm">{h.hsn}</Td><Td className="text-sm">{h.uqc}</Td><Td className="num">{h.qty}</Td><Td className="num">{h.rate}%</Td><T t={h} /></Tr>)}
             {g.hsn.rows.length > 0 && <Tr className="bg-canvas font-semibold"><Td colSpan={4}>Total</Td><T t={g.hsn.totals} /></Tr>}
           </tbody>
         </Table>
       </Card>
       <Card className="overflow-hidden">
-        <CardHeader title="B2C by place of supply" />
+        <CardHeader title="B2C summary" />
         <Table minWidth={560}>
           <THead><tr><Th>Place of supply</Th><Th className="text-right">Rate</Th><Th className="text-right">Taxable</Th><Th className="text-right">IGST</Th><Th className="text-right">CGST</Th><Th className="text-right">SGST</Th></tr></THead>
           <tbody>{g.b2c.rows.length === 0 && <EmptyRow cols={6}>None.</EmptyRow>}{g.b2c.rows.map((b) => <Tr key={`${b.placeOfSupply}-${b.rate}`}><Td>{b.placeOfSupply}</Td><Td className="num">{b.rate}%</Td><T t={b} /></Tr>)}</tbody>
@@ -159,35 +159,35 @@ function GstTab({ r }: { r: Range }) {
 function ReportsTab({ r }: { r: Range }) {
   const { can, isOwner } = useMe();
   const reg = trpc.analytics.salesRegister.useQuery(r);
-  const list: [string, string, string, boolean, boolean][] = [
-    ['sales-register', 'Sales register', 'Every invoice and credit note with taxable value, CGST, SGST, IGST and total.', true, true],
-    ['gst', 'GST summary (GSTR-1)', 'B2B invoice-wise, B2C by place of supply and rate, credit notes, HSN summary.', true, true],
-    ['sales', 'Sales analytics', 'By product, customer, category, brand and employee, plus daily sales (and margins if you can see costs).', true, true],
-    ['stock-summary', 'Stock summary', 'Per item: opening, received, sold, returns, adjustments, closing for the period.', true, true],
-    ['outstanding', 'Outstanding & ageing', 'Customer balances today with 0–30 / 31–60 / 61–90 / 90+ day ageing.', false, true],
-    ['expiry', 'Expiry report', 'Batches expiring within the alert window (value at cost if allowed).', false, can('MANAGE_STOCK')],
-    ['low-stock', 'Low stock', 'Items at or below their reorder level with the usual supplier.', false, can('MANAGE_STOCK')],
-    ['stock-valuation', 'Stock valuation at cost', 'Today’s stock value by product and category.', false, isOwner],
+  const list: [string, string, boolean, boolean][] = [
+    ['sales-register', 'Sales register', true, true],
+    ['gst', 'GSTR-1', true, true],
+    ['sales', 'Sales', true, true],
+    ['stock-summary', 'Stock summary', true, true],
+    ['outstanding', 'Receivables', false, true],
+    ['expiry', 'Expiring', false, can('MANAGE_STOCK')],
+    ['low-stock', 'Low stock', false, can('MANAGE_STOCK')],
+    ['stock-valuation', 'Stock valuation', false, isOwner],
   ];
   return (
     <div className="flex flex-col gap-5">
       <Card>
-        <CardHeader title="Excel exports" description="Dated reports use the period chosen above; the others are as on today." />
+        <CardHeader title="Excel exports" />
         <ul className="divide-y divide-line">
-          {list.filter(([, , , , ok]) => ok).map(([name, title, desc, dated]) => (
+          {list.filter(([, , , ok]) => ok).map(([name, title, dated]) => (
             <li key={name} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-              <div><p className="font-medium text-navy">{title}</p><p className="text-sm text-muted">{desc}</p></div>
+              <p className="font-medium text-navy">{title}</p>
               <Download name={name} r={dated ? r : undefined} />
             </li>
           ))}
         </ul>
       </Card>
       <Card>
-        <CardHeader title="Tally & GST e-filing" description="For the period chosen above. Ledger names are set in Settings → Tally & e-filing." />
+        <CardHeader title="Tally & e-filing" />
         <ul className="divide-y divide-line">
-          <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><div><p className="font-medium text-navy">Tally vouchers (XML)</p><p className="text-sm text-muted">Sales invoices, credit notes and receipts. Tally: Gateway → Import → Vouchers. Re-importing the same period updates instead of duplicating.</p></div><a href={`/api/exports/tally?type=vouchers&from=${r.from}&to=${r.to}`} className="inline-flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-aqua-50">Download XML</a></li>
-          <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><div><p className="font-medium text-navy">Tally masters (XML)</p><p className="text-sm text-muted">Customer ledgers with GSTIN and state, and the sales / tax ledgers used. Import these first.</p></div><a href={`/api/exports/tally?type=masters&from=${r.from}&to=${r.to}`} className="inline-flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-aqua-50">Download XML</a></li>
-          <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><div><p className="font-medium text-navy">e-Invoice JSON (bulk)</p><p className="text-sm text-muted">Every B2B invoice and credit note in the period without an IRN, in the IRP schema 1.1.</p></div><a href={`/api/exports/einvoice?from=${r.from}&to=${r.to}`} className="inline-flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-aqua-50">Download JSON</a></li>
+          <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><p className="font-medium text-navy">Tally vouchers (XML)</p><a href={`/api/exports/tally?type=vouchers&from=${r.from}&to=${r.to}`} className="inline-flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-aqua-50">Download XML</a></li>
+          <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><p className="font-medium text-navy">Tally masters (XML)</p><a href={`/api/exports/tally?type=masters&from=${r.from}&to=${r.to}`} className="inline-flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-aqua-50">Download XML</a></li>
+          <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><p className="font-medium text-navy">e-Invoice JSON</p><a href={`/api/exports/einvoice?from=${r.from}&to=${r.to}`} className="inline-flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-aqua-50">Download JSON</a></li>
         </ul>
       </Card>
       <Card className="overflow-hidden">
@@ -195,7 +195,7 @@ function ReportsTab({ r }: { r: Range }) {
         <Table minWidth={980}>
           <THead><tr><Th>Date</Th><Th>Document</Th><Th>Customer</Th><Th>GSTIN</Th><Th className="text-right">Taxable</Th><Th className="text-right">CGST</Th><Th className="text-right">SGST</Th><Th className="text-right">IGST</Th><Th className="text-right">Total</Th></tr></THead>
           <tbody>
-            {!reg.data && <LoadingRow cols={9} error={reg.error} />}{reg.data?.rows.length === 0 && <EmptyRow cols={9}>No documents in this period.</EmptyRow>}
+            {!reg.data && <LoadingRow cols={9} error={reg.error} />}{reg.data?.rows.length === 0 && <EmptyRow cols={9}>No documents</EmptyRow>}
             {reg.data?.rows.map((x) => <Tr key={x.number} className={x.status.startsWith('Cancelled') ? 'text-muted line-through' : ''}><Td>{dayLabel(x.date)}</Td><Td className="font-mono text-sm">{x.number}<div className="font-sans text-xs text-muted">{x.kind}</div></Td><Td className="text-sm">{x.customer}</Td><Td className="font-mono text-xs">{x.gstin}</Td><Td className="num">{rupees(x.taxable)}</Td><Td className="num">{rupees(x.cgst)}</Td><Td className="num">{rupees(x.sgst)}</Td><Td className="num">{rupees(x.igst)}</Td><Td className="num font-semibold">{rupees(x.total)}</Td></Tr>)}
             {reg.data && reg.data.rows.length > 0 && <Tr className="bg-canvas font-semibold"><Td colSpan={4}>Total</Td><Td className="num">{rupees(reg.data.totals.taxable)}</Td><Td className="num">{rupees(reg.data.totals.cgst)}</Td><Td className="num">{rupees(reg.data.totals.sgst)}</Td><Td className="num">{rupees(reg.data.totals.igst)}</Td><Td className="num">{rupees(reg.data.totals.total)}</Td></Tr>}
           </tbody>

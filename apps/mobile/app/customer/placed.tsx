@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Button, Card } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { Note } from '@/customer/ui';
 import { rupees } from '@/lib/format';
 import { C } from '@/lib/theme';
@@ -31,22 +31,13 @@ export default function PlacedScreen() {
           <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name={saved ? 'cloud-offline' : 'checkmark-circle'} size={96} color={fg} />
           </View>
-          <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: '800', color: fg, textAlign: 'center' }}>{saved ? 'Saved on your phone' : 'Order placed ✓'}</Text>
-          {saved
-            ? <Text style={{ fontSize: 17, color: C.ink, textAlign: 'center', lineHeight: 24 }}>There is no internet right now. Your order will be sent automatically when you're online. You don't need to do anything.</Text>
-            : !!number && <><Note>Your order number</Note><Text selectable style={{ fontSize: 24, fontWeight: '800', color: C.navy }}>{number}</Text></>}
+          <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: '800', color: fg, textAlign: 'center' }}>{saved ? 'Saved offline' : 'Order placed ✓'}</Text>
+          {!saved && !!number && <><Note>Order number</Note><Text selectable style={{ fontSize: 24, fontWeight: '800', color: C.navy }}>{number}</Text></>}
           {!!amount && <Text style={{ fontSize: 17, color: C.ink, fontWeight: '600' }}>{amount}</Text>}
         </View>
-        <Card style={{ backgroundColor: saved ? C.warn50 : C.aqua50, borderColor: saved ? C.warn50 : C.aqua100 }}>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: C.navy }}>What happens next</Text>
-          <Text style={{ fontSize: 16, color: C.ink, lineHeight: 23 }}>
-            {saved ? 'As soon as your phone is online we send it, and you get the order number. Until then you can see it waiting in Orders.'
-              : "We'll make your invoice and send it out. You'll get a message at each step."}
-          </Text>
-        </Card>
         <View style={{ gap: 10 }}>
-          <Button title="Track this order" icon={<Ionicons name="navigate-outline" size={20} color={C.white} />} onPress={track} />
-          <Button variant="secondary" title="Back to ordering" onPress={() => router.dismissTo('/customer')} />
+          <Button title="Track order" icon={<Ionicons name="navigate-outline" size={20} color={C.white} />} onPress={track} />
+          <Button variant="secondary" title="Order more" onPress={() => router.dismissTo('/customer')} />
         </View>
       </ScrollView>
     </SafeAreaView>

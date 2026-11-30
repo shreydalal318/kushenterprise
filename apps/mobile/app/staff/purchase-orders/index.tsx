@@ -11,7 +11,7 @@ import { C } from '@/lib/theme';
 import { trpc } from '@/lib/trpc';
 
 type Tab = 'OPEN' | 'DRAFT' | 'RECEIVED' | 'ALL';
-const EMPTY: Record<Tab, string> = { OPEN: 'Nothing on order right now', DRAFT: 'No drafts', RECEIVED: 'Nothing fully received yet', ALL: 'No purchase orders yet' };
+const EMPTY: Record<Tab, string> = { OPEN: 'Nothing on order', DRAFT: 'No drafts', RECEIVED: 'Nothing received yet', ALL: 'No purchase orders yet' };
 
 /** Orders to suppliers (web: Purchase orders). Open ones stay open until the goods arrive or the PO is short-closed. */
 export default function PurchaseOrders() {
@@ -25,7 +25,7 @@ export default function PurchaseOrders() {
   const [pulling, setPulling] = useState(false);
   const suppliers = trpc.suppliers.list.useQuery(undefined, { enabled: allowed });
   const q = trpc.purchaseOrders.list.useQuery({ status: tab === 'ALL' ? undefined : tab, q: term || undefined, supplierId: supplierId ?? undefined }, { enabled: allowed, placeholderData: (p) => p });
-  if (!allowed) return <NoAccess title="Purchase orders">Purchase orders need the “Create purchase orders” or “Manage stock” permission. Ask the owner.</NoAccess>;
+  if (!allowed) return <NoAccess title="Purchase orders">You can’t see purchase orders.</NoAccess>;
   return (
     <ListScreen
       top={
@@ -41,7 +41,7 @@ export default function PurchaseOrders() {
       footer={can('CREATE_PURCHASE_ORDERS') && <Button title="New purchase order" icon={<Ionicons name="add" size={22} color={C.white} />} onPress={() => router.push(`/staff/purchase-orders/new${supplierId ? `?supplier=${supplierId}` : ''}`)} />}
       data={q.data ?? []} keyExtractor={(p) => p.id}
       refreshing={pulling} onRefresh={() => { setPulling(true); void q.refetch().finally(() => setPulling(false)); }}
-      ListEmptyComponent={q.data && !q.isPlaceholderData ? <EmptyCard icon="car-outline" title={term ? `Nothing matches “${term}”` : EMPTY[tab]} hint={tab === 'OPEN' && !term ? 'POs that are sent and still waiting for goods show up here.' : undefined} /> : undefined}
+      ListEmptyComponent={q.data && !q.isPlaceholderData ? <EmptyCard icon="car-outline" title={term ? `Nothing matches “${term}”` : EMPTY[tab]} /> : undefined}
       renderItem={({ item: p }) => (
         <TapCard label={`Purchase order ${p.number}, ${p.supplier.name}`} onPress={() => router.push(`/staff/purchase-orders/${p.id}`)} style={p.late ? { borderColor: C.danger } : undefined}>
           <Row style={{ justifyContent: 'space-between' }}>

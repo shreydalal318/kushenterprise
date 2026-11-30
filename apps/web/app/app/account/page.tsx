@@ -15,7 +15,7 @@ export default async function AccountPage() {
         actions={<SignOutButton className="h-10 rounded-lg border border-line bg-white px-4 font-semibold text-ink hover:bg-aqua-50" />} />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card><CardHeader title="Change password" /><CardBody><ChangePasswordForm /></CardBody></Card>
-        <Card><CardHeader title="Signed-in devices" description="Sign out of any device you don’t recognise." /><CardBody><SessionsList /></CardBody></Card>
+        <Card><CardHeader title="Signed-in devices" /><CardBody><SessionsList /></CardBody></Card>
       </div>
     </>
   );

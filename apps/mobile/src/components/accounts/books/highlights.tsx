@@ -25,8 +25,8 @@ export function AccountsHighlights() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <BigNumber icon="wallet-outline" label="Cash + bank" value={d ? money(d.cashTotal + d.bankTotal) : wait} sub={d ? `Cash ${money(d.cashTotal)}` : undefined} onPress={open} />
         <BigNumber icon="trending-up-outline" label="Profit this month" value={d ? money(d.month.netProfit) : wait} tone={d && d.month.netProfit < 0 ? C.danger : undefined} sub={profit?.text} subTone={profit?.tone} onPress={open} />
-        <BigNumber icon="arrow-down-circle-outline" label="Customers owe us" value={d ? money(d.receivables) : wait} onPress={open} />
-        <BigNumber icon="arrow-up-circle-outline" label="We owe suppliers" value={d ? money(d.payables) : wait} onPress={open} />
+        <BigNumber icon="arrow-down-circle-outline" label="Receivables" value={d ? money(d.receivables) : wait} onPress={open} />
+        <BigNumber icon="arrow-up-circle-outline" label="Payables" value={d ? money(d.payables) : wait} onPress={open} />
       </View>
     </View>
   );

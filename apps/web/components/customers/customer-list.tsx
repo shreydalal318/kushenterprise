@@ -19,7 +19,7 @@ export function CustomerList() {
   const list = trpc.customers.list.useQuery({ q: q || undefined, type: (type || undefined) as CustomerType | undefined, assignedEmployeeId: assigned || undefined, includeInactive });
   return (
     <>
-      <PageHeader title="Customers" description="Doctors, hospitals and clinics, with their addresses, logins and prices."
+      <PageHeader title="Customers"
         actions={<LinkButton href="/app/customers/new"><Plus className="size-4" aria-hidden /> New customer</LinkButton>} />
       <div className="mb-4 flex flex-wrap gap-2">
         <label className="relative flex-1 sm:max-w-xs">
@@ -41,7 +41,7 @@ export function CustomerList() {
         <Table minWidth={820}>
           <THead><tr><Th>Customer</Th><Th>Type</Th><Th>City</Th><Th>Assigned to</Th><Th>Pricing</Th><Th className="text-right">Logins</Th></tr></THead>
           <tbody>
-            {!list.data && <LoadingRow cols={6} error={list.error} />}{list.data?.length === 0 && <EmptyRow cols={6}>No customers match.</EmptyRow>}
+            {!list.data && <LoadingRow cols={6} error={list.error} />}{list.data?.length === 0 && <EmptyRow cols={6}>No customers</EmptyRow>}
             {list.data?.map((c) => (
               <Tr key={c.id} className="hover:bg-aqua-50/60">
                 <Td>

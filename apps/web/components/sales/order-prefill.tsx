@@ -40,7 +40,7 @@ export function BuilderFromOrder({ mode, orderId, thenDispatch = false }: { mode
   if (!prefill) return <p className="text-sm text-muted">Loading order…</p>;
   return (
     <>
-      {order.data && <Alert tone="info">From order <strong>{order.data.number}</strong>{mode === 'invoice' ? ' (quantities still to invoice). Rates are the ones locked on the order. Lenses: the earliest-expiring serials in stock are ticked; change them if you are sending others.' : '.'}</Alert>}
+      {order.data && <Alert tone="info">From order <strong>{order.data.number}</strong></Alert>}
       <div className="mt-4"><DocBuilder mode={mode} prefill={prefill} /></div>
     </>
   );

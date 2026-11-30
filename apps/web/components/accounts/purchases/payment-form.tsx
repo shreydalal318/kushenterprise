@@ -82,7 +82,7 @@ export function NewSupplierPayment() {
   return (
     <div className="flex flex-col gap-5">
       <Link href={PAYMENTS} className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> Supplier payments</Link>
-      <PageHeader title="Pay a supplier" description="A Payment voucher: Dr the supplier, Cr the cash or bank account it was paid from. Applied to bills oldest first unless you pick them." />
+      <PageHeader title="New supplier payment" />
       <Card>
         <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <SelectField label="Supplier" value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setAlloc({}); }} error={fe.supplierId}>
@@ -103,7 +103,7 @@ export function NewSupplierPayment() {
         </CardBody>
         {supplier && supplier.outstanding != null && (
           <p className="px-5 pb-4 text-sm text-muted">
-            Balance with {supplier.name}: <strong className="text-ink">{cr(supplier.outstanding)}</strong>
+            Balance: <strong className="text-ink">{cr(supplier.outstanding)}</strong>
             {(supplier.overdue ?? 0) > 0 && <> · overdue <strong className="text-danger">{rupees(supplier.overdue)}</strong></>}
           </p>
         )}
@@ -111,7 +111,7 @@ export function NewSupplierPayment() {
 
       {supplierId && (
         <Card className="overflow-hidden">
-          <CardHeader title="Bill-wise details" description="Which bills this payment settles."
+          <CardHeader title="Bill-wise details"
             actions={<div role="tablist" className="flex rounded-lg bg-white p-0.5 ring-1 ring-line">
               {([['auto', 'Oldest first'], ['pick', 'Pick bills']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={how === k} onClick={() => setHow(k)} className={cn('h-8 rounded-md px-3 text-sm', how === k ? 'bg-aqua-100 font-semibold text-navy' : 'text-muted')}>{l}</button>)}
             </div>} />
@@ -119,7 +119,7 @@ export function NewSupplierPayment() {
             <THead><tr>{how === 'pick' && <Th className="w-10" />}<Th>Date</Th><Th>Ref. No.</Th><Th>Due on</Th><Th className="text-right">Bill amount</Th><Th className="text-right">Pending</Th><Th className="w-40 text-right">{how === 'auto' ? 'Will pay' : 'Pay (₹)'}</Th></tr></THead>
             <tbody>
               {!bills.data && <LoadingRow cols={7} error={bills.error} />}
-              {bills.data?.length === 0 && <EmptyRow cols={7}>No unpaid bills. The whole payment stays on account as an advance.</EmptyRow>}
+              {bills.data?.length === 0 && <EmptyRow cols={7}>No unpaid bills</EmptyRow>}
               {open.map((b) => {
                 const on = alloc[b.id] !== undefined;
                 const p = preview.find((x) => x.id === b.id);

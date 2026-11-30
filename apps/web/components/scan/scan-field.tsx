@@ -18,7 +18,7 @@ export const ScanField = forwardRef<ScanFieldHandle, {
   keepFocus?: boolean;
   label?: string;
   className?: string;
-}>(function ScanField({ onScan, placeholder = 'Scan a barcode or type a code and press Enter', busy, keepFocus = true, label = 'Scan', className }, ref) {
+}>(function ScanField({ onScan, placeholder = 'Scan or type a code', busy, keepFocus = true, label = 'Scan', className }, ref) {
   const input = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState('');
   const [camera, setCamera] = useState(false);

@@ -43,7 +43,7 @@ export default function NewOrder() {
   const cityOf = (c: { addresses: { kind: string; isDefault: boolean; city: string | null }[] }) => (c.addresses.find((a) => a.kind === 'BILLING' && a.isDefault) ?? c.addresses.find((a) => a.kind === 'BILLING'))?.city;
   const badQty = lines.some((l) => int(l.qty) < 1 || int(l.qty) > 10000);
   const surgeryOk = !surgery.trim() || isDay(surgery.trim());
-  const missing = [!customer && 'choose the customer', !lines.length && 'add an item', handler === undefined && 'choose who will deliver it'].filter(Boolean);
+  const missing = [!customer && 'customer', !lines.length && 'items', handler === undefined && 'delivery person'].filter(Boolean);
   const ready = !missing.length && !badQty && surgeryOk;
 
   function onPick(p: Picked) {
@@ -77,14 +77,14 @@ export default function NewOrder() {
     }
   }
 
-  if (!can('CREATE_ORDERS')) return <Screen><Alert tone="warn">You can’t enter orders. Ask the owner to give you that permission.</Alert></Screen>;
-  if (saved) return <SuccessScreen title="Order saved" lines={[`Order ${saved}`, 'The team has been told. It is in the Orders list.']} footer={<Button title="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/staff'))} />} />;
+  if (!can('CREATE_ORDERS')) return <Screen><Alert tone="warn">You can’t enter orders.</Alert></Screen>;
+  if (saved) return <SuccessScreen title="Order saved" lines={[`Order ${saved}`]} footer={<Button title="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/staff'))} />} />;
   if (!customers.data) return customers.error ? <Screen><Alert>{readableError(customers.error)}</Alert></Screen> : <Loading />;
   return (
     <Screen footer={
       <>
         {create.error && <Alert>{errorText(create.error)}</Alert>}
-        {!!missing.length && <Small style={{ textAlign: 'center' }}>To save: {missing.join(', ')}.</Small>}
+        {!!missing.length && <Small style={{ textAlign: 'center' }}>Missing: {missing.join(', ')}</Small>}
         <Button title="Save order" loading={create.isPending} disabled={!ready} onPress={() => void save()} />
       </>
     }>
@@ -126,20 +126,19 @@ export default function NewOrder() {
               <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${l.name}`} onPress={() => remove(l.variantId)} hitSlop={8}><Ionicons name="trash-outline" size={20} color={C.muted} /></Pressable>
             </Row>
           ))}
-          {badQty && <Small style={{ color: C.danger }}>Each quantity must be between 1 and 10000.</Small>}
+          {badQty && <Small style={{ color: C.danger }}>Quantity must be 1 to 10000</Small>}
         </Card>
       )}
 
       <Card>
-        <H2>Details (optional)</H2>
+        <H2>Details</H2>
         <Field label="Patient name" value={patient} onChangeText={setPatient} maxLength={120} />
-        <Field label="Surgery date (YYYY-MM-DD)" value={surgery} onChangeText={setSurgery} placeholder="2026-12-01" keyboardType="numbers-and-punctuation" maxLength={10} error={surgeryOk ? null : 'Use a real date as YYYY-MM-DD'} />
+        <Field label="Surgery date" value={surgery} onChangeText={setSurgery} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" maxLength={10} error={surgeryOk ? null : 'Use YYYY-MM-DD'} />
         <Field label="Note" value={note} onChangeText={setNote} maxLength={1000} multiline style={[s.input, { minHeight: 70, textAlignVertical: 'top' }]} />
       </Card>
 
       <Card>
-        <H2>Who will deliver it?</H2>
-        <Small>Only they can mark it delivered. Anyone can make the invoice and pack it meanwhile.</Small>
+        <H2>Delivery person</H2>
         <HandlerPicker value={handler} onChange={setHandler} disabled={create.isPending} />
       </Card>
     </Screen>

@@ -57,17 +57,17 @@ export function OwnerHome() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} />}>
         <View>
           <Text style={{ fontSize: 22, fontWeight: '700', color: C.navy }}>{`${greeting()}${me?.name && me.name !== 'Owner' ? `, ${me.name.split(' ')[0]}` : ''}`}</Text>
-          <Small>{formatDate(istDateString())} · pull down to refresh</Small>
+          <Small>{formatDate(istDateString())}</Small>
         </View>
         {!!error && <Alert>{errorText(error)}</Alert>}
         {!!error && <Button variant="secondary" title="Try again" onPress={refresh} />}
 
         {!t ? (!error && <Loading />) : (
           <Grid>
-            <Stat label="Orders today" value={String(t.today.orders)} sub={t.today.orders === 1 ? 'new order' : 'new orders'} onPress={toOrders} />
+            <Stat label="Orders today" value={String(t.today.orders)} onPress={toOrders} />
             <Stat label="Sales today" value={rupees(t.today.sales)} sub={`${t.today.invoices} invoice${t.today.invoices === 1 ? '' : 's'}`} onPress={() => router.push('/staff/invoices')} />
             <Stat label="This month" value={rupees(t.month.sales)} sub={change == null ? undefined : `${change >= 0 ? '▲' : '▼'} ${Math.abs(change)}% vs last month`} subTone={change == null ? undefined : change >= 0 ? C.ok : C.danger} onPress={() => router.push('/staff/reports')} />
-            <Stat label="Money owed to us" value={rupees(d!.outstanding)} sub={d!.overdue > 0 ? `${rupees(d!.overdue)} overdue` : 'Nothing overdue'} subTone={d!.overdue > 0 ? C.danger : undefined} onPress={() => router.push('/staff/payments')} />
+            <Stat label="Receivables" value={rupees(d!.outstanding)} sub={d!.overdue > 0 ? `${rupees(d!.overdue)} overdue` : 'Nothing overdue'} subTone={d!.overdue > 0 ? C.danger : undefined} onPress={() => router.push('/staff/payments')} />
           </Grid>
         )}
 
@@ -75,11 +75,11 @@ export function OwnerHome() {
           <H2>Pending orders</H2>
           {!ordersLoaded ? <Loading /> : (
             <>
-              <Line icon="medkit-outline" label="Surgery in the next 3 days" value={soon.length} warn={soon.length > 0} onPress={toOrders} />
+              <Line icon="medkit-outline" label="Surgery soon" value={soon.length} warn={soon.length > 0} onPress={toOrders} />
               <Line icon="person-add-outline" label="Not assigned" value={notAssigned} warn={notAssigned > 0} onPress={toOrders} />
-              <Line icon="receipt-outline" label="New (to invoice)" value={count('PLACED', 'CONFIRMED')} onPress={toOrders} />
-              <Line icon="cube-outline" label="Invoiced (to dispatch)" value={count('PACKED')} onPress={toOrders} />
-              <Line icon="bicycle-outline" label="Dispatched (on the way)" value={count('DISPATCHED')} onPress={() => router.push('/staff/deliveries')} />
+              <Line icon="receipt-outline" label="To invoice" value={count('PLACED', 'CONFIRMED')} onPress={toOrders} />
+              <Line icon="cube-outline" label="To dispatch" value={count('PACKED')} onPress={toOrders} />
+              <Line icon="bicycle-outline" label="On the way" value={count('DISPATCHED')} onPress={() => router.push('/staff/deliveries')} />
               <Line icon="pause-circle-outline" label="On hold" value={count('ON_HOLD')} onPress={toOrders} />
             </>
           )}
@@ -101,7 +101,7 @@ export function OwnerHome() {
                 </View>
               </Pressable>
             ))}
-            {soon.length > 5 && <Line icon="list-outline" label="See all in Orders" value={soon.length} onPress={toOrders} />}
+            {soon.length > 5 && <Line icon="list-outline" label="See all" value={soon.length} onPress={toOrders} />}
           </Card>
         )}
 
@@ -110,9 +110,9 @@ export function OwnerHome() {
             <H2>Stock</H2>
             <Line icon="trending-down-outline" label="Low stock" value={d.stock.lowCount} warn={d.stock.lowCount > 0} onPress={() => router.push('/staff/stock-reports/low')} />
             <Line icon="close-circle-outline" label="Out of stock" value={d.stock.outCount} warn={d.stock.outCount > 0} onPress={() => router.push('/staff/stock-reports/low')} />
-            <Line icon="time-outline" label={`Expiring in ${d.stock.expiryWindowDays} days (units)`} value={d.stock.expiringUnits} onPress={() => router.push('/staff/stock-reports/expiring')} />
-            <Line icon="grid-outline" label="Lens power grid" value="" onPress={() => router.push('/staff/stock-reports/powers')} />
-            {d.stock.expiredUnits > 0 && <Alert tone="danger">{`${d.stock.expiredUnits} expired unit${d.stock.expiredUnits === 1 ? ' is' : 's are'} still on the shelf.`}</Alert>}
+            <Line icon="time-outline" label="Expiring soon" value={d.stock.expiringUnits} onPress={() => router.push('/staff/stock-reports/expiring')} />
+            <Line icon="grid-outline" label="Power grid" value="" onPress={() => router.push('/staff/stock-reports/powers')} />
+            {d.stock.expiredUnits > 0 && <Alert tone="danger">{`${d.stock.expiredUnits} expired`}</Alert>}
           </Card>
         )}
 
@@ -120,13 +120,13 @@ export function OwnerHome() {
 
         {!!d && d.topOverdue.length > 0 && (
           <Card style={{ gap: 0 }}>
-            <H2>Most overdue</H2>
+            <H2>Overdue</H2>
             {d.topOverdue.slice(0, 3).map((c) => (
               <Line key={c.customerId} icon="alert-circle-outline" label={c.name} value={rupees(c.overdue)} warn onPress={() => router.push(`/staff/customers/${c.customerId}/statement`)} />
             ))}
           </Card>
         )}
-        <Button variant="secondary" title="All sales & reports" icon={<Ionicons name="bar-chart-outline" size={18} color={C.ink} />} onPress={() => router.push('/staff/reports')} />
+        <Button variant="secondary" title="Reports" icon={<Ionicons name="bar-chart-outline" size={18} color={C.ink} />} onPress={() => router.push('/staff/reports')} />
       </ScrollView>
     </View>
   );

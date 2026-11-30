@@ -28,7 +28,7 @@ export function ActivityLog() {
 
   return (
     <>
-      <PageHeader title="Activity log" description="Who did what and when. Entries cannot be edited or deleted." />
+      <PageHeader title="Activity log" />
       <div className="mb-4 flex flex-wrap gap-2">
         <select aria-label="Filter by action" className={select} value={action} onChange={(e) => setAction(e.target.value)}>
           {ACTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -40,7 +40,7 @@ export function ActivityLog() {
       </div>
       <Card className="overflow-hidden">
         <ul className="divide-y divide-line">
-          {rows.length === 0 && !q.isLoading && <li className="px-5 py-10 text-center text-sm text-muted">No activity matches these filters.</li>}
+          {rows.length === 0 && !q.isLoading && <li className="px-5 py-10 text-center text-sm text-muted">No activity</li>}
           {rows.map((r) => (
             <li key={r.id} className="flex flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:gap-4">
               <time className="w-36 shrink-0 text-xs text-muted" dateTime={new Date(r.createdAt).toISOString()}>{formatDateTime(r.createdAt)}</time>

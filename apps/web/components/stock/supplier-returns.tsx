@@ -39,7 +39,7 @@ export function SupplierReturns() {
           </tbody>
         </Table>
       </Card>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Return goods to supplier" size="xl"
+      <Dialog open={open} onClose={() => setOpen(false)} title="New return" size="xl"
         footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button variant="danger" loading={create.isPending} disabled={!lines.length}
           onClick={() => create.mutate({ ...head, lines: lines.map((l) => ({ variantId: l.variantId, batchId: l.batchId, qty: Number(l.qty), serialNos: l.serials })) })}>Return {lines.reduce((t, l) => t + (Number(l.qty) || 0), 0)} unit(s)</Button></>}>
         <div className="flex flex-col gap-4">

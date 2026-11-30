@@ -19,7 +19,7 @@ export default function Employees() {
   const [search, setSearch] = useState('');
   const pull = usePull(() => list.refetch());
   const title = <Stack.Screen options={{ title: 'Employees' }} />;
-  if (!owner) return <Screen>{title}<Alert tone="warn">Only the owner can manage employees.</Alert></Screen>;
+  if (!owner) return <Screen>{title}<Alert tone="warn">Owner only.</Alert></Screen>;
   const term = search.trim().toLowerCase();
   const rows = (list.data ?? []).filter((e) => !term || `${e.name} ${e.email ?? ''} ${e.mobile ?? ''}`.toLowerCase().includes(term));
   return (
@@ -29,13 +29,12 @@ export default function Employees() {
         {...pull}
         ListHeaderComponent={
           <View style={{ gap: 8 }}>
-            <Note>Add staff and tick exactly what each person may do. Changes apply on their next tap.</Note>
             {(list.data?.length ?? 0) > 5 && <SearchBox value={search} onChange={setSearch} placeholder="Find by name, email or mobile" />}
             {list.error && <Failed error={list.error} busy={list.isFetching} onRetry={() => void list.refetch()} />}
             {!list.data && !list.error && <Loading />}
           </View>
         }
-        ListEmptyComponent={list.data ? <Card><Note style={{ textAlign: 'center' }}>{term ? `Nobody matches “${search.trim()}”.` : 'No employees yet. Add your first team member.'}</Note></Card> : undefined}
+        ListEmptyComponent={list.data ? <Card><Note style={{ textAlign: 'center' }}>{term ? `Nobody matches “${search.trim()}”.` : 'No employees yet'}</Note></Card> : undefined}
         renderItem={({ item: e }) => {
           const [word, tone] = employeeStatus(e);
           return (

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { useIsFocused } from 'expo-router';
@@ -42,7 +42,7 @@ export function Scanner({ onScan, height = 220, label = 'Scan code', startCamera
           <View pointerEvents="none" style={{ position: 'absolute', left: '12%', right: '12%', top: '30%', bottom: '30%', borderWidth: 2, borderColor: C.aqua, borderRadius: 12 }} />
         </View>
       )}
-      {live && perm && !perm.granted && <Button title="Allow camera to scan" onPress={() => void requestPerm()} />}
+      {live && perm && !perm.granted && <Button title="Allow camera" onPress={() => void requestPerm()} />}
       {!live && <Button title="Start camera" icon={<Ionicons name="camera-outline" size={18} color={C.white} />} onPress={() => setCamera(true)} />}
       <Row>
         <TextInput accessibilityLabel={label} value={typed} onChangeText={setTyped} placeholder="Type or scan a code" autoCapitalize="characters" autoCorrect={false}
@@ -53,7 +53,6 @@ export function Scanner({ onScan, height = 220, label = 'Scan code', startCamera
           </Pressable>
         )}
       </Row>
-      {!live && <Text style={{ fontSize: 12, color: C.muted }}>Camera off. Type a code and press Go, or use a Bluetooth scanner.</Text>}
     </View>
   );
 }

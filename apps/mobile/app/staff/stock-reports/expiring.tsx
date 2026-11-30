@@ -16,7 +16,7 @@ export default function Expiring() {
   const [search, setSearch] = useState('');
   const [pulling, setPulling] = useState(false);
   const q = trpc.inventory.expiring.useQuery(days ? { days } : undefined, { enabled: can('MANAGE_STOCK'), placeholderData: (p) => p });
-  if (!can('MANAGE_STOCK')) return <NoAccess title="Expiring soon">Expiring stock needs the “Manage stock” permission. Ask the owner.</NoAccess>;
+  if (!can('MANAGE_STOCK')) return <NoAccess title="Expiring">You can’t see expiring stock.</NoAccess>;
   const all = q.data?.rows ?? [];
   const alert = q.data?.alertDays ?? [30, 60, 90];
   const window = days ?? Math.max(...alert);
@@ -28,21 +28,21 @@ export default function Expiring() {
     <ListScreen
       top={
         <>
-          <Stack.Screen options={{ title: 'Expiring soon' }} />
-          <SearchBox value={search} onChange={setSearch} placeholder="Find product, power or batch" />
+          <Stack.Screen options={{ title: 'Expiring' }} />
+          <SearchBox value={search} onChange={setSearch} placeholder="Search product, power or batch" />
           {q.error && <Failed error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />}
         </>
       }
       ListHeaderComponent={
         <View style={{ gap: 8, paddingBottom: 2 }}>
-          <Note>Show stock that expires within</Note>
+          <Note>Within</Note>
           <Pills options={[...new Set([...alert, 180])].sort((a, b) => a - b).map((d) => [d, `${d} days`] as [number, string])} value={window} onChange={setDays} />
           {!q.data && !q.error && <Loading />}
           {q.data && buckets.length > 0 && (
             <Stats>
               {buckets.map((b) => {
                 const r = all.filter((x) => x.bucket === b);
-                return <Stat key={b} label={b === 'Expired' ? 'Already expired' : b} tone={b === 'Expired' ? 'danger' : undefined} value={`${r.reduce((t, x) => t + x.qty, 0)} units`} sub={showValue ? `${rupees(r.reduce((t, x) => t + (x.value ?? 0), 0))} at cost` : undefined} />;
+                return <Stat key={b} label={b} tone={b === 'Expired' ? 'danger' : undefined} value={`${r.reduce((t, x) => t + x.qty, 0)} units`} sub={showValue ? `${rupees(r.reduce((t, x) => t + (x.value ?? 0), 0))} at cost` : undefined} />;
               })}
             </Stats>
           )}
@@ -50,7 +50,7 @@ export default function Expiring() {
       }
       data={rows} keyExtractor={(r) => `${r.batchId}-${r.location}`}
       refreshing={pulling} onRefresh={() => { setPulling(true); void q.refetch().finally(() => setPulling(false)); }}
-      ListEmptyComponent={q.data ? <EmptyCard icon="checkmark-done-circle-outline" title={term ? `Nothing matches “${search.trim()}”` : 'Nothing expires in this time'} /> : undefined}
+      ListEmptyComponent={q.data ? <EmptyCard icon="checkmark-done-circle-outline" title={term ? `Nothing matches “${search.trim()}”` : 'Nothing expiring'} /> : undefined}
       renderItem={({ item: r }) => {
         const expired = r.bucket === 'Expired';
         return (

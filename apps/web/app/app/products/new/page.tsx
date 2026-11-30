@@ -9,7 +9,7 @@ export default async function NewProductPage() {
   await requirePermission('MANAGE_PRODUCTS');
   return (
     <>
-      <PageHeader title="New product" description="For a lens model, choose an IOL / Lens category and generate its powers in one go." />
+      <PageHeader title="New product" />
       <ProductForm />
     </>
   );

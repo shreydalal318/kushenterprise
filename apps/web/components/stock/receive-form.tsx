@@ -102,9 +102,8 @@ export function ReceiveForm() {
   const totalUnits = lines.reduce((t, l) => t + (Number(l.qty) || 0), 0);
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={opening ? 'Opening stock' : 'Receive goods (GRN)'}
-        description={opening ? 'Enter what is on the shelf today. Use this once when you start, or for stock that has no purchase record.' : 'Scan the boxes as they arrive: GS1 codes fill in the batch, expiry and serial automatically.'}
-        actions={<Link href={opening ? '/app/stock/receive' : '/app/stock/receive?opening=1'} className="text-sm text-teal-700 hover:underline">{opening ? 'Switch to goods received' : 'Enter opening stock instead'}</Link>} />
+      <PageHeader title={opening ? 'Opening stock' : 'Receive goods'}
+        actions={<Link href={opening ? '/app/stock/receive' : '/app/stock/receive?opening=1'} className="text-sm text-teal-700 hover:underline">{opening ? 'Receive goods' : 'Opening stock'}</Link>} />
 
       <Card>
         <CardBody className="grid gap-4 sm:grid-cols-3">
@@ -115,7 +114,7 @@ export function ReceiveForm() {
             </SelectField>
           )}
           {!opening && head.supplierId && (
-            <SelectField label="Against purchase order" value={poId} onChange={(e) => setPoId(e.target.value)} hint={openPos.data?.length ? 'Received quantities are booked to the PO; any shortfall stays open.' : 'No open purchase orders for this supplier.'}>
+            <SelectField label="Against purchase order" value={poId} onChange={(e) => setPoId(e.target.value)} hint={openPos.data?.length ? undefined : 'No open POs'}>
               <option value="">No PO</option>
               {openPos.data?.map((p) => <option key={p.id} value={p.id}>{p.number} · {p.lines.reduce((t, l) => t + l.pending, 0)} units due</option>)}
             </SelectField>
@@ -132,7 +131,7 @@ export function ReceiveForm() {
 
       {po && (
         <Card>
-          <CardHeader title={`Due on ${po.number}`} description="Scan the boxes; items not on this PO are refused."
+          <CardHeader title={`Due on ${po.number}`}
             actions={<Button size="sm" variant="secondary" onClick={() => {
               for (const l of po.lines) {
                 const have = linesRef.current.filter((x) => x.variantId === l.variantId).reduce((t, x) => t + (Number(x.qty) || 0), 0);
@@ -156,9 +155,9 @@ export function ReceiveForm() {
       <Card>
         <CardHeader title="Items" description={`${lines.length} line(s), ${totalUnits} unit(s)`} />
         <CardBody className="flex flex-col gap-3">
-          <ScanField ref={scan} onScan={onScan} placeholder="Scan the barcode on the box (GS1 DataMatrix, EAN or the maker's code)" />
+          <ScanField ref={scan} onScan={onScan} placeholder="Scan barcode" />
           {msg && <Alert tone={msg.tone === 'danger' ? 'danger' : msg.tone === 'warn' ? 'warn' : 'ok'}>{msg.text}</Alert>}
-          <div className="flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />or find the product<span className="h-px flex-1 bg-line" /></div>
+          <div className="flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
           <VariantPicker onPick={(v) => addLine(v)} />
         </CardBody>
         {lines.length > 0 && (
@@ -196,7 +195,6 @@ export function ReceiveForm() {
 
       {m.error && <Alert>{Object.keys(fe).length && !Object.keys(fe).some((k) => k.startsWith('lines.')) ? 'Please correct the highlighted fields.' : errorMessage(m.error)}</Alert>}
       <div className="flex items-center justify-end gap-3">
-        {!canRate && <span className="text-xs text-muted">Purchase rates are taken from the product cost.</span>}
         {/* No idempotency key on receipts: stay disabled after saving until the receipt page opens, so it can't be saved twice. */}
         <Button size="lg" disabled={!lines.length || m.isSuccess} loading={m.isPending || m.isSuccess} onClick={submit}>{opening ? 'Save opening stock' : 'Save goods receipt'} ({totalUnits} units)</Button>
       </div>

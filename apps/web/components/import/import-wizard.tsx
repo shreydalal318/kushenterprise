@@ -24,13 +24,10 @@ type Step = 1 | 2 | 3 | 4;
 type ItemsResult = RouterOutputs['imports']['importItems'];
 type StockResult = RouterOutputs['imports']['importStock'];
 
-const TITLES: Record<ImportKind, { title: string; description: string }> = {
-  items: { title: 'Import item master', description: 'Products, lens powers, HSN, GST, units and rates from Marg, Busy, Tally or any Excel / CSV file. Existing items are updated, never duplicated.' },
-  stock: { title: 'Import opening stock', description: 'Batch-wise stock on hand (batch, expiry, quantity, cost, lens serials) as on your opening date. It goes in exactly like stock received by hand.' },
-};
+const TITLES: Record<ImportKind, string> = { items: 'Import items', stock: 'Import stock' };
 
 function Steps({ step }: { step: Step }) {
-  const labels = ['Upload', 'Match columns', 'Check & import'];
+  const labels = ['Upload', 'Columns', 'Check'];
   return (
     <ol className="mb-6 flex flex-wrap items-center gap-2 text-sm" aria-label="Steps">
       {labels.map((l, i) => {
@@ -103,7 +100,7 @@ export function ImportWizard({ kind }: { kind: ImportKind }) {
 
   async function pick(f: File | undefined) {
     if (!f) return;
-    if (f.size > MAX_FILE_BYTES) { setError('The file must be under 5 MB. Split it into parts, or save it as CSV.'); return; }
+    if (f.size > MAX_FILE_BYTES) { setError('File must be under 5 MB.'); return; }
     try { await load(await readFileBase64(f)); } catch (e) { setError(errorMessage(e) ?? 'Could not read the file'); }
   }
 
@@ -164,12 +161,11 @@ export function ImportWizard({ kind }: { kind: ImportKind }) {
   const canImport = kind === 'items' ? !!itemsPreview?.canImport : !!stockPreview?.canImport;
   const importing = importItems.isPending || importStock.isPending;
   const stockSheet = parsed?.sheets.find((s) => /stock/i.test(s.name) && s.name !== parsed.sheet);
-  const t = TITLES[kind];
 
   return (
     <div>
-      <PageHeader title={t.title} description={t.description}
-        actions={<Link href="/app/stock/import" className="inline-flex items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> All imports</Link>} />
+      <PageHeader title={TITLES[kind]}
+        actions={<Link href="/app/stock/import" className="inline-flex items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> Import</Link>} />
       {step < 4 && <Steps step={step} />}
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
 
@@ -184,25 +180,24 @@ export function ImportWizard({ kind }: { kind: ImportKind }) {
                 className={cn('flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-12 text-center', dragging ? 'border-teal bg-aqua-50' : 'border-line')}>
                 <FileSpreadsheet className="size-10 text-teal-700" aria-hidden />
                 <div>
-                  <p className="font-semibold text-navy">Drop the Excel or CSV file here</p>
-                  <p className="mt-1 text-sm text-muted">.xlsx, .csv or a tab-separated text file, up to 5 MB. Nothing is saved until you confirm on step 3.</p>
+                  <p className="font-semibold text-navy">Drop file here</p>
+                  <p className="mt-1 text-sm text-muted">.xlsx or .csv, up to 5 MB</p>
                 </div>
                 <input ref={input} type="file" accept=".xlsx,.xlsm,.xls,.csv,.txt,.tsv,.xml,.htm,.html" className="sr-only" aria-label="Choose the file to import"
                   onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
                 <Button loading={parse.isPending} onClick={() => input.current?.click()}><Upload className="size-4" aria-hidden /> Choose file</Button>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted">
-                <span>Typing it fresh? Start from the template:</span>
                 <TemplateButton kind={kind} />
               </div>
             </CardBody>
           </Card>
           <div className="flex flex-col gap-4">
             <Card>
-              <CardHeader title="Exporting from your old software" description="Export to Excel, then upload the file here." />
+              <CardHeader title={kind === 'items' ? 'Item export' : 'Stock export'} />
               <CardBody><ExportHelp kind={kind} /></CardBody>
             </Card>
-            {kind === 'stock' && <Alert tone="info">Import the item master first, so every row finds its item. Lens rows need the power (a number like 21.5 is fine; missing powers are added to the lens). Serial-tracked lenses need one serial number per unit. Rows with no quantity or 0 are left out.</Alert>}
+            {kind === 'stock' && <Alert tone="info">Import items first.</Alert>}
             {recent.data && recent.data.length > 0 && (
               <Card>
                 <CardHeader title="Recent imports" />
@@ -240,12 +235,11 @@ export function ImportWizard({ kind }: { kind: ImportKind }) {
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <Button variant="secondary" onClick={() => setStep(2)}>Back to columns</Button>
             <div className="flex flex-wrap items-center gap-3">
-              {errorRows > 0 && <span className="text-sm text-danger">{errorRows} row(s) have problems: fix the file and upload it again, or leave them out.</span>}
+              {errorRows > 0 && <span className="text-sm text-danger">{errorRows} row(s) with problems</span>}
               <Button disabled={!canImport} onClick={() => setConfirm(true)}>Import…</Button>
             </div>
           </div>
           <Dialog open={confirm} onClose={() => setConfirm(false)} title={kind === 'items' ? 'Import these items?' : 'Import this opening stock?'}
-            description="Everything is saved in one go; if anything fails, nothing is saved."
             footer={<>
               <Button variant="secondary" onClick={() => setConfirm(false)}>Cancel</Button>
               <Button loading={importing} disabled={errorRows > 0 && !skipErrors} onClick={() => void runImport()}>Import now</Button>
@@ -254,7 +248,7 @@ export function ImportWizard({ kind }: { kind: ImportKind }) {
               {kind === 'items' && itemsPreview && (
                 <ul className="list-disc pl-5">
                   <li>{itemsPreview.totals.productsNew} new item(s), {itemsPreview.totals.variantsNew} new lens power(s)</li>
-                  <li>{itemsPreview.totals.productsUpdated} item(s) updated (only the columns in the file)</li>
+                  <li>{itemsPreview.totals.productsUpdated} item(s) updated</li>
                   {itemsPreview.newCategories.length > 0 && <li>New categories: {itemsPreview.newCategories.join(', ')}</li>}
                   {itemsPreview.newBrands.length > 0 && <li>New brands: {itemsPreview.newBrands.join(', ')}</li>}
                 </ul>
@@ -262,13 +256,13 @@ export function ImportWizard({ kind }: { kind: ImportKind }) {
               {kind === 'stock' && stockPreview && (
                 <ul className="list-disc pl-5">
                   <li>Opening stock as on <strong>{formatDate(stock.asOn)}</strong>: {stockPreview.totals.lines} line(s), {stockPreview.totals.units.toLocaleString('en-IN')} unit(s){stockPreview.totals.value != null && <>, value at cost <strong>{rupees(stockPreview.totals.value)}</strong></>}</li>
-                  {stockPreview.totals.newItems > 0 && <li>{stockPreview.totals.newItems} new item(s) created first</li>}
-                  {stockPreview.replaces && <li>Replaces {stockPreview.replaces.grns.map((g) => `${g.number} (${g.units} units)`).join(', ')} for these items</li>}
+                  {stockPreview.totals.newItems > 0 && <li>{stockPreview.totals.newItems} new item(s)</li>}
+                  {stockPreview.replaces && <li>Replaces {stockPreview.replaces.grns.map((g) => `${g.number} (${g.units} units)`).join(', ')}</li>}
                 </ul>
               )}
               {errorRows > 0 && (
                 <Checkbox checked={skipErrors} onChange={(e) => setSkipErrors(e.target.checked)}
-                  label={`Leave out the ${errorRows} row(s) with problems and import the rest`} description="You can import those rows later from a corrected file." />
+                  label={`Skip ${errorRows} row(s) with problems`} />
               )}
             </div>
           </Dialog>
@@ -303,7 +297,7 @@ export function ImportWizard({ kind }: { kind: ImportKind }) {
               {result.stock && <LinkButton href="/app/stock" variant="secondary">Stock overview</LinkButton>}
               {result.items && can('MANAGE_STOCK') && file && (
                 <Button onClick={() => { carryFile(stockSheet ? file : null); router.push('/app/stock/import/stock'); }}>
-                  {stockSheet ? `Next: opening stock from the "${stockSheet.name}" sheet` : 'Next: import opening stock'}
+                  {stockSheet ? `Import stock (${stockSheet.name})` : 'Import stock'}
                 </Button>
               )}
               <Button variant="ghost" onClick={restart}>Import another file</Button>

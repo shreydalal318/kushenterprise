@@ -25,7 +25,7 @@ export function ProformaList() {
   const list = trpc.proformas.list.useQuery();
   return (
     <>
-      <PageHeader title="Proforma invoices" description="Quotations / advance invoices. Convert to a tax invoice in one click." actions={can('CREATE_PROFORMA') && <LinkButton href="/app/proforma/new"><Plus className="size-4" aria-hidden /> New proforma</LinkButton>} />
+      <PageHeader title="Proforma" actions={can('CREATE_PROFORMA') && <LinkButton href="/app/proforma/new"><Plus className="size-4" aria-hidden /> New proforma</LinkButton>} />
       <Card className="overflow-hidden">
         <Table minWidth={720}>
           <THead><tr><Th>Proforma</Th><Th>Date</Th><Th>Customer</Th><Th>Valid until</Th><Th className="text-right">Total</Th><Th>Status</Th></tr></THead>
@@ -69,7 +69,7 @@ export function ProformaDetail({ id, isNew }: { id: string; isNew: boolean }) {
           {p.status === 'DRAFT' && can('CREATE_PROFORMA') && <Button variant="secondary" loading={markSent.isPending} onClick={() => markSent.mutate({ id })}>Mark as sent</Button>}
           {!converted && p.status !== 'CANCELLED' && can('CREATE_PROFORMA') && <Button variant="danger" loading={cancel.isPending} onClick={() => { if (confirm('Cancel this proforma?')) cancel.mutate({ id }); }}>Cancel</Button>}
         </div>} />
-      {isNew && <Alert tone="ok">Proforma saved. Share or print it below.</Alert>}
+      {isNew && <Alert tone="ok">Proforma saved.</Alert>}
       {converted && <Alert tone="ok">Converted to tax invoice <Link className="font-mono underline" href={`/app/invoices/${p.invoice!.id}`}>{p.invoice!.number}</Link>.</Alert>}
       {cancel.error && <Alert>{errorMessage(cancel.error)}</Alert>}
       <DocViewer kind="proforma" id={p.id} />
@@ -88,12 +88,11 @@ function ConvertDialog({ p, onClose }: { p: Pf; onClose: () => void }) {
   const serialLines = p.lines.filter((l) => l.trackSerial);
   const ready = serialLines.every((l) => (serials[l.variantId] ?? []).length === l.qty);
   return (
-    <Dialog open onClose={onClose} title="Convert to tax invoice" description="Customer, quantities and quoted rates are copied as they are." size="lg"
+    <Dialog open onClose={onClose} title="Convert to tax invoice" size="lg"
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!ready} loading={convert.isPending} onClick={() => convert.mutate({ id: p.id, date, lines: serialLines.map((l) => ({ variantId: l.variantId, serialNos: serials[l.variantId] ?? [] })) })}>Create tax invoice</Button></>}>
       <div className="flex flex-col gap-4">
         <TextField label="Invoice date" type="date" value={date} onChange={(e) => setDate(e.target.value)} wrapperClassName="max-w-48" />
         {serialLines.map((l) => <SerialPick key={l.id} line={l} value={serials[l.variantId] ?? []} onChange={(v) => setSerials({ ...serials, [l.variantId]: v })} />)}
-        {serialLines.length === 0 && <p className="text-sm text-muted">Stock will be taken from the earliest-expiring batches.</p>}
         {convert.error && <Alert>{errorMessage(convert.error)}</Alert>}
       </div>
     </Dialog>
@@ -106,7 +105,7 @@ function SerialPick({ line, value, onChange }: { line: Pf['lines'][number]; valu
   const available = (v?.batches ?? []).filter((b) => !b.expired).flatMap((b) => b.serials);
   return (
     <fieldset className="rounded-lg border border-line p-3">
-      <legend className="px-1 text-sm font-medium">{line.description} {line.label ?? ''}: pick {line.qty} serial(s) ({value.length} chosen)</legend>
+      <legend className="px-1 text-sm font-medium">{line.description} {line.label ?? ''} · serials {value.length}/{line.qty}</legend>
       <div className="flex flex-wrap gap-1">
         {available.length === 0 && <span className="text-xs text-danger">No units in stock</span>}
         {available.map((s) => { const on = value.includes(s); return <button key={s} type="button" onClick={() => onChange(on ? value.filter((x) => x !== s) : value.length < line.qty ? [...value, s] : value)} className={cn('rounded-full border px-2 py-0.5 font-mono text-[11px]', on ? 'border-teal bg-aqua-100' : 'border-line text-muted')}>{s}</button>; })}

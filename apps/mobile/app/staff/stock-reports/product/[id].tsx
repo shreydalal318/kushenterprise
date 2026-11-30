@@ -36,10 +36,9 @@ export default function ProductStock() {
         <P><Text style={{ fontWeight: '700' }}>{total} {product.unit}</Text> in stock</P>
         <View style={{ alignItems: 'flex-start' }}><LinkButton title="Product details" icon={<Ionicons name="cube-outline" size={18} color={C.teal700} />} onPress={() => router.push(`/staff/products/${product.id}`)} /></View>
       </Card>
-      {variants.length > 1 && empty > 0 && <Check label={`Hide ${product.isLens ? 'powers' : 'sizes'} with no stock (${empty})`} value={hideEmpty} onChange={setHideEmpty} />}
-      {variants.length > 12 && <SearchBox value={filter} onChange={setFilter} placeholder={product.isLens ? 'Find a power, e.g. 21.5' : 'Find a size or SKU'} />}
-      {!shown.length && <Card><Note style={{ textAlign: 'center' }}>{term ? `Nothing matches “${filter.trim()}”.` : 'Nothing in stock yet.'}</Note></Card>}
-      <Note>Batches are listed in the order to pick them: the one that expires first comes first.</Note>
+      {variants.length > 1 && empty > 0 && <Check label={`Hide empty (${empty})`} value={hideEmpty} onChange={setHideEmpty} />}
+      {variants.length > 12 && <SearchBox value={filter} onChange={setFilter} placeholder={product.isLens ? 'Search power, e.g. 21.5' : 'Search size or SKU'} />}
+      {!shown.length && <Card><Note style={{ textAlign: 'center' }}>{term ? `Nothing matches “${filter.trim()}”.` : 'Nothing in stock'}</Note></Card>}
       {shown.map((v) => {
         const isOpen = open === v.id;
         return (
@@ -57,7 +56,7 @@ export default function ProductStock() {
             </Pressable>
             {isOpen && (
               <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8 }}>
-                {!v.batches.length && <Note>No batches in stock.</Note>}
+                {!v.batches.length && <Note>No batches</Note>}
                 {v.batches.map((b, i) => {
                   const k = `${b.batchId}-${b.location.id}`;
                   return (
@@ -70,7 +69,7 @@ export default function ProductStock() {
                         </Row>
                         <P style={{ fontWeight: '700' }}>{b.qty}</P>
                       </Row>
-                      <Note>{b.expiryDate ? `${b.expiryDate < today ? 'Expired' : 'Expires'} ${formatDate(b.expiryDate)}` : 'No expiry'} · {b.location.name}{b.reserved ? ` · ${b.reserved} kept for orders` : ''}{b.unitCost !== undefined ? ` · cost ${rupees(b.unitCost)}` : ''}</Note>
+                      <Note>{b.expiryDate ? `${b.expiryDate < today ? 'Expired' : 'Expires'} ${formatDate(b.expiryDate)}` : 'No expiry'} · {b.location.name}{b.reserved ? ` · ${b.reserved} reserved` : ''}{b.unitCost !== undefined ? ` · cost ${rupees(b.unitCost)}` : ''}</Note>
                       {b.serials.length > 0 && (
                         <>
                           <Pressable accessibilityRole="button" accessibilityState={{ expanded: serials === k }} onPress={() => setSerials(serials === k ? null : k)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -80,7 +79,7 @@ export default function ProductStock() {
                           {serials === k && <Text selectable style={{ fontSize: 15, lineHeight: 21, color: C.ink }}>{b.serials.join(', ')}</Text>}
                         </>
                       )}
-                      {store && <View style={{ alignItems: 'flex-start' }}><LinkButton title="Adjust this batch" onPress={() => router.push(`/staff/stock-reports/adjust?productId=${product.id}&variantId=${v.id}&batchId=${b.batchId}`)} /></View>}
+                      {store && <View style={{ alignItems: 'flex-start' }}><LinkButton title="Adjust batch" onPress={() => router.push(`/staff/stock-reports/adjust?productId=${product.id}&variantId=${v.id}&batchId=${b.batchId}`)} /></View>}
                     </View>
                   );
                 })}

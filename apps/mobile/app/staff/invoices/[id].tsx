@@ -34,7 +34,7 @@ export default function InvoiceScreen() {
   const [picked, setPicked] = useState<InvoiceCopy[] | null>(null);
   const [credit, setCredit] = useState<{ id: string; number: string } | null>(null);
   // The green line after each action; an invoice just made from a proforma arrives with ?saved=1.
-  const [flash, setFlash] = useState<string | null>(saved ? 'Tax invoice made ✓ Stock is updated.' : null);
+  const [flash, setFlash] = useState<string | null>(saved ? 'Tax invoice made ✓' : null);
   const pdf = usePdf();
   const setMode = (m: typeof mode) => { cancel.reset(); setConfirm(false); setModeState(m); if (m) { setFlash(null); setCredit(null); } };
 
@@ -57,24 +57,24 @@ export default function InvoiceScreen() {
   const goPay = () => router.push(`/staff/payments/new?customerId=${i.customer.id}&invoiceId=${i.id}`);
 
   if (mode === 'credit') {
-    return <CreditNoteForm inv={i} onBack={() => setMode(null)} onDone={(r) => { setModeState(null); setCredit({ id: r.id, number: r.number }); setFlash(`Credit note ${r.number} made ✓ ${rupees(r.total)} taken off this invoice.${r.restock ? ' The goods are back in stock.' : ''}`); }} />;
+    return <CreditNoteForm inv={i} onBack={() => setMode(null)} onDone={(r) => { setModeState(null); setCredit({ id: r.id, number: r.number }); setFlash(`Credit note ${r.number} made ✓ ${rupees(r.total)}`); }} />;
   }
 
   if (mode === 'cancel') {
-    const blocked = i.payments.length > 0 ? 'Payments are applied to this invoice, so it can’t be cancelled.' : i.creditNotes.length > 0 ? 'A credit note was made for this invoice, so it can’t be cancelled.' : null;
+    const blocked = i.payments.length > 0 ? 'Can’t cancel: it has payments.' : i.creditNotes.length > 0 ? 'Can’t cancel: it has a credit note.' : null;
     const ok = reason.trim().length >= 5;
     const doCancel = () => cancel.mutate({ id: i.id, reason: reason.trim() }, {
-      onSuccess: () => { void utils.invalidate(); setModeState(null); setConfirm(false); setReason(''); setFlash('Invoice cancelled ✓ Its stock is back on the shelf. It stays on record with your reason.'); },
+      onSuccess: () => { void utils.invalidate(); setModeState(null); setConfirm(false); setReason(''); setFlash('Invoice cancelled ✓'); },
     });
     return (
       <Screen footer={
         <>
           {cancel.error && <Alert>{errorText(cancel.error)}</Alert>}
           {blocked ? <LinkButton tone="muted" title="Back" onPress={() => setMode(null)} /> : confirm ? (
-            <Confirm question={`Cancel invoice ${i.number}? This can’t be undone.`} yes="Yes, cancel the invoice" no="No, keep it" busy={cancel.isPending} onYes={doCancel} onNo={() => setConfirm(false)} />
+            <Confirm question={`Cancel invoice ${i.number}?`} yes="Yes, cancel the invoice" no="No, keep it" busy={cancel.isPending} onYes={doCancel} onNo={() => setConfirm(false)} />
           ) : (
             <>
-              {!ok && <Hint tone="muted">To continue: write the reason (at least 5 letters).</Hint>}
+              {!ok && <Hint tone="muted">Missing: reason (5+ letters)</Hint>}
               <Button variant="danger" title="Cancel invoice" disabled={!ok} onPress={() => setConfirm(true)} />
               <LinkButton tone="muted" title="Back" onPress={() => setMode(null)} />
             </>
@@ -82,15 +82,14 @@ export default function InvoiceScreen() {
         </>
       }>
         <Stack.Screen options={{ title: i.number }} />
-        <H2>Cancel this invoice</H2>
-        <Muted>It is never deleted: it stays on record marked Cancelled, with your reason. Its stock and serial numbers go back on the shelf.</Muted>
-        {blocked ? <Alert tone="warn">{blocked}</Alert> : <Field label="Why is it cancelled?" value={reason} onChangeText={(v) => { setReason(v); setConfirm(false); }} maxLength={300} multiline autoFocus />}
+        <H2>Cancel invoice</H2>
+        {blocked ? <Alert tone="warn">{blocked}</Alert> : <Field label="Reason" value={reason} onChangeText={(v) => { setReason(v); setConfirm(false); }} maxLength={300} multiline autoFocus />}
       </Screen>
     );
   }
 
   const more = [
-    ...(!cancelled && !opening && can('CREATE_TAX_INVOICE') ? [{ icon: 'return-down-back-outline' as const, title: 'Credit note (goods came back)', onPress: () => setMode('credit') }] : []),
+    ...(!cancelled && !opening && can('CREATE_TAX_INVOICE') ? [{ icon: 'return-down-back-outline' as const, title: 'Credit note', onPress: () => setMode('credit') }] : []),
     ...(!cancelled && !opening && owner ? [{ icon: 'close-circle-outline' as const, title: 'Cancel invoice', danger: true, onPress: () => { setReason(''); setMode('cancel'); } }] : []),
   ];
 
@@ -99,17 +98,17 @@ export default function InvoiceScreen() {
       <>
         {canPay ? (
           <>
-            <Hint tone={i.paymentStatus === 'OVERDUE' ? 'danger' : 'navy'}>{`${rupees(i.due)} still to receive${i.dueDate ? ` by ${formatDate(i.dueDate)}` : ''}${i.paymentStatus === 'OVERDUE' ? ' (overdue)' : ''}.`}</Hint>
+            <Hint tone={i.paymentStatus === 'OVERDUE' ? 'danger' : 'navy'}>{`${rupees(i.due)} due${i.dueDate ? ` by ${formatDate(i.dueDate)}` : ''}${i.paymentStatus === 'OVERDUE' ? ' · overdue' : ''}`}</Hint>
             <Button title="Record payment" icon={<Ionicons name="wallet-outline" size={20} color={C.white} />} onPress={goPay} />
           </>
-        ) : opening ? <Hint tone="muted">Opening balance bill from Tally: it has no PDF.</Hint>
+        ) : opening ? null
           : <Button title="View invoice" icon={<Ionicons name="eye-outline" size={20} color={C.white} />} onPress={viewInvoice} />}
       </>
     }>
       <Stack.Screen options={{ title: i.number }} />
       <Done message={flash} onShown={() => setFlash(null)} />
-      {credit && <Button variant="secondary" title={`Share credit note ${credit.number} PDF`} icon={<Ionicons name="document-text-outline" size={18} color={C.ink} />} loading={pdf.busy === docPath('credit-note', credit.id)} onPress={() => void pdf.open(docPath('credit-note', credit.id), `${credit.number}.pdf`)} />}
-      {cancelled && <Alert>{`Cancelled${i.cancelledBy ? ` by ${i.cancelledBy}` : ''}${i.cancelledAt ? ` on ${formatDateTime(i.cancelledAt)}` : ''}: ${i.cancelReason ?? ''}. Stock was returned.`}</Alert>}
+      {credit && <Button variant="secondary" title={`Credit note ${credit.number} PDF`} icon={<Ionicons name="document-text-outline" size={18} color={C.ink} />} loading={pdf.busy === docPath('credit-note', credit.id)} onPress={() => void pdf.open(docPath('credit-note', credit.id), `${credit.number}.pdf`)} />}
+      {cancelled && <Alert>{`Cancelled${i.cancelledBy ? ` by ${i.cancelledBy}` : ''}${i.cancelledAt ? ` on ${formatDateTime(i.cancelledAt)}` : ''}: ${i.cancelReason ?? ''}`}</Alert>}
 
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
@@ -123,26 +122,25 @@ export default function InvoiceScreen() {
       <Card>
         <H2>Amounts</H2>
         {!opening && <>
-          <Amount k="Taxable value" v={rupees(i.taxableTotal)} />
+          <Amount k="Taxable" v={rupees(i.taxableTotal)} />
           {inter ? <Amount k="IGST" v={rupees(i.igstTotal)} /> : <><Amount k="CGST" v={rupees(i.cgstTotal)} /><Amount k="SGST" v={rupees(i.sgstTotal)} /></>}
           {i.roundOff !== 0 && <Amount k="Round off" v={rupees(i.roundOff)} />}
         </>}
-        <Amount k={opening ? 'Pending (from Tally)' : 'Total'} v={rupees(i.grandTotal)} strong />
+        <Amount k={opening ? 'Opening balance' : 'Total'} v={rupees(i.grandTotal)} strong />
         <Amount k="Received" v={rupees(i.amountPaid)} tone="ok" />
         {i.credited > 0 && <Amount k="Credit notes" v={rupees(i.credited)} tone="ok" />}
-        {!cancelled && <Amount k={`Still to receive${i.dueDate ? ` (by ${formatDate(i.dueDate)})` : ''}`} v={rupees(Math.max(0, i.due))} strong tone={i.due > 0 ? 'danger' : 'ok'} />}
+        {!cancelled && <Amount k={`Due${i.dueDate ? ` (${formatDate(i.dueDate)})` : ''}`} v={rupees(Math.max(0, i.due))} strong tone={i.due > 0 ? 'danger' : 'ok'} />}
       </Card>
 
-      {opening ? (
+      {opening ? (i.referenceNo ? (
         <Card>
           <H2>Opening balance bill</H2>
-          <P>{`Brought over from Tally${i.referenceNo ? ` (bill ref ${i.referenceNo})` : ''}. It was raised before these books began, so it has no items and no PDF here.`}</P>
-          <Muted>Its amount is already part of the customer’s opening balance. Payments can be applied to it as usual.</Muted>
+          <P>{`Bill ref ${i.referenceNo}`}</P>
         </Card>
-      ) : <>
+      ) : null) : <>
       <Card>
         <H2>PDF</H2>
-        <Muted>Copies to print</Muted>
+        <Muted>Copies</Muted>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {INVOICE_COPIES.map((c) => (
             <Pick key={c} multi label={COPY[c]} selected={copies.includes(c)}
@@ -150,7 +148,7 @@ export default function InvoiceScreen() {
           ))}
         </View>
         {canPay && <Button variant="secondary" title="View invoice" icon={<Ionicons name="eye-outline" size={18} color={C.ink} />} onPress={viewInvoice} />}
-        <Button variant="secondary" title="Share / print PDF" icon={<Ionicons name="share-outline" size={18} color={C.ink} />} loading={pdf.busy === pdfPath} disabled={!!pdf.busy} onPress={openInvoicePdf} />
+        <Button variant="secondary" title="Share PDF" icon={<Ionicons name="share-outline" size={18} color={C.ink} />} loading={pdf.busy === pdfPath} disabled={!!pdf.busy} onPress={openInvoicePdf} />
         {!!pdf.error && <Alert>{pdf.error}</Alert>}
         {canShare && <ShareLink kind="invoice" id={i.id} />}
       </Card>
@@ -166,7 +164,7 @@ export default function InvoiceScreen() {
             {!!(l.powerLabel || (l.batchNo && l.batchNo !== 'NA') || l.expiryDate) && <Muted>{[l.powerLabel, l.batchNo && l.batchNo !== 'NA' ? `Batch ${l.batchNo}` : null, l.expiryDate ? `Expiry ${formatDate(l.expiryDate)}` : null].filter(Boolean).join(' · ')}</Muted>}
             <Muted>{`${l.qty} ${l.unit} × ${rupees(l.rate)}${l.discPct ? ` less ${l.discPct}%` : ''} · GST ${l.gstRate}%`}</Muted>
             {l.serialNos.length > 0 && <Muted>{`Serial no. ${l.serialNos.join(', ')}`}</Muted>}
-            {l.creditedQty > 0 && <Text style={{ fontSize: 15, color: C.warn, fontWeight: '600' }}>{`${l.creditedQty} came back (credit note)`}</Text>}
+            {l.creditedQty > 0 && <Text style={{ fontSize: 15, color: C.warn, fontWeight: '600' }}>{`${l.creditedQty} returned`}</Text>}
           </View>
         ))}
       </Card>
@@ -174,7 +172,7 @@ export default function InvoiceScreen() {
 
       {(i.payments.length > 0 || i.creditNotes.length > 0) && (
         <Card>
-          <H2>Money received and credit notes</H2>
+          <H2>Payments & credits</H2>
           {i.payments.map((p) => (
             <Row key={p.id} style={{ justifyContent: 'space-between', minHeight: 44 }}>
               <View style={{ flex: 1 }}><P>{`Receipt ${p.number}`}</P><Muted>{`${formatDate(p.date)} · ${PAYMENT_MODE_LABEL[p.mode as PaymentMode] ?? p.mode}`}</Muted></View>
@@ -197,20 +195,19 @@ export default function InvoiceScreen() {
         {!!i.paymentTerms && <P><Text style={{ color: C.muted }}>Payment terms: </Text>{i.paymentTerms}</P>}
         {i.dispatch && <P><Text style={{ color: C.muted }}>Dispatched: </Text>{[formatDate(i.dispatch.dispatchDate), i.dispatch.courier, i.dispatch.docketNo, i.dispatch.deliveryPersonName].filter(Boolean).join(' · ')}</P>}
         {i.order && (can('VIEW_ORDERS')
-          ? <LinkButton title={`Open order ${i.order.number}`} icon={<Ionicons name="cube-outline" size={18} color={C.teal700} />} onPress={() => router.push(`/staff/order/${i.order!.id}`)} />
+          ? <LinkButton title={`Order ${i.order.number}`} icon={<Ionicons name="cube-outline" size={18} color={C.teal700} />} onPress={() => router.push(`/staff/order/${i.order!.id}`)} />
           : <P><Text style={{ color: C.muted }}>Order: </Text>{i.order.number}</P>)}
         {i.proforma && (can('CREATE_PROFORMA') || can('VIEW_ORDERS')
-          ? <LinkButton title={`Made from proforma ${i.proforma.number}`} icon={<Ionicons name="document-text-outline" size={18} color={C.teal700} />} onPress={() => router.push(`/staff/proformas/${i.proforma!.id}`)} />
+          ? <LinkButton title={`Proforma ${i.proforma.number}`} icon={<Ionicons name="document-text-outline" size={18} color={C.teal700} />} onPress={() => router.push(`/staff/proformas/${i.proforma!.id}`)} />
           : <P><Text style={{ color: C.muted }}>From proforma: </Text>{i.proforma.number}</P>)}
         <Muted>{`Made by ${i.createdBy} on ${formatDateTime(i.createdAt)}`}</Muted>
       </Card>
 
-      {can('CREATE_TAX_INVOICE') && !opening && (
+      {can('CREATE_TAX_INVOICE') && !opening && (!!i.irn || !!i.ewayBillNo) && (
         <Card>
-          <H2>E-invoice and e-way bill</H2>
+          <H2>E-invoice & e-way bill</H2>
           {!!i.irn && <Muted>{`IRN ${i.irn}${i.ackNo ? ` · Ack ${i.ackNo}` : ''}${i.ackDate ? ` · ${formatDate(i.ackDate)}` : ''}`}</Muted>}
           {!!i.ewayBillNo && <Muted>{`E-way bill ${i.ewayBillNo}${i.ewayBillDate ? ` · ${formatDate(i.ewayBillDate)}` : ''}`}</Muted>}
-          <P>Use the website for e-invoice / e-way bill.</P>
         </Card>
       )}
 

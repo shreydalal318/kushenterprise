@@ -27,7 +27,7 @@ export function Leads() {
   useEffect(() => { if (params.get('open')) setStatus(''); }, [params]);
   return (
     <>
-      <PageHeader title="Leads" description="Enquiries from the website. Call back, note what happened, and convert real customers in one click." />
+      <PageHeader title="Leads" />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div role="tablist" className="flex rounded-lg bg-white p-0.5 ring-1 ring-line">
           {([['NEW', 'New'], ['CONTACTED', 'Contacted'], ['CONVERTED', 'Customers'], ['CLOSED', 'Closed'], ['', 'All']] as const).map(([k, l]) => (
@@ -42,7 +42,7 @@ export function Leads() {
       <div className="grid gap-5 lg:grid-cols-[1fr_420px]">
         <Card>
           <ul className="divide-y divide-line">
-            {list.data?.length === 0 && <li className="px-5 py-10 text-center text-sm text-muted">No enquiries here.</li>}
+            {list.data?.length === 0 && <li className="px-5 py-10 text-center text-sm text-muted">No leads</li>}
             {list.data?.map((l) => (
               <li key={l.id}>
                 <button onClick={() => setOpenId(l.id)} aria-current={openId === l.id} className={cn('flex w-full flex-wrap items-start justify-between gap-2 px-5 py-3 text-left hover:bg-aqua-50', openId === l.id && 'bg-aqua-50')}>
@@ -57,7 +57,7 @@ export function Leads() {
             ))}
           </ul>
         </Card>
-        {openId ? <LeadPanelLoader key={openId} id={openId} /> : <Card><CardBody className="py-10 text-center text-sm text-muted">Choose an enquiry to see the details.</CardBody></Card>}
+        {openId ? <LeadPanelLoader key={openId} id={openId} /> : <Card><CardBody className="py-10 text-center text-sm text-muted">Choose a lead</CardBody></Card>}
       </div>
     </>
   );

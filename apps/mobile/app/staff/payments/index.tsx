@@ -23,7 +23,7 @@ export default function Payments() {
   const list = trpc.payments.list.useQuery(undefined, { enabled: allowed && tab === 'received' });
   const rec = trpc.ledger.receivables.useQuery(undefined, { enabled: allowed && tab === 'owed' });
   const title = <Stack.Screen options={{ title: 'Payments' }} />;
-  if (!allowed) return <ListShell>{title}<View style={{ padding: 16 }}><Alert tone="warn">You can’t record payments. Ask the owner to give you that permission.</Alert></View></ListShell>;
+  if (!allowed) return <ListShell>{title}<View style={{ padding: 16 }}><Alert tone="warn">You can’t record payments.</Alert></View></ListShell>;
 
   const q = tab === 'received' ? list : rec;
   const refresh = () => { setPulling(true); void q.refetch().finally(() => setPulling(false)); };
@@ -37,7 +37,7 @@ export default function Payments() {
   return (
     <ListShell
       top={<>
-        <Tabs big value={tab} onChange={setTab} options={[['received', 'Received'], ['owed', 'Still owed']]} />
+        <Tabs big value={tab} onChange={setTab} options={[['received', 'Received'], ['owed', 'Receivables']]} />
         <SearchBox value={search} onChange={setSearch} placeholder={tab === 'received' ? 'Search customer, receipt or invoice' : 'Search customer'} />
       </>}
       footer={<Button title="Record payment" icon={<Ionicons name="add" size={22} color={C.white} />} onPress={() => record()} />}>
@@ -45,8 +45,7 @@ export default function Payments() {
       {q.error && !q.data ? <Failed padded error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : !q.data ? <Loading /> : tab === 'received' ? (
         <FlatList data={payments} keyExtractor={(p) => p.id} contentContainerStyle={{ padding: 12, paddingTop: 4, gap: 10 }} keyboardShouldPersistTaps="handled"
           refreshing={pulling} onRefresh={refresh}
-          ListHeaderComponent={<Muted>Money received, applied to invoices. Anything not applied stays on the customer’s account.</Muted>}
-          ListEmptyComponent={<EmptyCard icon={term ? 'search-outline' : 'wallet-outline'} title={term ? `Nothing matches “${search.trim()}”` : 'No payments yet'} hint={term ? undefined : 'Tap Record payment when money comes in.'} />}
+          ListEmptyComponent={<EmptyCard icon={term ? 'search-outline' : 'wallet-outline'} title={term ? `Nothing matches “${search.trim()}”` : 'No payments yet'} />}
           renderItem={({ item: p }) => (
             <Card>
               <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -65,14 +64,14 @@ export default function Payments() {
                   ))}
                 </View>
               )}
-              {p.onAccount > 0 && <Text style={{ fontSize: 15, color: C.warn, fontWeight: '600' }}>{`${rupees(p.onAccount)} kept on account (not applied to an invoice)`}</Text>}
+              {p.onAccount > 0 && <Text style={{ fontSize: 15, color: C.warn, fontWeight: '600' }}>{`${rupees(p.onAccount)} on account`}</Text>}
             </Card>
           )} />
       ) : (
         <FlatList data={owed} keyExtractor={(r) => r.customerId} contentContainerStyle={{ padding: 12, paddingTop: 4, gap: 10 }} keyboardShouldPersistTaps="handled"
           refreshing={pulling} onRefresh={refresh}
-          ListHeaderComponent={rec.data && rec.data.length > 0 ? <P style={{ fontWeight: '600' }}>{`Owed to us ${rupees(totalOwed)}${totalOverdue > 0 ? ` · overdue ${rupees(totalOverdue)}` : ''}`}</P> : undefined}
-          ListEmptyComponent={<EmptyCard icon={term ? 'search-outline' : 'checkmark-done-circle-outline'} title={term ? `No customer matches “${search.trim()}”` : 'Nothing is owed'} hint={term ? undefined : 'Every invoice is paid.'} />}
+          ListHeaderComponent={rec.data && rec.data.length > 0 ? <P style={{ fontWeight: '600' }}>{`Total ${rupees(totalOwed)}${totalOverdue > 0 ? ` · overdue ${rupees(totalOverdue)}` : ''}`}</P> : undefined}
+          ListEmptyComponent={<EmptyCard icon={term ? 'search-outline' : 'checkmark-done-circle-outline'} title={term ? `No customer matches “${search.trim()}”` : 'Nothing owed'} />}
           renderItem={({ item: r }) => {
             const over = r.creditLimit != null && r.outstanding > r.creditLimit;
             const ages = AGEING_BUCKETS.filter((b) => r.ageing[b] > 0);
@@ -84,7 +83,7 @@ export default function Payments() {
                     ? <View style={{ alignItems: 'flex-end' }}><Text style={{ fontSize: 17, fontWeight: '700', color: C.ok }}>{rupees(-r.outstanding)}</Text><Muted>paid in advance</Muted></View>
                     : <Text style={{ fontSize: 17, fontWeight: '700', color: over ? C.danger : C.ink }}>{rupees(r.outstanding)}</Text>}
                 </Row>
-                {over && <Text style={{ fontSize: 15, color: C.danger, fontWeight: '600' }}>Over the credit limit</Text>}
+                {over && <Text style={{ fontSize: 15, color: C.danger, fontWeight: '600' }}>Over credit limit</Text>}
                 {r.overdue > 0 && <Text style={{ fontSize: 15, color: C.danger, fontWeight: '600' }}>{`${rupees(r.overdue)} overdue`}</Text>}
                 {ages.length > 0 && <Muted>{ages.map((b) => `${b} days: ${rupees(r.ageing[b])}`).join(' · ')}</Muted>}
                 {r.onAccount > 0 && <Muted>{`${rupees(r.onAccount)} on account`}</Muted>}

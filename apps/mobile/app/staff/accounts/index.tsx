@@ -35,9 +35,9 @@ export default function AccountsHub() {
       {title}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <BigNumber icon="cash-outline" label="Cash in hand" value={money(d.cashTotal)} />
-        <BigNumber icon="business-outline" label="In the bank" value={money(d.bankTotal)} sub={d.bank.length > 1 ? `${d.bank.length} accounts` : undefined} />
-        <BigNumber icon="arrow-down-circle-outline" label="Customers owe us" value={money(d.receivables)} sub="Receivables" />
-        <BigNumber icon="arrow-up-circle-outline" label="We owe suppliers" value={money(d.payables)} sub="Payables" />
+        <BigNumber icon="business-outline" label="Bank" value={money(d.bankTotal)} sub={d.bank.length > 1 ? `${d.bank.length} accounts` : undefined} />
+        <BigNumber icon="arrow-down-circle-outline" label="Receivables" value={money(d.receivables)} />
+        <BigNumber icon="arrow-up-circle-outline" label="Payables" value={money(d.payables)} />
       </View>
 
       <Section>{`This month (${formatDate(m.from)} to ${formatDate(m.to)})`}</Section>
@@ -51,14 +51,12 @@ export default function AccountsHub() {
         {line('Expenses', m.expenses, p.expenses, false)}
         {line('Gross profit', m.grossProfit, p.grossProfit, true, true)}
         {line('Net profit', m.netProfit, p.netProfit, true, true)}
-        <Text style={{ fontSize: 13, color: C.muted }}>Profit counts the change in stock (valued at cost). “Last month” means the same days of last month.</Text>
       </Card>
 
       <Button title="View P&L (PDF)" icon={<Ionicons name="document-text-outline" size={20} color={C.white} />}
         onPress={() => router.push(previewHref('pl', '-', `${formatDate(m.from)} to ${formatDate(m.to)}`, `from=${m.from}&to=${m.to}`))} />
       <Button variant="secondary" title="View Balance Sheet (PDF)" icon={<Ionicons name="document-outline" size={20} color={C.ink} />}
         onPress={() => router.push(previewHref('bs', '-', formatDate(d.today), `asOf=${d.today}`))} />
-      <Text style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>Vouchers, ledgers and the full reports are on the website (Accounts).</Text>
     </ScrollView>
   );
 }

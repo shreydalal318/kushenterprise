@@ -50,12 +50,12 @@ export default function Power() {
   function onScan(code: string) {
     clear(); setFlash(null);
     link.mutate({ code, variantId: v!.id }, {
-      onSuccess: (r) => { void refresh(); setScanning(false); setFlash(r.stored === 'gtin' ? `Barcode linked ✓ Saved as GTIN ${r.gtin}. It now scans everywhere.` : 'Barcode linked ✓ It now scans everywhere.'); },
+      onSuccess: (r) => { void refresh(); setScanning(false); setFlash(r.stored === 'gtin' ? `Barcode linked ✓ GTIN ${r.gtin}` : 'Barcode linked ✓'); },
     });
   }
   function doUnlink(a: Extract<Ask, { kind: 'unlink' }>) {
     unlink.mutate({ variantId: v!.id, ...(a.gtin ? { gtin: true } : { code: a.code }) }, {
-      onSuccess: () => { void refresh(); setAsk(null); setFlash(`Barcode ${a.shown} removed.`); }, onError: () => setAsk(null),
+      onSuccess: () => { void refresh(); setAsk(null); setFlash('Barcode removed ✓'); }, onError: () => setAsk(null),
     });
   }
   const mrp = form ? numOrNull(form.mrp) : null;
@@ -72,7 +72,7 @@ export default function Power() {
   }
   function doDelete() {
     remove.mutate({ id: v!.id }, {
-      onSuccess: () => { void refresh(); flashNext(`product:${p.id}`, `${v!.label ?? 'That size'} deleted.`); router.back(); }, onError: () => setAsk(null),
+      onSuccess: () => { void refresh(); flashNext(`product:${p.id}`, `${v!.label ?? 'Size'} deleted ✓`); router.back(); }, onError: () => setAsk(null),
     });
   }
   const error = link.error ?? unlink.error ?? save.error ?? remove.error;
@@ -81,11 +81,11 @@ export default function Power() {
     <Screen footer={editable && (
       <>
         {error && <Alert>{readableError(error)}</Alert>}
-        {ask?.kind === 'unlink' && <Confirm question={`Remove barcode ${ask.shown}? Scanning it will no longer find ${name}.`} yes="Yes, remove it" busy={unlink.isPending} onYes={() => doUnlink(ask)} onNo={() => setAsk(null)} />}
-        {ask?.kind === 'delete' && <Confirm question={`Delete ${name} for good? Only possible if it was never stocked or sold.`} yes="Yes, delete" busy={remove.isPending} onYes={doDelete} onNo={() => setAsk(null)} />}
+        {ask?.kind === 'unlink' && <Confirm question={`Remove barcode ${ask.shown}?`} yes="Yes, remove it" busy={unlink.isPending} onYes={() => doUnlink(ask)} onNo={() => setAsk(null)} />}
+        {ask?.kind === 'delete' && <Confirm question={`Delete ${name} for good?`} yes="Yes, delete" busy={remove.isPending} onYes={doDelete} onNo={() => setAsk(null)} />}
         {!ask && (
           <>
-            {badNumber && <Note style={{ textAlign: 'center' }}>Write the prices as numbers.</Note>}
+            {badNumber && <Note style={{ textAlign: 'center' }}>Prices must be numbers</Note>}
             <Button title="Save changes" loading={save.isPending} disabled={!dirty || badNumber} onPress={doSave} />
           </>
         )}
@@ -98,7 +98,7 @@ export default function Power() {
         <Note>{p.name}</Note>
         <Row style={{ flexWrap: 'wrap' }}><Badge label={v.isActive ? 'Active' : 'Inactive'} tone={v.isActive ? 'ok' : 'neutral'} /></Row>
         <Line k="SKU" v={v.sku} />
-        <Line k="Our item code" v={v.barcode} />
+        <Line k="Item code" v={v.barcode} />
         <Line k="In stock" v={sv ? `${sv.qty} ${p.unit}` : '…'} strong />
         {store && (
           <Row style={{ flexWrap: 'wrap', gap: 4 }}>
@@ -109,9 +109,8 @@ export default function Power() {
       </Card>
 
       <Card>
-        <H2>Barcode on the box</H2>
-        <Note>Link the maker’s barcode once and this item scans everywhere: receiving, invoices, lookup.</Note>
-        {!v.gtin && !v.linkedCodes.length && <Alert tone="warn">No barcode linked yet, so this can’t be scanned.</Alert>}
+        <H2>Barcode</H2>
+        {!v.gtin && !v.linkedCodes.length && <Alert tone="warn">No barcode linked</Alert>}
         {!!v.gtin && <CodeRow label="GTIN" code={v.gtin} onRemove={editable ? () => { clear(); setAsk({ kind: 'unlink', gtin: true, shown: v.gtin! }); } : undefined} />}
         {v.linkedCodes.map((c) => <CodeRow key={c} code={show(c)} onRemove={editable ? () => { clear(); setAsk({ kind: 'unlink', code: c, shown: show(c) }); } : undefined} />)}
         {editable ? (
@@ -121,28 +120,28 @@ export default function Power() {
               {link.isPending && <Note>Linking…</Note>}
               <LinkButton tone="muted" title="Close scanner" onPress={() => setScanning(false)} />
             </>
-          ) : <Button variant="secondary" title="Link a barcode (scan or type)" icon={<Ionicons name="barcode-outline" size={20} color={C.ink} />} onPress={() => { clear(); setFlash(null); setScanning(true); }} />
-        ) : <Note>Ask someone who manages products to link a barcode.</Note>}
+          ) : <Button variant="secondary" title="Link barcode" icon={<Ionicons name="barcode-outline" size={20} color={C.ink} />} onPress={() => { clear(); setFlash(null); setScanning(true); }} />
+        ) : null}
       </Card>
 
       <Card>
-        <H2>Settings for this {p.isLens ? 'power' : 'size'}</H2>
+        <H2>Settings</H2>
         {editable && form ? (
           <>
-            <Field label="Reorder level (blank uses the product’s)" keyboardType="number-pad" value={form.reorderLevel} onChangeText={(x) => setForm({ ...form, reorderLevel: x.replace(/\D/g, '') })} maxLength={6} />
-            <Field label={`MRP in ₹ (blank uses the product’s ${rupees(p.mrp)})`} keyboardType="decimal-pad" value={form.mrp} onChangeText={(x) => setForm({ ...form, mrp: decimalText(x) })} maxLength={12} />
-            {p.canSeeCost && <Field label="Purchase cost in ₹ (blank uses the product’s)" keyboardType="decimal-pad" value={form.purchaseCost} onChangeText={(x) => setForm({ ...form, purchaseCost: decimalText(x) })} maxLength={12} />}
-            <Check label="Active" hint="Can be ordered and sold." value={form.isActive} onChange={(x) => setForm({ ...form, isActive: x })} />
+            <Field label="Reorder level" placeholder="Product default" keyboardType="number-pad" value={form.reorderLevel} onChangeText={(x) => setForm({ ...form, reorderLevel: x.replace(/\D/g, '') })} maxLength={6} />
+            <Field label="MRP ₹" placeholder={rupees(p.mrp)} keyboardType="decimal-pad" value={form.mrp} onChangeText={(x) => setForm({ ...form, mrp: decimalText(x) })} maxLength={12} />
+            {p.canSeeCost && <Field label="Purchase cost ₹" placeholder="Product default" keyboardType="decimal-pad" value={form.purchaseCost} onChangeText={(x) => setForm({ ...form, purchaseCost: decimalText(x) })} maxLength={12} />}
+            <Check label="Active" value={form.isActive} onChange={(x) => setForm({ ...form, isActive: x })} />
           </>
         ) : (
           <>
-            <Line k="Reorder level" v={v.reorderLevel == null ? 'Same as the product' : String(v.reorderLevel)} />
+            <Line k="Reorder level" v={v.reorderLevel == null ? 'Product default' : String(v.reorderLevel)} />
             <Line k="MRP" v={v.mrp == null ? `${rupees(p.mrp)} (product)` : rupees(v.mrp)} />
-            {v.purchaseCost !== undefined && <Line k="Purchase cost" v={v.purchaseCost == null ? 'Same as the product' : rupees(v.purchaseCost)} />}
+            {v.purchaseCost !== undefined && <Line k="Purchase cost" v={v.purchaseCost == null ? 'Product default' : rupees(v.purchaseCost)} />}
           </>
         )}
       </Card>
-      {editable && <MoreActions actions={[{ icon: 'trash-outline', title: `Delete this ${p.isLens ? 'power' : 'size'}`, danger: true, onPress: () => { clear(); setFlash(null); setAsk({ kind: 'delete' }); } }]} />}
+      {editable && <MoreActions actions={[{ icon: 'trash-outline', title: `Delete ${p.isLens ? 'power' : 'size'}`, danger: true, onPress: () => { clear(); setFlash(null); setAsk({ kind: 'delete' }); } }]} />}
     </Screen>
   );
 }

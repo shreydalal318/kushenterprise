@@ -29,7 +29,7 @@ export function InvoiceList() {
   const due = list.data?.reduce((t, r) => t + r.due, 0) ?? 0;
   return (
     <>
-      <PageHeader title="Tax invoices" description="Never deleted: cancelled invoices stay on record with the reason."
+      <PageHeader title="Tax invoices"
         actions={can('CREATE_TAX_INVOICE') && <LinkButton href="/app/invoices/new"><Plus className="size-4" aria-hidden /> New invoice</LinkButton>} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div role="tablist" className="flex rounded-lg bg-white p-0.5 ring-1 ring-line">

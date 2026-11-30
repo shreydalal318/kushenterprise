@@ -35,7 +35,6 @@ export function ProductList() {
     <>
       <PageHeader
         title="Products"
-        description="Lens models with their powers, instruments and consumables."
         actions={can('MANAGE_PRODUCTS') && <LinkButton href="/app/products/new"><Plus className="size-4" aria-hidden /> New product</LinkButton>}
       />
       <div className="mb-4 flex flex-wrap gap-2">
@@ -65,7 +64,7 @@ export function ProductList() {
             <tr><Th>Product</Th><Th>Category</Th><Th>Powers</Th><Th>HSN · GST</Th><Th className="text-right">Default rate</Th><Th className="text-right">MRP</Th>{showCost && <Th className="text-right">Cost</Th>}</tr>
           </THead>
           <tbody>
-            {list.data?.length === 0 && <EmptyRow cols={showCost ? 7 : 6}>No products match. {can('MANAGE_PRODUCTS') && <Link className="text-teal-700 underline" href="/app/products/new">Add one</Link>}</EmptyRow>}
+            {list.data?.length === 0 && <EmptyRow cols={showCost ? 7 : 6}>No products match.</EmptyRow>}
             {list.data?.map((p) => (
               <Tr key={p.id} className="hover:bg-aqua-50/60">
                 <Td>
@@ -85,7 +84,7 @@ export function ProductList() {
           </tbody>
         </Table>
       </Card>
-      {list.data && list.data.length >= 500 && <p className="mt-2 text-xs text-muted">Showing the first 500; refine the search to see more.</p>}
+      {list.data && list.data.length >= 500 && <p className="mt-2 text-xs text-muted">Showing first 500</p>}
     </>
   );
 }

@@ -52,7 +52,7 @@ export function CustomerForm({ customer, presetParentId, presetType, lead }: { c
           </SelectField>
           <TextField label={v.type === 'DOCTOR' ? 'Doctor name' : 'Hospital / clinic name'} placeholder={v.type === 'DOCTOR' ? 'Dr. Meera Iyer' : ''} value={v.name} onChange={t('name')} error={fe.name} required />
           {v.type === 'DOCTOR' && (
-            <SelectField label="Works at (optional)" value={v.parentId} onChange={t('parentId')} error={fe.parentId} hint='Lets orders be placed "for Dr. X at Hospital Y"'>
+            <SelectField label="Works at (optional)" value={v.parentId} onChange={t('parentId')} error={fe.parentId}>
               <option value="">— Independent —</option>
               {parents.data?.filter((p) => p.id !== customer?.id).map((p) => <option key={p.id} value={p.id}>{p.name} ({TYPE_LABEL[p.type]})</option>)}
             </SelectField>
@@ -68,7 +68,7 @@ export function CustomerForm({ customer, presetParentId, presetType, lead }: { c
       </Card>
 
       <Card>
-        <CardHeader title="Tax & credit" description="GSTIN is optional for individual doctors. When given, it must match the state; PAN is filled from it." />
+        <CardHeader title="Tax & credit" />
         <CardBody className="grid gap-4 sm:grid-cols-3">
           <StateSelect value={v.stateCode} onChange={(s) => setV({ ...v, stateCode: s })} error={fe.stateCode} />
           <TextField label="GSTIN" className="uppercase" value={v.gstin} onChange={t('gstin')} error={fe.gstin} />
@@ -82,7 +82,7 @@ export function CustomerForm({ customer, presetParentId, presetType, lead }: { c
 
       {!customer && (
         <Card>
-          <CardHeader title="Billing address" description="More billing and shipping addresses can be added after saving." />
+          <CardHeader title="Billing address" />
           <CardBody><AddressFields value={{ ...billing, stateCode: billing.stateCode || v.stateCode }} onChange={setBilling} errors={subErrors(fe, 'billingAddress')} /></CardBody>
         </Card>
       )}

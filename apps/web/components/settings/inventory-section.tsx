@@ -13,7 +13,7 @@ export function InventorySection({ s }: { s: Settings }) {
   const fe = fieldErrors(save.error);
   const v = f.values!;
   return (
-    <SectionForm title="Inventory defaults" description="Used for low-stock and expiry alerts. Each product can override its reorder level."
+    <SectionForm title="Inventory"
       onSubmit={() => save.mutate(v)} saving={save.isPending} saved={save.isSuccess} dirty={f.dirty} error={save.error}>
       <TextField label="Default reorder level (units)" type="number" min={0} wrapperClassName="max-w-56" value={v.defaultReorderLevel} onChange={(e) => f.set('defaultReorderLevel', Number(e.target.value))} error={fe.defaultReorderLevel} />
       <ChipList label="Expiry alerts (days before expiry)" values={v.expiryAlertDays} inputType="number" placeholder="e.g. 30" format={(x) => `${x} days`} parse={Number} onChange={(x) => f.set('expiryAlertDays', x as number[])} />

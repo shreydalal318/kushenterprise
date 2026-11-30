@@ -28,7 +28,7 @@ export function ProductPicker({ onPick, taken = NONE, allSizes = false }: { onPi
 
   return (
     <View style={{ gap: 8 }}>
-      <TextInput accessibilityLabel="Find product" value={q} onChangeText={(t) => { setQ(t); setOpenId(null); }} placeholder="Find product: name or code" style={s.input} placeholderTextColor="#9aa5b1" autoCorrect={false} />
+      <TextInput accessibilityLabel="Find product" value={q} onChangeText={(t) => { setQ(t); setOpenId(null); }} placeholder="Search product name or code" style={s.input} placeholderTextColor="#9aa5b1" autoCorrect={false} />
       {q.trim().length > 0 && q.trim().length < 2 && <Small>Type at least 2 letters</Small>}
       {found.isLoading && q.trim().length >= 2 && <Loading />}
       {found.data?.length === 0 && <Small>No product matches “{q}”.</Small>}
@@ -57,7 +57,7 @@ export function ProductPicker({ onPick, taken = NONE, allSizes = false }: { onPi
                       return { v, serials, left };
                     })
                     .filter((x) => allSizes || x.left > 0);
-                  if (!all.length) return <Small>{allSizes ? 'This product has no active sizes.' : 'Nothing in stock that hasn\'t expired.'}</Small>;
+                  if (!all.length) return <Small>{allSizes ? 'No sizes' : 'Nothing in stock'}</Small>;
                   // Lenses can have dozens of powers: let staff narrow them down.
                   const rows = vq.trim() ? all.filter(({ v }) => `${v.label ?? ''} ${v.sku}`.toLowerCase().includes(vq.trim().toLowerCase())) : all;
                   return (

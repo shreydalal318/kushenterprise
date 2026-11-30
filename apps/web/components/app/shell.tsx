@@ -72,7 +72,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
           <Link href="/app/account" className="mt-1 flex items-center gap-2 rounded-lg p-2 hover:bg-white/8">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{user.name}</span>
-              <span className="block truncate text-xs text-white/60">{user.role === 'OWNER' ? 'Owner' : 'Employee'} · Account &amp; sign out</span>
+              <span className="block truncate text-xs text-white/60">{user.role === 'OWNER' ? 'Owner' : 'Employee'} · Account</span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-white/50" aria-hidden />
           </Link>

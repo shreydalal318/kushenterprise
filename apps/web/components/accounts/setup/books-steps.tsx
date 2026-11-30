@@ -22,13 +22,10 @@ export function BooksStartStep({ status, onSaved }: { status: Status; onSaved: (
   return (
     <div className="flex flex-col gap-4">
       <dl className="grid gap-3 sm:grid-cols-2">
-        <div><dt className="text-xs text-muted">The books start on</dt><dd className="text-lg font-semibold text-navy">{status.booksFrom ? tallyDate(status.booksFrom) : 'Not set yet'}</dd></div>
-        <div><dt className="text-xs text-muted">First entry in the books</dt><dd className="text-lg font-semibold text-navy">{status.firstVoucherDate ? tallyDate(status.firstVoucherDate) : 'No entries yet'}</dd></div>
+        <div><dt className="text-xs text-muted">Books start</dt><dd className="text-lg font-semibold text-navy">{status.booksFrom ? tallyDate(status.booksFrom) : 'Not set'}</dd></div>
+        <div><dt className="text-xs text-muted">First entry</dt><dd className="text-lg font-semibold text-navy">{status.firstVoucherDate ? tallyDate(status.firstVoucherDate) : 'No entries yet'}</dd></div>
       </dl>
-      <p className="text-sm text-muted">
-        Opening balances are as on this date: usually 1 April of the year you start using this system. It can always move earlier; it can’t move after the first entry already in the books, or into a locked period.
-      </p>
-      {status.openingsLocked && <Alert tone="warn">The books are locked up to {tallyDate(status.lockedUntil)}, which includes the books start. Remove the lock in step 4 to change it.</Alert>}
+      {status.openingsLocked && <Alert tone="warn">Books locked up to {tallyDate(status.lockedUntil)}: unlock in step 4 to change.</Alert>}
       <div className="flex flex-wrap items-center gap-2">
         {quick.map(([label, d]) => <button key={d} type="button" className={quickBtn(date === d)} onClick={() => { setDate(d); setSaved(null); m.reset(); }}>{label}</button>)}
         <label className="flex items-center gap-2 text-sm text-muted">Date
@@ -39,7 +36,7 @@ export function BooksStartStep({ status, onSaved }: { status: Status; onSaved: (
         </Button>
       </div>
       {m.error && <Alert>{errorMessage(m.error)}</Alert>}
-      {saved && !m.error && <Alert tone="ok">Saved. The books start on {tallyDate(saved)}; opening balances are as on that date.</Alert>}
+      {saved && !m.error && <Alert tone="ok">Saved: books start on {tallyDate(saved)}.</Alert>}
     </div>
   );
 }
@@ -51,7 +48,7 @@ export function LockStep({ status, onSaved }: { status: Status; onSaved: () => v
   const [confirm, setConfirm] = useState<'lock' | 'unlock' | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const m = trpc.accountsSetup.setLock.useMutation({
-    onSuccess: (r) => { setConfirm(null); setDone(r.lockedUntil ? `The books are locked up to ${tallyDate(r.lockedUntil)}.` : 'The lock is removed. Every date is open for entries again.'); onSaved(); },
+    onSuccess: (r) => { setConfirm(null); setDone(r.lockedUntil ? `The books are locked up to ${tallyDate(r.lockedUntil)}.` : 'Lock removed.'); onSaved(); },
   });
   const coversOpenings = !!status.booksFrom && date >= status.booksFrom;
   const invalid = !date || date > status.today;
@@ -60,9 +57,6 @@ export function LockStep({ status, onSaved }: { status: Status; onSaved: () => v
       <div className="flex items-center gap-2 text-lg font-semibold text-navy">
         {status.lockedUntil ? <><Lock className="size-5" aria-hidden /> Locked up to {tallyDate(status.lockedUntil)}</> : <><LockOpen className="size-5 text-muted" aria-hidden /> Not locked</>}
       </div>
-      <p className="text-sm text-muted">
-        After filing GST for a month, lock up to its last day: nothing dated on or before it can be entered, changed or cancelled until you unlock.
-      </p>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={quickBtn(date === lastMonthEnd)} onClick={() => { setDate(lastMonthEnd); setDone(null); }}>End of last month ({tallyDate(lastMonthEnd)})</button>
         <label className="flex items-center gap-2 text-sm text-muted">Lock up to
@@ -72,15 +66,15 @@ export function LockStep({ status, onSaved }: { status: Status; onSaved: () => v
         {status.lockedUntil && <Button variant="danger" onClick={() => { m.reset(); setConfirm('unlock'); }}><LockOpen className="size-4" aria-hidden /> Remove the lock</Button>}
       </div>
       {date > status.today && <p className="text-sm text-danger">The books can’t be locked beyond today.</p>}
-      {coversOpenings && !invalid && <p className="text-sm text-warn">This date is on or after the books start ({tallyDate(status.booksFrom)}): the opening balances get locked too, so no more imports until you unlock.</p>}
+      {coversOpenings && !invalid && <p className="text-sm text-warn">Opening balances get locked too.</p>}
       {done && <Alert tone="ok">{done}</Alert>}
 
       <Dialog
         open={confirm !== null} onClose={() => setConfirm(null)} size="sm"
         title={confirm === 'unlock' ? 'Remove the lock?' : `Lock the books up to ${tallyDate(date)}?`}
         description={confirm === 'unlock'
-          ? `Entries dated up to ${tallyDate(status.lockedUntil)} can be entered, changed and cancelled again.`
-          : `Nothing dated on or before ${tallyDate(date)} can be entered, changed or cancelled until you unlock.`}
+          ? `Entries up to ${tallyDate(status.lockedUntil)} open again.`
+          : `No changes on or before ${tallyDate(date)} until unlocked.`}
         footer={<>
           <Button variant="secondary" onClick={() => setConfirm(null)}>Back</Button>
           {confirm === 'unlock'
@@ -88,9 +82,9 @@ export function LockStep({ status, onSaved }: { status: Status; onSaved: () => v
             : <Button loading={m.isPending} onClick={() => m.mutate({ date })}>Lock up to {tallyDate(date)}</Button>}
         </>}
       >
-        {confirm === 'lock' && status.lockedUntil && date < status.lockedUntil && <p className="text-sm text-warn">This moves the lock back from {tallyDate(status.lockedUntil)}: the days after {tallyDate(date)} open again.</p>}
+        {confirm === 'lock' && status.lockedUntil && date < status.lockedUntil && <p className="text-sm text-warn">Moves the lock back from {tallyDate(status.lockedUntil)}.</p>}
         {confirm === 'lock' && coversOpenings && <p className="text-sm text-warn">The opening balances get locked too.</p>}
-        {m.error ? <div className="mt-2"><Alert>{errorMessage(m.error)}</Alert></div> : !(confirm === 'lock' && (coversOpenings || (status.lockedUntil && date < status.lockedUntil))) && <p className="text-sm text-muted">You can change this later.</p>}
+        {!!m.error && <div className="mt-2"><Alert>{errorMessage(m.error)}</Alert></div>}
       </Dialog>
     </div>
   );

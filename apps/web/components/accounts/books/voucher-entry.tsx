@@ -18,12 +18,7 @@ type Pickers = RouterOutputs['books']['pickers'];
 type Pick = Pickers['all'][number];
 const num = (s: string) => (/^\d+(\.\d{1,2})?$/.test(s.trim()) ? Number(s.trim()) : NaN);
 const amountInput = (s: string) => s.replace(/[^\d.]/g, '').slice(0, 14);
-const TITLES: Record<ManualVoucherType, { title: string; hint: string }> = {
-  PAYMENT: { title: 'Payment voucher', hint: 'Money paid out of cash or a bank: an expense (rent, salary, courier, repairs…), an asset bought, an advance. Pay suppliers against their bills under Supplier payments.' },
-  RECEIPT: { title: 'Receipt voucher', hint: 'Money that came in other than from customers’ invoices: interest, commission, capital brought in, a loan taken. Customer money goes under Payments.' },
-  CONTRA: { title: 'Contra voucher', hint: 'Money moved between cash and bank: cash deposited, cash withdrawn, bank to bank.' },
-  JOURNAL: { title: 'Journal voucher', hint: 'Adjustments with no cash or bank: provisions, depreciation, corrections. Debits must equal credits.' },
-};
+const TITLES: Record<ManualVoucherType, string> = { PAYMENT: 'Payment voucher', RECEIPT: 'Receipt voucher', CONTRA: 'Contra voucher', JOURNAL: 'Journal voucher' };
 
 function LedgerSelect({ value, onChange, groups, label, invalid }: { value: string; onChange: (id: string) => void; groups: [string, Pick[]][]; label: string; invalid?: boolean }) {
   return (
@@ -97,7 +92,7 @@ export function VoucherEntry({ type }: { type: ManualVoucherType }) {
   } else {
     missing = [!moneyId && `choose the ${type === 'PAYMENT' ? 'cash / bank it was paid from' : 'cash / bank it came into'}`, !filled.length && 'add what it was for', badRow && 'every line needs a ledger and an amount'].filter(Boolean) as string[];
   }
-  if (locked) missing.push(`pick a date after ${tallyDate(locked)} (the books are locked up to then)`);
+  if (locked) missing.push(`a date after ${tallyDate(locked)} (books locked)`);
 
   function save() {
     if (missing.length) return;
@@ -109,7 +104,6 @@ export function VoucherEntry({ type }: { type: ManualVoucherType }) {
     else create.mutate({ type, date, narration: narr, entries: filled.map((r) => ({ ledgerId: r.ledgerId, amount: (r.side === 'Dr' ? 1 : -1) * num(r.amount) })) });
   }
   const setRow = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((rs) => rs.map((r, k) => (k === i ? { ...r, ...patch } : r)));
-  const t = TITLES[type];
   const cashName = (id: string) => cashBank.find((l) => l.id === id)?.name ?? '';
   const cashId = data?.cashId ?? '';
   const firstBank = cashBank.find((l) => l.group === 'BANK_ACCOUNTS')?.id ?? '';
@@ -117,7 +111,7 @@ export function VoucherEntry({ type }: { type: ManualVoucherType }) {
   return (
     <>
       <Link href={VOUCHERS} className="mb-3 flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> Vouchers</Link>
-      <PageHeader title={t.title} description={t.hint} />
+      <PageHeader title={TITLES[type]} />
       <BooksTabs />
       <div role="tablist" className="mb-4 flex w-fit flex-wrap rounded-lg bg-white p-0.5 ring-1 ring-line">
         {(['PAYMENT', 'RECEIPT', 'CONTRA', 'JOURNAL'] as const).map((k) => <Link key={k} role="tab" aria-selected={k === type} href={`${VOUCHERS}/new?type=${k}`} className={cn('h-9 rounded-md px-3 text-sm leading-9', k === type ? 'bg-aqua-100 font-semibold text-navy' : 'text-muted hover:text-ink')}>{VOUCHER_TYPE_LABEL[k]}</Link>)}
@@ -126,7 +120,7 @@ export function VoucherEntry({ type }: { type: ManualVoucherType }) {
       {!data && !p.error && <p className="text-sm text-muted">Loading…</p>}
       {data && (
         <Card>
-          <CardHeader title={`${VOUCHER_TYPE_LABEL[type]} · number given on saving`} actions={<label className="flex items-center gap-2 text-sm text-muted">Date <input type="date" aria-label="Voucher date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-9 rounded-lg border border-line bg-white px-2 text-sm" /></label>} />
+          <CardHeader title="Details" actions={<label className="flex items-center gap-2 text-sm text-muted">Date <input type="date" aria-label="Voucher date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-9 rounded-lg border border-line bg-white px-2 text-sm" /></label>} />
           <CardBody className="flex flex-col gap-4">
             {(type === 'PAYMENT' || type === 'RECEIPT') && (
               <label className="flex max-w-md flex-col gap-1.5 text-sm font-medium">{type === 'PAYMENT' ? 'Paid from (Account)' : 'Received into (Account)'}
@@ -144,10 +138,10 @@ export function VoucherEntry({ type }: { type: ManualVoucherType }) {
                   ))}
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <label className="flex flex-col gap-1.5 text-sm font-medium">From (Cr: money goes out of)
+                  <label className="flex flex-col gap-1.5 text-sm font-medium">From (Cr)
                     <select className="h-10 rounded-lg border border-line bg-white px-3 text-sm font-normal" value={contra.from} onChange={(e) => setContra({ ...contra, from: e.target.value })}><option value="">Choose…</option>{cashBank.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
                   </label>
-                  <label className="flex flex-col gap-1.5 text-sm font-medium">To (Dr: money goes into)
+                  <label className="flex flex-col gap-1.5 text-sm font-medium">To (Dr)
                     <select className="h-10 rounded-lg border border-line bg-white px-3 text-sm font-normal" value={contra.to} onChange={(e) => setContra({ ...contra, to: e.target.value })}><option value="">Choose…</option>{cashBank.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
                   </label>
                   <label className="flex flex-col gap-1.5 text-sm font-medium">Amount (₹)
@@ -162,7 +156,7 @@ export function VoucherEntry({ type }: { type: ManualVoucherType }) {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-sm">
                   <thead className="text-left text-xs uppercase tracking-wide text-muted">
-                    <tr>{type === 'JOURNAL' && <th className="w-24 py-2">Dr / Cr</th>}<th className="py-2">Particulars ({type === 'PAYMENT' ? 'what it was for' : type === 'RECEIPT' ? 'where it came from' : 'ledger'})</th>{type === 'JOURNAL' ? <><th className="w-36 py-2 text-right">Debit</th><th className="w-36 py-2 text-right">Credit</th></> : <th className="w-40 py-2 text-right">{type === 'PAYMENT' && gst.on ? 'Amount before GST' : 'Amount'}</th>}<th className="w-10" /></tr>
+                    <tr>{type === 'JOURNAL' && <th className="w-24 py-2">Dr / Cr</th>}<th className="py-2">Particulars</th>{type === 'JOURNAL' ? <><th className="w-36 py-2 text-right">Debit</th><th className="w-36 py-2 text-right">Credit</th></> : <th className="w-40 py-2 text-right">{type === 'PAYMENT' && gst.on ? 'Amount before GST' : 'Amount'}</th>}<th className="w-10" /></tr>
                   </thead>
                   <tbody>
                     {rows.map((r, i) => (
@@ -194,7 +188,7 @@ export function VoucherEntry({ type }: { type: ManualVoucherType }) {
 
             {type === 'PAYMENT' && (
               <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas p-3">
-                <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="accent-teal-700" checked={gst.on} onChange={(e) => setGst({ ...gst, on: e.target.checked })} /> The bill has GST (claim it as input tax)</label>
+                <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="accent-teal-700" checked={gst.on} onChange={(e) => setGst({ ...gst, on: e.target.checked })} /> GST on this bill</label>
                 {gst.on && (
                   <div className="flex flex-wrap items-center gap-3 text-sm">
                     <label className="flex items-center gap-2">Rate <select className="h-9 rounded-lg border border-line bg-white px-2" value={gst.rate} onChange={(e) => setGst({ ...gst, rate: Number(e.target.value) })}>{(settings.data?.gstRates.filter((r) => r > 0) ?? [5, 12, 18, 28]).map((r) => <option key={r} value={r}>{r}%</option>)}</select></label>
@@ -206,7 +200,7 @@ export function VoucherEntry({ type }: { type: ManualVoucherType }) {
               </div>
             )}
 
-            <TextAreaField label="Narration" value={narration} onChange={(e) => setNarration(e.target.value)} placeholder={type === 'PAYMENT' ? 'e.g. Office rent for November paid by cheque 001234' : type === 'CONTRA' ? 'e.g. Cash deposited in HDFC' : 'What this entry is for'} className="min-h-16" />
+            <TextAreaField label="Narration" value={narration} onChange={(e) => setNarration(e.target.value)} placeholder={type === 'PAYMENT' ? 'e.g. Office rent, November' : type === 'CONTRA' ? 'e.g. Cash deposited in HDFC' : undefined} className="min-h-16" />
             {type !== 'CONTRA' && type !== 'JOURNAL' && <p className="text-sm">Total {type === 'PAYMENT' ? 'paid' : 'received'}: <b className="text-lg text-navy">₹{formatINR(total)}</b>{moneyId && <span className="text-muted"> · {type === 'PAYMENT' ? 'from' : 'into'} {cashName(moneyId)}</span>}</p>}
             {savedNo && !m.error && <Alert tone="ok">Saved {VOUCHER_TYPE_LABEL[type]} {savedNo}.</Alert>}
             {m.error && <Alert>{errorMessage(m.error)}</Alert>}

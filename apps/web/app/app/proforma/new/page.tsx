@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: 'New proforma' };
 export default async function Page({ searchParams }: { searchParams: Promise<{ order?: string }> }) {
   await requirePermission('CREATE_PROFORMA');
   const { order } = await searchParams;
-  return <><PageHeader title="New proforma invoice" description="A quotation / advance-payment invoice at the customer’s prices. No stock is taken." /><BuilderFromOrder mode="proforma" orderId={order ?? null} /></>;
+  return <><PageHeader title="New proforma" /><BuilderFromOrder mode="proforma" orderId={order ?? null} /></>;
 }

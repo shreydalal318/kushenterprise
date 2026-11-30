@@ -24,8 +24,7 @@ export function PermissionPicker({ value, onChange }: { value: string[]; onChang
           <fieldset key={g.group} className="rounded-lg border border-line p-2">
             <legend className="px-2 text-xs font-semibold uppercase tracking-wide text-muted">{g.group}</legend>
             {g.permissions.map((p) => (
-              <Checkbox key={p} label={PERMISSIONS[p].label} checked={value.includes(p)} onChange={() => toggle(p)}
-                description={p === 'VIEW_PRICES_MARGINS' ? 'Purchase cost, margins and every customer’s price' : undefined} />
+              <Checkbox key={p} label={PERMISSIONS[p].label} checked={value.includes(p)} onChange={() => toggle(p)} />
             ))}
           </fieldset>
         ))}

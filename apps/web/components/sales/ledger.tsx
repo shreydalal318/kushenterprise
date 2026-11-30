@@ -27,7 +27,7 @@ export function CustomerLedger({ customerId }: { customerId: string }) {
   return (
     <div className="flex flex-col gap-5">
       <Link href={`/app/customers/${d.customer.id}`} className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> {d.customer.name}</Link>
-      <PageHeader title="Ledger Account" description={`${d.customer.name} (${d.customer.code}) · terms ${d.customer.paymentTermsDays} days${d.customer.creditLimit ? ` · credit limit ${rupees(d.customer.creditLimit)}` : ''}`}
+      <PageHeader title="Ledger" description={`${d.customer.name} (${d.customer.code}) · terms ${d.customer.paymentTermsDays} days${d.customer.creditLimit ? ` · credit limit ${rupees(d.customer.creditLimit)}` : ''}`}
         actions={<div className="flex gap-2">
           <a href={`/api/statement/${d.customer.id}?download=1${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}`} className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-aqua-50"><FileDown className="size-4" aria-hidden /> Ledger PDF</a>
           {can('RECORD_PAYMENTS') && <Button onClick={() => setPay(true)}><Plus className="size-4" aria-hidden /> Record payment</Button>}
@@ -48,12 +48,12 @@ export function CustomerLedger({ customerId }: { customerId: string }) {
       )}
       <Card className="overflow-hidden">
         {/* Tally's ledger: To (debit) / By (credit), voucher type and number, running balance Dr / Cr. */}
-        <CardHeader title="Ledger" actions={<div className="flex gap-2"><input aria-label="From date" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9 rounded-lg border border-line px-2 text-sm" /><input aria-label="To date" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9 rounded-lg border border-line px-2 text-sm" /></div>} />
+        <CardHeader title="Transactions" actions={<div className="flex gap-2"><input aria-label="From date" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9 rounded-lg border border-line px-2 text-sm" /><input aria-label="To date" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9 rounded-lg border border-line px-2 text-sm" /></div>} />
         <Table minWidth={760}>
           <THead><tr><Th>Date</Th><Th>Particulars</Th><Th>Vch Type</Th><Th>Vch No.</Th><Th className="text-right">Debit</Th><Th className="text-right">Credit</Th><Th className="text-right">Balance</Th></tr></THead>
           <tbody>
             <Tr className="bg-canvas"><Td>{from ? tallyDate(from) : ''}</Td><Td className="font-semibold" colSpan={3}>Opening Balance</Td><Td className="num">{d.opening > 0 ? rupees(d.opening) : ''}</Td><Td className="num">{d.opening < 0 ? rupees(-d.opening) : ''}</Td><Td className="num font-semibold">{drCr(d.opening)}</Td></Tr>
-            {d.rows.length === 0 && <EmptyRow cols={7}>No entries in this period.</EmptyRow>}
+            {d.rows.length === 0 && <EmptyRow cols={7}>No entries</EmptyRow>}
             {d.rows.map((e) => {
               const h = href(e);
               const t = tallyLedgerLine(e.type, e.mode, e.other);

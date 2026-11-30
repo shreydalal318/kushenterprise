@@ -25,7 +25,7 @@ export default function Leads() {
   const counts = trpc.leads.counts.useQuery(undefined, { enabled: allowed });
   const pull = usePull(() => Promise.all([list.refetch(), counts.refetch()]));
 
-  if (!allowed) return <Screen><Stack.Screen options={{ title: 'Leads' }} /><NotAllowed what="see website enquiries" /></Screen>;
+  if (!allowed) return <Screen><Stack.Screen options={{ title: 'Leads' }} /><NotAllowed what="see leads" /></Screen>;
   const tabs = TABS.map(([k, l]): [Status, string] => [k, k && counts.data?.[k] ? `${l} (${counts.data[k]})` : l]);
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: C.canvas }}>
@@ -34,7 +34,6 @@ export default function Leads() {
         {...pull}
         ListHeaderComponent={
           <View style={{ gap: 8 }}>
-            <Note>Enquiries from the website. Call back, write what happened, and turn real customers into customers here.</Note>
             <Pills value={status} options={tabs} onChange={setStatus} />
             <SearchBox value={search} onChange={setSearch} placeholder="Name, clinic, mobile or city" />
             {list.error && <Failed error={list.error} busy={list.isFetching} onRetry={() => void list.refetch()} />}
@@ -44,8 +43,7 @@ export default function Leads() {
         ListEmptyComponent={list.data ? (
           <Card style={{ alignItems: 'center', paddingVertical: 24 }}>
             <Ionicons name="file-tray-outline" size={36} color={C.teal700} />
-            <P style={{ fontWeight: '700', textAlign: 'center' }}>{term ? `Nothing matches “${term}”` : 'No enquiries here'}</P>
-            <Note style={{ textAlign: 'center' }}>{status === 'NEW' ? 'New enquiries from the website show up here.' : 'Try another tab.'}</Note>
+            <P style={{ fontWeight: '700', textAlign: 'center' }}>{term ? `Nothing matches “${term}”` : 'No leads'}</P>
           </Card>
         ) : undefined}
         renderItem={({ item: l }) => {

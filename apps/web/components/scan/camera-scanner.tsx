@@ -67,7 +67,7 @@ export function CameraScanner({ onDetected, onClose }: { onDetected: (code: stri
         });
         stop = () => controls.stop();
       } catch (e) {
-        setError((e as Error).name === 'NotAllowedError' ? 'Camera permission was denied. Allow camera access in the browser settings.' : 'No camera is available on this device.');
+        setError((e as Error).name === 'NotAllowedError' ? 'Camera permission denied.' : 'No camera found.');
       }
     })();
     return () => { cancelled = true; stop?.(); };
@@ -76,7 +76,7 @@ export function CameraScanner({ onDetected, onClose }: { onDetected: (code: stri
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-ink/90" role="dialog" aria-label="Camera scanner">
       <div className="flex items-center justify-between p-4 text-white">
-        <p className="text-sm">Point the camera at the barcode. Each code is added once.</p>
+        <p className="text-sm">Point at the barcode</p>
         <button onClick={onClose} aria-label="Close camera" className="rounded-full bg-white/10 p-2 hover:bg-white/20"><X className="size-5" /></button>
       </div>
       <div className="relative mx-auto w-full max-w-xl flex-1">

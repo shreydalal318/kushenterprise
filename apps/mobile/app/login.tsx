@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { normalizeIndianMobile } from '@kush/core';
 import { DevQuickLogin } from '@/components/dev-quick-login';
-import { Alert, Button, Field, P, Small, Tabs } from '@/components/ui';
+import { Alert, Button, Field, Small, Tabs } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { errorText } from '@/lib/format';
 import { C } from '@/lib/theme';
@@ -34,7 +34,6 @@ export default function Login() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 24, gap: 16, flexGrow: 1, justifyContent: 'center' }} keyboardShouldPersistTaps="handled">
           <Image source={require('../assets/splash.png')} style={{ width: 160, height: 120, alignSelf: 'center' }} resizeMode="contain" accessibilityLabel="Kush Enterprise" />
-          <P muted style={{ textAlign: 'center' }}>Sign in to order, track deliveries and download invoices. Staff: scanning, billing and stock.</P>
           <DevQuickLogin onDone={done} />
           <Tabs value={mode} onChange={setMode} options={[['otp', 'Mobile OTP'], ['password', 'Password']]} />
           {mode === 'otp' ? (
@@ -45,7 +44,7 @@ export default function Login() {
               {!sent ? <Button title="Send code" loading={request.isPending} disabled={!mobileOk} onPress={() => request.mutate({ mobile })} />
                 : <Button title="Sign in" loading={verify.isPending} disabled={!codeOk} onPress={() => verify.mutate({ mobile, code: code.trim(), client: 'mobile' })} />}
               {sent && <Button variant="secondary" title={cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'} disabled={cooldown > 0} onPress={() => request.mutate({ mobile })} />}
-              {sent && <Small style={{ textAlign: 'center' }}>If this number is registered with us, a code is on its way.</Small>}
+              {sent && <Small style={{ textAlign: 'center' }}>Code sent if this number is registered.</Small>}
             </View>
           ) : (
             <View style={{ gap: 12 }}>

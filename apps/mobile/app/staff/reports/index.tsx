@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { NotAllowed, Note } from '@/components/admin/bits';
+import { NotAllowed } from '@/components/admin/bits';
 import { TodayTab } from '@/components/admin/report-tabs';
 import { Screen } from '@/components/ui';
 import { useCan } from '@/lib/auth';
@@ -11,13 +11,12 @@ import { useCan } from '@/lib/auth';
  */
 export default function Reports() {
   const can = useCan();
-  const title = <Stack.Screen options={{ title: 'Business numbers' }} />;
-  if (!can('VIEW_ANALYTICS')) return <Screen>{title}<NotAllowed what="see the business numbers" /></Screen>;
+  const title = <Stack.Screen options={{ title: 'Reports' }} />;
+  if (!can('VIEW_ANALYTICS')) return <Screen>{title}<NotAllowed what="see reports" /></Screen>;
   return (
     <Screen>
       {title}
       <TodayTab />
-      <Note style={{ textAlign: 'center' }}>Full reports (sales by product and customer, margins, GST, Excel) are on the website.</Note>
     </Screen>
   );
 }

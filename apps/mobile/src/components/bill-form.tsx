@@ -96,13 +96,13 @@ export function BillForm({ orderId, onDone }: { orderId?: string; onDone?: () =>
           : [...next, { key: newKey(), variantId: l.variant.id, productId: p.id, name: p.name, label: l.variant.label, hsn: p.hsnCode, gstRate: p.gstRate, trackSerial: p.trackSerial, qty, serials, batchId: null }];
       }
       setLines(next);
-      setMsg(!todo.length ? { tone: 'warn', text: `Everything on order ${o.number} is already invoiced.` }
-        : short.length ? { tone: 'warn', text: `Not enough stock: ${short.join('; ')}. The rest stays on the order to invoice later.` }
-          : { tone: 'ok', text: `Items from order ${o.number}. Check them and save.` });
+      setMsg(!todo.length ? { tone: 'warn', text: `Order ${o.number} is already invoiced` }
+        : short.length ? { tone: 'warn', text: `Not enough stock: ${short.join('; ')}` }
+          : { tone: 'ok', text: `Items from order ${o.number}` });
       setPrefill(null);
     } catch (e) {
       setPrefill('failed');
-      setMsg({ tone: 'danger', text: `Could not load the items from the order. ${readableError(e)}` });
+      setMsg({ tone: 'danger', text: readableError(e) });
     }
   }
 
@@ -132,19 +132,19 @@ export function BillForm({ orderId, onDone }: { orderId?: string; onDone?: () =>
   }
 
   function onPick(p: Picked) {
-    if (p.trackSerial && !p.serial) { setMsg({ tone: 'warn', text: `${p.productName} ${p.label ?? ''}: every unit in stock is already on this bill` }); return; }
+    if (p.trackSerial && !p.serial) { setMsg({ tone: 'warn', text: `${p.productName} ${p.label ?? ''}: all units already on this bill` }); return; }
     void addItem({ ...p, batchId: null });
   }
 
   async function onScan(code: string) {
     if (!customerId) { setMsg({ tone: 'danger', text: 'Choose the customer first' }); return; }
     const r = await utils.scan.resolve.fetch({ code }, { staleTime: 0 }).catch(() => null);
-    if (!r) { setMsg({ tone: 'danger', text: 'No connection: billing needs signal to check stock.' }); return; }
-    if (!r.found) { setMsg({ tone: 'danger', text: `Unknown barcode ${code}. Find the product by name instead.` }); return; }
+    if (!r) { setMsg({ tone: 'danger', text: 'No connection' }); return; }
+    if (!r.found) { setMsg({ tone: 'danger', text: `Unknown barcode ${code}` }); return; }
     const bad = r.warnings.filter((w) => BAD[w]);
     if (bad.length) { setMsg({ tone: 'danger', text: `${r.product.name} ${r.variant.label ?? ''}: ${bad.map((w) => BAD[w]).join(', ')}` }); return; }
     const serial = r.product.trackSerial ? r.serial?.serialNo ?? null : null;
-    if (r.product.trackSerial && !serial) { setMsg({ tone: 'warn', text: `${r.product.name}: scan the 2D code on the box for the serial number, or find the product by name` }); return; }
+    if (r.product.trackSerial && !serial) { setMsg({ tone: 'warn', text: `${r.product.name}: scan the 2D code for the serial` }); return; }
     await addItem({ productId: r.product.id, productName: r.product.name, trackSerial: r.product.trackSerial, trackBatch: r.product.trackBatch, trackExpiry: r.product.trackExpiry, variantId: r.variant.id, label: r.variant.label, serial, batchId: r.product.trackSerial ? null : (r.batch?.batchId ?? null), batchNo: r.batch?.batchNo ?? null });
   }
   const setQty = (l: Line, q: number) => setLines(q <= 0 ? lines.filter((x) => x !== l) : lines.map((x) => (x === l ? { ...x, qty: q } : x)));
@@ -180,16 +180,16 @@ export function BillForm({ orderId, onDone }: { orderId?: string; onDone?: () =>
   if (done) return (
     <SuccessScreen waiting={done.queued} title={done.queued ? 'Saved on this phone' : 'Invoice made'}
       lines={done.queued
-        ? ['No connection right now.', 'The invoice will be made by itself when you are back online.']
-        : [done.number ? `Invoice ${done.number}` : 'Invoice made', 'Stock is updated.', !!orderId && 'Next: send it out.']}
+        ? ['Sends when back online']
+        : [done.number ? `Invoice ${done.number}` : 'Invoice made']}
       footer={<>
         {!!pdf.error && <Alert>{pdf.error}</Alert>}
         {orderId
-          ? <Button title={done.id ? 'Send it out (dispatch)' : 'Back to the order'} onPress={() => { if (done.id) dispatchNext.add(orderId); void utils.orders.invalidate(); onDone?.(); }} />
+          ? <Button title={done.id ? 'Dispatch' : 'Back to order'} onPress={() => { if (done.id) dispatchNext.add(orderId); void utils.orders.invalidate(); onDone?.(); }} />
           : done.id ? <Button title="View invoice" icon={<Ionicons name="eye-outline" size={18} color={C.white} />} onPress={() => router.push(previewHref('invoice', done.id!, done.number ?? ''))} /> : null}
         {/* See it as it prints before sending it; Share PDF is on that screen too. */}
         {!!orderId && !!done.id && <Button title="View invoice" variant="secondary" icon={<Ionicons name="eye-outline" size={18} color={C.ink} />} onPress={() => router.push(previewHref('invoice', done.id!, done.number ?? ''))} />}
-        {!!done.id && <Button title="Share / print PDF" variant="secondary" icon={<Ionicons name="share-outline" size={18} color={C.ink} />} loading={pdf.busy} onPress={() => void sharePdf(done.id!, done.number)} />}
+        {!!done.id && <Button title="Share PDF" variant="secondary" icon={<Ionicons name="share-outline" size={18} color={C.ink} />} loading={pdf.busy} onPress={() => void sharePdf(done.id!, done.number)} />}
         {!orderId && <Button variant="secondary" title="New bill" onPress={newBill} />}
       </>} />
   );
@@ -198,12 +198,12 @@ export function BillForm({ orderId, onDone }: { orderId?: string; onDone?: () =>
     <Screen footer={customer && (
       <>
         {create.error && !isNetworkError(create.error) && <Alert>{readableError(create.error)}</Alert>}
-        {!lines.length && prefill !== 'loading' && <Small style={{ textAlign: 'center' }}>To save: add at least one item.</Small>}
+        {!lines.length && prefill !== 'loading' && <Small style={{ textAlign: 'center' }}>Missing: items</Small>}
         <Button title={`Save invoice${totals ? ` · ${rupees(totals.total)}` : ''}`} loading={create.isPending} disabled={prefill === 'loading' || !lines.length} onPress={() => void save()} />
       </>
     )}>
-      {company.data && !company.data.ready && <Alert tone="warn">Set the company state in Settings → Company (web) before billing.</Alert>}
-      {prefill === 'loading' && <Card><Loading /><Small style={{ textAlign: 'center' }}>Loading the items still to invoice on this order…</Small></Card>}
+      {company.data && !company.data.ready && <Alert tone="warn">Company state not set (Settings → Company)</Alert>}
+      {prefill === 'loading' && <Card><Loading /></Card>}
       {!customer ? (
         !orderId && (
           <Card>
@@ -219,9 +219,9 @@ export function BillForm({ orderId, onDone }: { orderId?: string; onDone?: () =>
       )}
       {customer && (
         <Card>
-          <H2>Add items</H2>
+          <H2>Items</H2>
           <ProductPicker onPick={onPick} taken={taken} />
-          <Button variant="secondary" title={scanOpen ? 'Close scanner' : 'Scan a barcode instead'} onPress={() => setScanOpen(!scanOpen)} />
+          <Button variant="secondary" title={scanOpen ? 'Close scanner' : 'Scan'} onPress={() => setScanOpen(!scanOpen)} />
           {scanOpen && <Scanner onScan={onScan} height={180} startCamera />}
         </Card>
       )}

@@ -19,7 +19,7 @@ export function CategoriesSection() {
 
   return (
     <Card>
-      <CardHeader title="Product categories" description="Used to group the catalogue and reports. A category in use can be renamed but not deleted." />
+      <CardHeader title="Categories" />
       <CardBody className="flex flex-col gap-4">
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate({ name }); }}>
           <input aria-label="New category name" value={name} onChange={(e) => setName(e.target.value)} placeholder="New category" className="h-10 flex-1 rounded-lg border border-line px-3 text-sm sm:max-w-xs" />

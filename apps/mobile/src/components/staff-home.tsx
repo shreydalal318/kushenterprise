@@ -130,7 +130,7 @@ export function StaffHome() {
                     </View>
                   </Pressable>
                 ))}
-                {o.surgerySoon.length > 5 && <Line icon="list-outline" label="See all in Orders" value={o.surgerySoon.length} onPress={toOrders} />}
+                {o.surgerySoon.length > 5 && <Line icon="list-outline" label="See all" value={o.surgerySoon.length} onPress={toOrders} />}
               </Card>
             )}
           </>

@@ -1,6 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { AGEING_BUCKETS, tallyDate, type AgeingBucket } from '@kush/core';
 import { Muted } from '@/components/sales/common';
 import { OpeningBadge, PayBadge } from '@/components/status';
@@ -21,13 +20,8 @@ export const ageText = (ageing: Record<AgeingBucket, number>) =>
   AGEING_BUCKETS.filter((b) => ageing[b] > 0).map((b) => `${b} days: ${rupees(ageing[b])}`).join(' · ');
 
 export function NoAccountsAccess({ what = 'the accounts' }: { what?: string }) {
-  return <Alert tone="warn">{`You can’t see ${what}. Ask the owner to give you the “View accounts” permission.`}</Alert>;
+  return <Alert tone="warn">{`You can’t see ${what}.`}</Alert>;
 }
-
-/** The “this is done on the website” note under read-only screens. */
-export const WebsiteNote = ({ children = 'Bills and payments to suppliers are entered on the website.' }: { children?: string }) => (
-  <Row style={{ gap: 6 }}><Ionicons name="desktop-outline" size={16} color={C.muted} /><Muted style={{ flex: 1, fontSize: 13 }}>{children}</Muted></Row>
-);
 
 export interface BillCardData {
   id: string; billNo: string; number: string; billDate: string; dueDate: string; supplier?: { name: string } | null;

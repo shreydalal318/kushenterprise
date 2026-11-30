@@ -74,7 +74,7 @@ export function PriceListDetail({ id }: { id: string }) {
       )}
 
       <Card className="overflow-hidden">
-        <CardHeader title={`Rates (${items.length})`} description="Products not on the list use the default rate."
+        <CardHeader title={`Rates (${items.length})`}
           actions={<div className="flex flex-wrap items-center gap-2">
             <ExcelButtons query={`priceListId=${id}`} canImport={isOwner} applying={setRows.isPending}
               onApply={(changes) => setRows.mutateAsync({ priceListId: id, source: 'excel-import', rows: changes.map((c) => ({ productId: c.productId, rate: c.newRate, validFrom: c.validFrom, validTo: c.validTo })) })} />
@@ -91,7 +91,7 @@ export function PriceListDetail({ id }: { id: string }) {
         <Table minWidth={900}>
           <THead><tr><Th>Product</Th><Th className="text-right">Default</Th><Th className="text-right">MRP</Th><Th>List rate (₹)</Th><Th>Valid from</Th><Th>Valid to</Th><Th className="text-right">vs default</Th><Th className="text-right">Margin</Th>{isOwner && <Th className="w-10" />}</tr></THead>
           <tbody>
-            {items.length === 0 && <EmptyRow cols={9}>No products on this list yet.</EmptyRow>}
+            {items.length === 0 && <EmptyRow cols={9}>No products yet</EmptyRow>}
             {items.map((i, idx) => {
               const rate = Number(i.rate);
               const diffPct = i.defaultRate ? ((i.defaultRate - rate) / i.defaultRate) * 100 : 0;
@@ -130,7 +130,7 @@ export function PriceListDetail({ id }: { id: string }) {
       </Card>
 
       <Card>
-        <CardHeader title={`Customers on this list (${l.customers.length})`} actions={isOwner && (
+        <CardHeader title={`Customers (${l.customers.length})`} actions={isOwner && (
           <div className="flex gap-2">
             <select aria-label="Assign a customer" value={assignPick} onChange={(e) => setAssignPick(e.target.value)} className="h-9 max-w-56 rounded-lg border border-line bg-white px-2 text-sm">
               <option value="">Assign a customer…</option>
@@ -140,7 +140,7 @@ export function PriceListDetail({ id }: { id: string }) {
           </div>
         )} />
         <CardBody>
-          {l.customers.length === 0 ? <p className="text-sm text-muted">No customers use this list yet.</p> : (
+          {l.customers.length === 0 ? <p className="text-sm text-muted">No customers yet</p> : (
             <ul className="flex flex-wrap gap-2">{l.customers.map((c) => <li key={c.id}><Link href={`/app/pricing?customer=${c.id}`} className="inline-block rounded-full border border-line px-3 py-1 text-sm hover:border-teal hover:bg-aqua-50">{c.name}</Link></li>)}</ul>
           )}
         </CardBody>

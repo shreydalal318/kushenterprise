@@ -9,7 +9,7 @@ export default async function Page() {
   await requirePermission('CREATE_PURCHASE_ORDERS');
   return (
     <>
-      <PageHeader title="New purchase order" description="Choose the supplier, then add items (or pick from those below reorder level). Rates start at the last price paid to this supplier." />
+      <PageHeader title="New purchase order" />
       <Suspense><PoEditor /></Suspense>
     </>
   );

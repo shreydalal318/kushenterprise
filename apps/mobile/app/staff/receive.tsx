@@ -61,15 +61,15 @@ export default function Receive() {
 
   function onPick(p: Picked) {
     const it = { variantId: p.variantId, name: p.productName, label: p.label, trackBatch: p.trackBatch, trackExpiry: p.trackExpiry, trackSerial: p.trackSerial };
-    if (add(it, 1)) setMsg({ tone: 'ok', text: `Added ${nameOf(it)}${p.trackSerial ? '. Enter or scan its serial number below.' : ''}` });
+    if (add(it, 1)) setMsg({ tone: 'ok', text: `Added ${nameOf(it)}` });
   }
 
   /** Tapping a PO line receives everything still due on it. */
   function fillDue(l: PoLine) {
     const it = { variantId: l.variantId, name: l.productName, label: l.label, trackBatch: l.trackBatch, trackExpiry: l.trackExpiry, trackSerial: l.trackSerial };
     const due = l.pending - ref.current.filter((x) => x.variantId === l.variantId).reduce((t, x) => t + int(x.qty), 0);
-    if (due <= 0) { setMsg({ tone: 'warn', text: `All ${l.pending} of ${nameOf(it)} are already on this receipt` }); return; }
-    if (add(it, due)) setMsg({ tone: 'ok', text: `${nameOf(it)}: ${due} added${l.trackSerial ? '. Enter or scan their serial numbers below.' : ''}` });
+    if (due <= 0) { setMsg({ tone: 'warn', text: `${nameOf(it)}: all ${l.pending} already added` }); return; }
+    if (add(it, due)) setMsg({ tone: 'ok', text: `${nameOf(it)}: ${due} added` });
   }
 
   function addSerial(key: string, raw: string, got: { batchNo?: string; expiryDate?: string } = {}) {
@@ -94,14 +94,14 @@ export default function Receive() {
       // Filling one line's serials: a GS1 code gives its serial; a code the system doesn't know is the serial itself.
       if (r.found && r.variant.id !== target.variantId) { setMsg({ tone: 'danger', text: `That box is ${r.product.name} ${r.variant.label ?? ''}, not ${nameOf(target)}` }); return; }
       const serial = r.found || r.parsed ? r.parsed?.serial : code;
-      if (!serial) { setMsg({ tone: 'warn', text: 'That code has no serial number. Scan the serial barcode on the box, or type the number.' }); return; }
+      if (!serial) { setMsg({ tone: 'warn', text: 'No serial number in that code' }); return; }
       addSerial(target.key, serial, { batchNo, expiryDate });
       return;
     }
-    if (!r.found) { setMsg({ tone: 'danger', text: `Unknown barcode ${code}. Find the product by name instead.` }); return; }
+    if (!r.found) { setMsg({ tone: 'danger', text: `Unknown barcode ${code}` }); return; }
     const serial = r.product.trackSerial ? r.parsed?.serial?.toUpperCase() || undefined : undefined;
     const it = { variantId: r.variant.id, name: r.product.name, label: r.variant.label, trackBatch: r.product.trackBatch, trackExpiry: r.product.trackExpiry, trackSerial: r.product.trackSerial };
-    if (add(it, 1, { batchNo, expiryDate, serial })) setMsg({ tone: 'ok', text: `${nameOf(it)}${batchNo ? ` · ${batchNo}` : ''}${serial ? ` · ${serial}` : r.product.trackSerial ? '. Enter its serial number below.' : ''}` });
+    if (add(it, 1, { batchNo, expiryDate, serial })) setMsg({ tone: 'ok', text: `${nameOf(it)}${batchNo ? ` · ${batchNo}` : ''}${serial ? ` · ${serial}` : ''}` });
   }
 
   function save() {
@@ -110,8 +110,8 @@ export default function Receive() {
       const n = int(l.qty);
       const exp = l.expiryDate.trim();
       return [
-        n < 1 ? `${nameOf(l)}: enter the quantity received.` : l.trackSerial && l.serials.length !== n ? `${nameOf(l)}: ${n} unit(s) but ${l.serials.length} serial number(s). Enter one serial number per unit.` : null,
-        exp && !/^\d{4}-\d{2}-\d{2}$/.test(exp) ? `${nameOf(l)}: write the expiry as YYYY-MM-DD.` : exp && exp < today ? `${nameOf(l)}: expired on ${formatDate(exp)}. Do not accept.` : null,
+        n < 1 ? `${nameOf(l)}: quantity missing` : l.trackSerial && l.serials.length !== n ? `${nameOf(l)}: ${n} units, ${l.serials.length} serials` : null,
+        exp && !/^\d{4}-\d{2}-\d{2}$/.test(exp) ? `${nameOf(l)}: expiry must be YYYY-MM-DD` : exp && exp < today ? `${nameOf(l)}: expired ${formatDate(exp)}. Do not accept.` : null,
       ].filter((x): x is string => !!x);
     });
     if (problems.length) { setBlocked(problems.join('\n')); return; }
@@ -123,7 +123,7 @@ export default function Receive() {
   const units = lines.reduce((t, l) => t + sentQty(l), 0);
   return (
     <Screen>
-      <Done message={grn.data && !lines.length ? `Goods received ✓ ${grn.data.number}: ${grn.data.units} unit(s)${grn.data.po ? ` against ${grn.data.po.number}` : ''}. Stock is updated.` : null} />
+      <Done message={grn.data && !lines.length ? `Goods received ✓ ${grn.data.number} · ${grn.data.units} units${grn.data.po ? ` · ${grn.data.po.number}` : ''}` : null} />
       {!sup ? (
         <Card><H2>Supplier</H2>{suppliers.data.map((x) => <Pressable key={x.id} accessibilityRole="button" onPress={() => setSupplierId(x.id)} style={{ paddingVertical: 8 }}><P>{x.name}</P></Pressable>)}</Card>
       ) : (
@@ -131,7 +131,7 @@ export default function Receive() {
           <Row style={{ justifyContent: 'space-between' }}><P style={{ fontWeight: '700', flex: 1 }}>{sup.name}</P><Button variant="secondary" title="Change" onPress={() => { setSupplierId(null); setPoId(null); setLines([]); setSerialFor(null); }} /></Row>
           {!!pos.data?.length && (
             <View style={{ gap: 4 }}>
-              <Small>Against purchase order</Small>
+              <Small>Purchase order</Small>
               {[{ id: null as string | null, number: 'No PO' }, ...pos.data].map((p) => (
                 <Pressable key={p.id ?? 'none'} accessibilityRole="radio" accessibilityState={{ selected: poId === p.id }} onPress={() => setPoId(p.id)} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                   <Ionicons name={poId === p.id ? 'radio-button-on' : 'radio-button-off'} size={20} color={C.teal700} /><P>{p.number}</P>
@@ -144,7 +144,7 @@ export default function Receive() {
       )}
       {po && (
         <Card>
-          <Small>Still due on {po.number}. Tap an item to receive all that is due.</Small>
+          <Small>Due on {po.number}</Small>
           {po.lines.map((l) => {
             const have = lines.filter((x) => x.variantId === l.variantId).reduce((t, x) => t + int(x.qty), 0);
             return (
@@ -159,7 +159,7 @@ export default function Receive() {
       )}
       {sup && (
         <Card>
-          <H2>Add items</H2>
+          <H2>Items</H2>
           <ProductPicker onPick={onPick} allSizes />
           <Button variant="secondary" title={scanOpen ? 'Close scanner' : 'Scan barcode'} onPress={() => { setScanOpen(!scanOpen); setSerialFor(null); }} />
           {scanOpen && <Scanner onScan={onScan} height={180} startCamera />}
@@ -170,8 +170,8 @@ export default function Receive() {
         <Card key={l.key}>
           <Row style={{ justifyContent: 'space-between' }}><P style={{ fontWeight: '700', flex: 1 }}>{nameOf(l)}</P><Pressable accessibilityLabel={`Remove ${nameOf(l)}`} onPress={() => { setLines(ref.current.filter((x) => x.key !== l.key)); if (serialFor === l.key) setSerialFor(null); }}><Ionicons name="trash-outline" size={20} color={C.muted} /></Pressable></Row>
           {l.trackBatch && <Field label="Batch" value={l.batchNo} autoCapitalize="characters" onChangeText={(v) => update(l.key, { batchNo: v })} />}
-          {l.trackExpiry && <Field label="Expiry (YYYY-MM-DD)" value={l.expiryDate} onChangeText={(v) => update(l.key, { expiryDate: v })} />}
-          <Field label={l.trackSerial ? 'Quantity (one serial number each)' : 'Quantity'} value={l.qty} keyboardType="number-pad" onChangeText={(v) => update(l.key, { qty: v.replace(/\D/g, '') })} />
+          {l.trackExpiry && <Field label="Expiry" placeholder="YYYY-MM-DD" value={l.expiryDate} onChangeText={(v) => update(l.key, { expiryDate: v })} />}
+          <Field label="Quantity" value={l.qty} keyboardType="number-pad" onChangeText={(v) => update(l.key, { qty: v.replace(/\D/g, '') })} />
           {l.trackSerial && (
             <View style={{ gap: 6 }}>
               <Small style={{ color: l.serials.length === int(l.qty) ? C.ok : C.warn }}>Serial numbers: {l.serials.length} of {int(l.qty)}</Small>
@@ -186,7 +186,7 @@ export default function Receive() {
               )}
               <SerialEntry onAdd={(v) => addSerial(l.key, v)} />
               {/* One camera at a time: scanning serials closes the main scanner. */}
-              <Button variant="secondary" title={serialFor === l.key ? 'Done scanning serials' : 'Scan serial numbers'} onPress={() => { setSerialFor(serialFor === l.key ? null : l.key); setScanOpen(false); }} />
+              <Button variant="secondary" title={serialFor === l.key ? 'Stop scanning' : 'Scan serials'} onPress={() => { setSerialFor(serialFor === l.key ? null : l.key); setScanOpen(false); }} />
               {serialFor === l.key && <Scanner onScan={onScan} height={160} label="Scan serial number" startCamera />}
             </View>
           )}
@@ -194,7 +194,7 @@ export default function Receive() {
       ))}
       {!!blocked && <Alert>{blocked}</Alert>}
       {grn.error && <Alert>{readableError(grn.error)}</Alert>}
-      {lines.length > 0 && <Button title={`Save goods receipt (${units} unit${units === 1 ? '' : 's'})`} loading={grn.isPending} onPress={save} />}
+      {lines.length > 0 && <Button title={`Save receipt (${units} unit${units === 1 ? '' : 's'})`} loading={grn.isPending} onPress={save} />}
     </Screen>
   );
 }
@@ -205,7 +205,7 @@ function SerialEntry({ onAdd }: { onAdd: (v: string) => void }) {
   const submit = () => { if (v.trim()) onAdd(v); setV(''); };
   return (
     <Row>
-      <TextInput accessibilityLabel="Serial number" value={v} onChangeText={setV} placeholder="Type a serial number" autoCapitalize="characters" autoCorrect={false}
+      <TextInput accessibilityLabel="Serial number" value={v} onChangeText={setV} placeholder="Serial number" autoCapitalize="characters" autoCorrect={false}
         onSubmitEditing={submit} returnKeyType="done" blurOnSubmit={false} style={[s.input, { flex: 1 }]} placeholderTextColor="#9aa5b1" />
       <Button variant="secondary" title="Add" onPress={submit} />
     </Row>

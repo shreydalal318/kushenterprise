@@ -15,7 +15,7 @@ export function presets(today: string): [string, string, Range][] {
     ['month', 'This month', { from: monthStart, to: today }],
     ['last', 'Last month', { from: `${lastMonthEnd.slice(0, 8)}01`, to: lastMonthEnd }],
     ['30', 'Last 30 days', { from: addDays(today, -29), to: today }],
-    ['fy', 'This financial year', { from: `${fy}-04-01`, to: today }],
+    ['fy', 'This FY', { from: `${fy}-04-01`, to: today }],
   ];
 }
 export const rangeText = (r: Range) => (r.from === r.to ? formatDate(r.from) : `${formatDate(r.from)} to ${formatDate(r.to)}`);
@@ -29,12 +29,12 @@ export function RangePicker({ value, onChange, today }: { value: Range; onChange
   const [to, setTo] = useState(value.to);
   const f = from.trim();
   const t = to.trim();
-  const problem = !isDay(f) || !isDay(t) ? 'Write both dates as YYYY-MM-DD.'
-    : f > t ? 'The “from” date must be on or before the “to” date.'
-      : Date.parse(t) - Date.parse(f) > 731 * 86_400_000 ? 'Choose at most two years.' : null;
+  const problem = !isDay(f) || !isDay(t) ? 'Use YYYY-MM-DD'
+    : f > t ? 'From date is after To date'
+      : Date.parse(t) - Date.parse(f) > 731 * 86_400_000 ? 'Two years at most' : null;
   return (
     <View style={{ gap: 8 }}>
-      <Pills value={custom ? 'custom' : match ?? 'custom'} options={[...list.map(([k, l]): [string, string] => [k, l]), ['custom', 'Choose dates']]}
+      <Pills value={custom ? 'custom' : match ?? 'custom'} options={[...list.map(([k, l]): [string, string] => [k, l]), ['custom', 'Custom']]}
         onChange={(k) => {
           if (k === 'custom') { setCustom(true); setFrom(value.from); setTo(value.to); return; }
           setCustom(false);
@@ -46,10 +46,10 @@ export function RangePicker({ value, onChange, today }: { value: Range; onChange
           <DateInput label="From" value={from} onChange={setFrom} />
           <DateInput label="To" value={to} onChange={setTo} />
           {problem && (f || t) ? <Note>{problem}</Note> : null}
-          <SmallButton icon="checkmark" title="Show this period" disabled={!!problem} onPress={() => onChange({ from: f, to: t })} />
+          <SmallButton icon="checkmark" title="Apply" disabled={!!problem} onPress={() => onChange({ from: f, to: t })} />
         </Card>
       )}
-      <Note>{`Showing ${rangeText(value)}. Sales are before GST, less returns; cancelled invoices are left out.`}</Note>
+      <Note>{rangeText(value)}</Note>
     </View>
   );
 }

@@ -20,8 +20,8 @@ export default function NewCustomer() {
     <CustomerForm presetParentId={parentId} presetType={preset} lead={open} onBack={() => router.back()}
       onSaved={({ id }) => router.replace(`/staff/customers/${id}?saved=${fromLead ? 'lead' : 'new'}`)}>
       {title}
-      {open && <Alert tone="info">{`From the website enquiry by ${open.name}. Add the state, address and GSTIN, then save.`}</Alert>}
-      {lead.data?.status === 'CONVERTED' && <Alert tone="warn">This enquiry is already a customer. Saving adds another customer.</Alert>}
+      {open && <Alert tone="info">{`From enquiry: ${open.name}`}</Alert>}
+      {lead.data?.status === 'CONVERTED' && <Alert tone="warn">This enquiry is already a customer.</Alert>}
     </CustomerForm>
   );
 }

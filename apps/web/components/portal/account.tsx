@@ -30,7 +30,7 @@ export function MyInvoices() {
   const [tab, setTab] = useState<'invoices' | 'proformas' | 'credit'>('invoices');
   return (
     <>
-      <PageHeader title="Invoices" description="Download or share your tax invoices, proformas and credit notes." />
+      <PageHeader title="Invoices" />
       <div role="tablist" className="mb-4 flex w-fit rounded-lg bg-white p-0.5 ring-1 ring-line">
         {([['invoices', 'Tax invoices'], ['proformas', 'Proformas'], ['credit', 'Credit notes']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('h-9 rounded-md px-3 text-sm', tab === k ? 'bg-aqua-100 font-semibold text-navy' : 'text-muted')}>{l}</button>)}
       </div>
@@ -122,7 +122,7 @@ export function MyAccount({ customerId }: { customerId: string }) {
         {/* Phones: date and document on one line, amount and running balance under it. */}
         <ul className="divide-y divide-line text-sm sm:hidden">
           <li className="flex justify-between bg-canvas px-5 py-2.5 font-medium"><span>Opening Balance</span><span className="font-semibold">{drCr(d.opening)}</span></li>
-          {d.rows.length === 0 && <li className="px-5 py-8 text-center text-muted">No entries in this period.</li>}
+          {d.rows.length === 0 && <li className="px-5 py-8 text-center text-muted">No entries</li>}
           {d.rows.map((e) => { const t = tallyLedgerLine(e.type, e.mode, e.other); return (
             <li key={`${e.type}-${e.id}`} className={cn('px-5 py-2.5', e.type === 'CANCELLED_INVOICE' && 'text-muted')}>
               <div className="flex justify-between gap-2"><span>{t.particulars} · {t.vchType} <span className="font-mono">{e.number}</span></span><span className="shrink-0 text-xs text-muted">{tallyDate(e.date)}</span></div>
@@ -135,7 +135,7 @@ export function MyAccount({ customerId }: { customerId: string }) {
           <THead><tr><Th>Date</Th><Th>Particulars</Th><Th>Vch Type</Th><Th>Vch No.</Th><Th className="text-right">Debit</Th><Th className="text-right">Credit</Th><Th className="text-right">Balance</Th></tr></THead>
           <tbody>
             <Tr className="bg-canvas"><Td>{from ? tallyDate(from) : ''}</Td><Td colSpan={3} className="font-semibold">Opening Balance</Td><Td className="num">{d.opening > 0 ? rupees(d.opening) : ''}</Td><Td className="num">{d.opening < 0 ? rupees(-d.opening) : ''}</Td><Td className="num font-semibold">{drCr(d.opening)}</Td></Tr>
-            {d.rows.length === 0 && <EmptyRow cols={7}>No entries in this period.</EmptyRow>}
+            {d.rows.length === 0 && <EmptyRow cols={7}>No entries</EmptyRow>}
             {d.rows.map((e) => { const t = tallyLedgerLine(e.type, e.mode, e.other); return <Tr key={`${e.type}-${e.id}`} className={e.type === 'CANCELLED_INVOICE' ? 'text-muted' : ''}><Td className="whitespace-nowrap">{tallyDate(e.date)}</Td><Td className="text-sm">{t.particulars}</Td><Td className="text-sm">{t.vchType}</Td><Td className="font-mono text-sm">{e.number}</Td><Td className="num">{e.debit ? rupees(e.debit) : ''}</Td><Td className="num">{e.credit ? rupees(e.credit) : ''}</Td><Td className="num font-semibold whitespace-nowrap">{drCr(e.balance)}</Td></Tr>; })}
             <Tr className="bg-canvas"><Td /><Td colSpan={5} className="font-semibold">Closing Balance</Td><Td className="num font-semibold whitespace-nowrap">{drCr(d.closing)}</Td></Tr>
           </tbody>
@@ -184,24 +184,24 @@ export function MyProfile() {
   const kv = (k: string, v: unknown) => (v ? <div><dt className="text-xs text-muted">{k}</dt><dd className="text-sm">{String(v)}</dd></div> : null);
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Profile & settings" description={`${p.name} · ${p.code}`}
+      <PageHeader title="Profile" description={`${p.name} · ${p.code}`}
         actions={<SignOutButton className="h-10 rounded-lg border border-line bg-white px-4 font-semibold text-ink hover:bg-aqua-50" />} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card><CardHeader title="Registration" /><CardBody><dl className="grid grid-cols-2 gap-3">
           {kv('Type', p.type.toLowerCase())}{kv('GSTIN', p.gstin)}{kv('PAN', p.pan)}{kv('Drug licence', p.drugLicenceNo)}{kv('Contact person', p.contactPerson)}{kv('Phone', p.mobile)}{kv('Email', p.email)}{kv('Hospital', p.hospital)}{kv('Payment terms', `${p.paymentTermsDays} days`)}{kv('Credit limit', p.creditLimit ? rupees(p.creditLimit) : null)}
         </dl></CardBody></Card>
-        <Card><CardHeader title="Addresses" description="Kept by Kush Enterprise. Ask below to add or change one." />
+        <Card><CardHeader title="Addresses" />
           <ul className="divide-y divide-line">{p.addresses.map((a) => <li key={a.id} className="px-5 py-3 text-sm"><Badge tone={a.kind === 'BILLING' ? 'navy' : 'teal'}>{a.kind === 'BILLING' ? 'Billing' : 'Delivery'}</Badge>{a.isDefault && <Badge className="ml-1">Default</Badge>} {a.label && <strong>{a.label}: </strong>}{a.text}</li>)}</ul>
         </Card>
         {p.doctors.length > 0 && <Card><CardHeader title="Linked doctors" /><ul className="divide-y divide-line">{p.doctors.map((d) => <li key={d.id} className="px-5 py-2 text-sm">{d.name}{d.mobile ? <span className="text-muted"> · {d.mobile}</span> : null}</li>)}</ul></Card>}
-        <Card><CardHeader title="How we keep you updated" description="Order updates always appear in your inbox here." /><CardBody className="flex flex-col gap-2">
+        <Card><CardHeader title="Notifications" /><CardBody className="flex flex-col gap-2">
           {NOTIFICATION_CHANNELS_FOR_CUSTOMER.map((c: CustomerChannel) => (
             <Checkbox key={c} label={CHANNEL_LABEL[c]} checked={p.notifyChannels.includes(c)} disabled={channels.isPending}
               onChange={(e) => channels.mutate({ channels: (e.target.checked ? [...p.notifyChannels, c] : p.notifyChannels.filter((x) => x !== c)).filter((x): x is CustomerChannel => x !== 'IN_APP') })} />
           ))}
-          {p.contact && <p className="mt-2 text-sm text-muted">Your contact at Kush Enterprise: <strong className="text-ink">{p.contact.name}</strong>{p.contact.mobile ? ` · ${p.contact.mobile}` : ''}</p>}
+          {p.contact && <p className="mt-2 text-sm text-muted">Contact: <strong className="text-ink">{p.contact.name}</strong>{p.contact.mobile ? ` · ${p.contact.mobile}` : ''}</p>}
         </CardBody></Card>
-        <Card className="lg:col-span-2"><CardHeader title="Ask for a change" description="New delivery address, GSTIN, contact details, a doctor to add… We will update your account and let you know." /><CardBody className="flex flex-col gap-3">
+        <Card className="lg:col-span-2"><CardHeader title="Change request" /><CardBody className="flex flex-col gap-3">
           <TextAreaField label="What should change?" rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} error={fe.message} />
           {req.isSuccess && <Alert tone="ok">Sent. We will update your account and let you know.</Alert>}
           {req.error && !fe.message && <Alert>{errorMessage(req.error)}</Alert>}

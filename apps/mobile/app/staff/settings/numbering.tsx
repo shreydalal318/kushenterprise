@@ -21,9 +21,8 @@ export default function Numbering() {
   const [fy, setFy] = useState(current);
   const q = trpc.settings.numberSeries.useQuery({ financialYear: fy }, { enabled: me?.role === 'OWNER' });
   return (
-    <OwnerOnly title="Document numbers">
+    <OwnerOnly title="Numbering">
       <Screen>
-        <Note>Numbers restart every financial year (April to March). The year is put in after the prefix by itself.</Note>
         <Pills value={fy} onChange={setFy} options={[[current, `${current} (this year)`], [nextFy, `${nextFy} (next year)`]]} />
         {!q.data ? <Waiting q={q} /> : q.data.series.map((r) => <SeriesCard key={`${fy}-${r.docType}`} row={r} fy={fy} />)}
       </Screen>
@@ -46,12 +45,12 @@ function SeriesCard({ row, fy }: { row: Row; fy: string }) {
       <H2>{row.label}</H2>
       <Input label="Prefix" autoCapitalize="characters" value={v.prefix} onChangeText={set('prefix')} error={fe.prefix} maxLength={20} />
       <Input label="Next number" keyboardType="number-pad" value={v.nextNumber} onChangeText={set('nextNumber')} error={fe.nextNumber} maxLength={6} />
-      <Input label="Digits" keyboardType="number-pad" value={v.padding} onChangeText={set('padding')} error={fe.padding} hint="How many digits, with zeros in front (4 makes 0001)." maxLength={1} />
-      <Note>The next one will be</Note>
+      <Input label="Digits" keyboardType="number-pad" value={v.padding} onChangeText={set('padding')} error={fe.padding} placeholder="4" maxLength={1} />
+      <Note>Preview</Note>
       <Text style={{ fontSize: 17, fontWeight: '700', color: C.navy }}>{formatDocNumber(v.prefix || '…', fy, int(v.nextNumber) || 1, Math.min(8, int(v.padding) || 4))}</Text>
       <Done message={done && !dirty ? `${row.label} numbering saved ✓` : null} />
       {save.error && <Alert>{errorText(save.error)}</Alert>}
-      {dirty && <SmallButton icon="save-outline" title={`Save ${row.label.toLowerCase()} numbering`} busy={save.isPending} disabled={bad}
+      {dirty && <SmallButton icon="save-outline" title="Save" busy={save.isPending} disabled={bad}
         onPress={() => save.mutate({ docType: row.docType, financialYear: fy, prefix: v.prefix.trim(), nextNumber: int(v.nextNumber), padding: int(v.padding) })} />}
     </Card>
   );

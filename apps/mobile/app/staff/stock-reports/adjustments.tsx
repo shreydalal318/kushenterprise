@@ -15,7 +15,7 @@ export default function Adjustments() {
   const [search, setSearch] = useState('');
   const [pulling, setPulling] = useState(false);
   const q = trpc.inventory.adjustments.useQuery(undefined, { enabled: can('MANAGE_STOCK') });
-  if (!can('MANAGE_STOCK')) return <NoAccess title="Adjustments">Adjustments need the “Manage stock” permission. Ask the owner.</NoAccess>;
+  if (!can('MANAGE_STOCK')) return <NoAccess title="Adjustments">You can’t see adjustments.</NoAccess>;
   const term = search.trim().toLowerCase();
   const rows = (q.data ?? []).filter((r) => !term || `${r.product} ${r.label ?? ''} ${r.batchNo} ${r.note ?? ''} ${r.by} ${r.reason ? ADJUSTMENT_REASON_LABELS[r.reason as AdjustmentReason] : ''}`.toLowerCase().includes(term));
   return (
@@ -23,7 +23,7 @@ export default function Adjustments() {
       top={
         <>
           <Stack.Screen options={{ title: 'Adjustments' }} />
-          <SearchBox value={search} onChange={setSearch} placeholder="Find product, reason, note or person" />
+          <SearchBox value={search} onChange={setSearch} placeholder="Search product, reason or person" />
           {q.error && <Failed error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />}
           {!q.data && !q.error && <Loading />}
         </>
@@ -31,7 +31,7 @@ export default function Adjustments() {
       footer={<Button title="New adjustment" icon={<Ionicons name="add" size={22} color={C.white} />} onPress={() => router.push('/staff/stock-reports/adjust')} />}
       data={rows} keyExtractor={(r) => r.id}
       refreshing={pulling} onRefresh={() => { setPulling(true); void q.refetch().finally(() => setPulling(false)); }}
-      ListEmptyComponent={q.data ? <EmptyCard title={term ? `Nothing matches “${search.trim()}”` : 'No adjustments yet'} hint={term ? undefined : 'When stock is damaged, lost, given as a sample or recounted, record it with New adjustment.'} /> : undefined}
+      ListEmptyComponent={q.data ? <EmptyCard title={term ? `Nothing matches “${search.trim()}”` : 'No adjustments yet'} /> : undefined}
       renderItem={({ item: r }) => (
         <TapCard label={`${r.product} ${r.label ?? ''}: ${r.qty > 0 ? 'added' : 'removed'} ${Math.abs(r.qty)}`}>
           <Row style={{ alignItems: 'flex-start' }}>

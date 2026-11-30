@@ -19,7 +19,7 @@ export function DayBook({ from, to, type: startType, ledgerId: startLedger }: { 
   const d = q.data;
   return (
     <>
-      <PageHeader title="Day Book" description="Every voucher, oldest first. Particulars is the party (or main) ledger with its own debit or credit." actions={<PrintExcel excel={excelUrl('books-day-book', range)} />} />
+      <PageHeader title="Day Book" actions={<PrintExcel excel={excelUrl('books-day-book', range)} />} />
       <BooksTabs />
       <RangeBar value={range} onChange={setRange}>
         <select aria-label="Voucher type" className={sel} value={type} onChange={(e) => setType(e.target.value as VoucherType | '')}>
@@ -33,12 +33,12 @@ export function DayBook({ from, to, type: startType, ledgerId: startLedger }: { 
       </RangeBar>
       {q.error && <Alert>{errorMessage(q.error)}</Alert>}
       <Card className="overflow-hidden">
-        <CardHeader title={`${tallyDate(range.from)} to ${tallyDate(range.to)}`} description={d ? `${d.totals.count} voucher(s)${d.totals.cancelled ? `, ${d.totals.cancelled} cancelled` : ''}${d.truncated ? ' · showing the first 1,000: narrow the period' : ''}` : undefined} />
+        <CardHeader title={`${tallyDate(range.from)} to ${tallyDate(range.to)}`} description={d ? `${d.totals.count} voucher(s)${d.totals.cancelled ? `, ${d.totals.cancelled} cancelled` : ''}${d.truncated ? ' · first 1,000 shown' : ''}` : undefined} />
         <Table minWidth={860}>
           <THead><tr><Th>Date</Th><Th>Particulars</Th><Th>Vch Type</Th><Th>Vch No.</Th><Th className="text-right">Debit Amount</Th><Th className="text-right">Credit Amount</Th></tr></THead>
           <tbody>
             {!d && <LoadingRow cols={6} error={q.error} />}
-            {d && d.rows.length === 0 && <EmptyRow cols={6}>No vouchers in this period.</EmptyRow>}
+            {d && d.rows.length === 0 && <EmptyRow cols={6}>No vouchers</EmptyRow>}
             {d?.rows.map((r) => (
               <Tr key={r.id} className={r.cancelled ? 'text-muted' : ''}>
                 <Td className="whitespace-nowrap">{tallyDate(r.date)}</Td>

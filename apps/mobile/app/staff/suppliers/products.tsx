@@ -27,8 +27,8 @@ export default function SupplierProducts() {
     if (q.data && !rows) setRows(q.data.products.map((p) => ({ productId: p.productId, code: p.product.code, name: p.product.name, supplierSku: p.supplierSku ?? '', rate: p.lastPurchaseRate == null ? '' : String(p.lastPurchaseRate) })));
   }, [q.data, rows]);
 
-  if (!buyer) return <NoAccess title="Products they supply">Changing a supplier’s products needs the “Create purchase orders” permission. Ask the owner.</NoAccess>;
-  if (!q.data || !rows) return q.error ? <FailedScreen title="Products they supply" error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : <LoadingScreen title="Products they supply" />;
+  if (!buyer) return <NoAccess title="Supplier products">You can’t change supplier products.</NoAccess>;
+  if (!q.data || !rows) return q.error ? <FailedScreen title="Supplier products" error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : <LoadingScreen title="Supplier products" />;
   const s = q.data;
   const have = new Set(rows.map((r) => r.productId));
   const results = term ? (found.data ?? []).filter((p) => !have.has(p.id)).slice(0, 8) : [];
@@ -39,23 +39,22 @@ export default function SupplierProducts() {
     <Screen footer={
       <>
         {save.error && <Alert>{readableError(save.error)}</Alert>}
-        {bad.length > 0 && <Note style={{ textAlign: 'center' }}>To save: write the price for {bad.map((r) => r.code).join(', ')} as a number.</Note>}
+        {bad.length > 0 && <Note style={{ textAlign: 'center' }}>Price must be a number: {bad.map((r) => r.code).join(', ')}</Note>}
         <Button title={`Save ${rows.length} product${rows.length === 1 ? '' : 's'}`} loading={save.isPending} disabled={bad.length > 0}
           onPress={() => save.mutate({ supplierId: s.id, rows: rows.map((r) => ({ productId: r.productId, supplierSku: r.supplierSku.trim() || null, lastPurchaseRate: numOrNull(r.rate) })) }, {
-            onSuccess: () => { void utils.suppliers.invalidate(); void utils.products.invalidate(); flashNext(`supplier:${s.id}`, 'Products saved ✓ They are suggested on purchase orders to this supplier.'); router.back(); },
+            onSuccess: () => { void utils.suppliers.invalidate(); void utils.products.invalidate(); flashNext(`supplier:${s.id}`, 'Products saved ✓'); router.back(); },
           })} />
       </>
     }>
-      <Stack.Screen options={{ title: 'Products they supply' }} />
+      <Stack.Screen options={{ title: 'Supplier products' }} />
       <Card>
         <H2>{s.name}</H2>
-        <Note>Products linked here are suggested on purchase orders to {s.name}, at the last price paid.</Note>
       </Card>
       <Card>
-        <H2>Add a product</H2>
-        <SearchBox value={search} onChange={setSearch} placeholder="Find product: name or code" label="Find a product to add" />
+        <H2>Add product</H2>
+        <SearchBox value={search} onChange={setSearch} placeholder="Search product name or code" label="Find a product to add" />
         {!!term && found.isLoading && <Loading />}
-        {!!term && found.data && !results.length && <Note>{(found.data ?? []).length ? 'Those products are already on the list.' : `No product matches “${term}”.`}</Note>}
+        {!!term && found.data && !results.length && <Note>{(found.data ?? []).length ? 'Already on the list' : `No product matches “${term}”.`}</Note>}
         {results.map((p) => (
           <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Add ${p.name}`} onPress={() => { setRows([...rows, { productId: p.id, code: p.code, name: p.name, supplierSku: '', rate: '' }]); setSearch(''); }}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, padding: 10, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.aqua50 : C.white })}>
@@ -65,7 +64,7 @@ export default function SupplierProducts() {
           </Pressable>
         ))}
       </Card>
-      {!rows.length && <Card><Note style={{ textAlign: 'center' }}>No products yet. Find one above to add it.</Note></Card>}
+      {!rows.length && <Card><Note style={{ textAlign: 'center' }}>No products yet</Note></Card>}
       {rows.map((r) => (
         <Card key={r.productId}>
           <Row style={{ alignItems: 'flex-start' }}>

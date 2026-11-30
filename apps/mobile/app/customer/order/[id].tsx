@@ -6,7 +6,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { formatDate, ORDER_FLOW, type OrderStatus } from '@kush/core';
 import { Button, Card, H2, Loading, Row, Screen } from '@/components/ui';
 import { useOrderAgain } from '@/customer/actions';
-import { StatusPill } from '@/customer/status';
 import { ErrorBox, Line, Note, Notice } from '@/customer/ui';
 import { previewHref } from '@/lib/documents';
 import { errorCode, errorText, rupees } from '@/lib/format';
@@ -21,7 +20,7 @@ export default function OrderScreen() {
   const [pulling, setPulling] = useState(false);
   if (!q.data) {
     if (!q.error) return <Loading />;
-    return <Screen>{errorCode(q.error) === 'NOT_FOUND' ? <Notice tone="danger">We couldn't find this order.</Notice> : <ErrorBox text={errorText(q.error)} onRetry={() => void q.refetch()} busy={q.isFetching} />}</Screen>;
+    return <Screen>{errorCode(q.error) === 'NOT_FOUND' ? <Notice tone="danger">Order not found</Notice> : <ErrorBox text={errorText(q.error)} onRetry={() => void q.refetch()} busy={q.isFetching} />}</Screen>;
   }
   const o = q.data;
   const at = (s: string) => o.events.filter((e) => e.status === s).at(-1)?.at;
@@ -40,32 +39,29 @@ export default function OrderScreen() {
   const toCome = o.lines.some((l) => l.backorder > 0) && o.status !== 'PLACED' && o.status !== 'CANCELLED';
   const refresh = () => { setPulling(true); void q.refetch().finally(() => setPulling(false)); };
 
-  const [headline, tone] = o.status === 'CANCELLED' ? ['This order was cancelled.', 'danger'] as const
-    : o.status === 'ON_HOLD' ? ["Your order is on hold. We'll contact you if we need anything.", 'warn'] as const
-    : delivered ? ['Your order has been delivered.', 'ok'] as const
-    : sent ? [pickup ? 'Your order is ready to collect from our store.' : 'Your order is on the way.', 'info'] as const
-    : invoiced ? ["Your invoice is ready. We're packing your order.", 'info'] as const
-    : ["We have your order. We'll make your invoice next.", 'info'] as const;
+  const [headline, tone] = o.status === 'CANCELLED' ? ['Cancelled', 'danger'] as const
+    : o.status === 'ON_HOLD' ? ['On hold', 'warn'] as const
+    : delivered ? ['Delivered', 'ok'] as const
+    : sent ? [pickup ? 'Ready to collect' : 'On the way', 'info'] as const
+    : invoiced ? ['Invoice ready', 'info'] as const
+    : ['Order placed', 'info'] as const;
 
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: C.canvas }}>
       <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} colors={[C.teal700]} tintColor={C.teal700} />}>
         <View style={{ gap: 12, padding: 16 }}>
           <Stack.Screen options={{ title: `Order ${o.number}` }} />
-          {q.error && <Notice tone="warn">{`This may be out of date. ${errorText(q.error)}`}</Notice>}
+          {q.error && <Notice tone="warn">{`Not up to date. ${errorText(q.error)}`}</Notice>}
           <View accessibilityRole="summary" style={{ backgroundColor: tone === 'ok' ? C.ok50 : tone === 'warn' ? C.warn50 : tone === 'danger' ? C.danger50 : C.aqua50, borderRadius: R.lg, padding: 16, gap: 8 }}>
-            <Row style={{ justifyContent: 'space-between' }}><Note style={{ flex: 1 }}>{o.number} · placed {formatDate(o.createdAt)}</Note><StatusPill status={o.status} pickup={pickup} /></Row>
+            <Note>{o.number} · placed {formatDate(o.createdAt)}</Note>
             <Text style={{ fontSize: 19, fontWeight: '700', color: tone === 'ok' ? C.ok : tone === 'warn' ? C.warn : tone === 'danger' ? C.danger : C.navy, lineHeight: 26 }}>{headline}</Text>
             {!!held?.note && (o.status === 'ON_HOLD' || o.status === 'CANCELLED') && <Text style={{ fontSize: 15, color: C.ink }}>Reason: {held.note}</Text>}
-            <Note>Pull down to see the latest.</Note>
           </View>
 
           <Card style={{ gap: 0, paddingVertical: 6 }}>
-            <Step n={1} done title="Order placed" date={o.createdAt}>
-              <Note>We got your order.</Note>
-            </Step>
+            <Step n={1} done title="Order placed" date={o.createdAt} />
             <Step n={2} done={invoiced} title="Invoice ready" date={o.invoices[0]?.date ?? at('PACKED')}>
-              {o.invoices.length === 0 ? <Note>{invoiced ? 'Packed. The invoice will show here soon.' : 'We make the invoice when we pack your order.'}</Note> : o.invoices.map((i) => (
+              {o.invoices.length === 0 ? (invoiced ? <Note>Packed</Note> : null) : o.invoices.map((i) => (
                 <View key={i.id} style={{ gap: 6 }}>
                   <Text style={{ fontSize: 15, color: C.ink }}>Invoice {i.number} · {rupees(i.total)}</Text>
                   <Button variant="secondary" title="View invoice" icon={<Ionicons name="eye-outline" size={20} color={C.ink} />} onPress={() => router.push(previewHref('invoice', i.id, i.number))} />
@@ -73,28 +69,28 @@ export default function OrderScreen() {
               ))}
             </Step>
             <Step n={3} done={sent} title={pickup ? 'Ready to collect' : 'On the way'} date={last?.date ?? at('DISPATCHED')}>
-              {o.dispatches.length === 0 ? <Note>{sent ? 'Sent out.' : "We'll tell you how it is coming: our delivery person, a courier, or pickup from our store."}</Note> : o.dispatches.map((d, i) => (
+              {o.dispatches.length === 0 ? (sent ? <Note>Sent</Note> : null) : o.dispatches.map((d, i) => (
                 <View key={i} style={{ gap: 6 }}>
                   {d.method === 'OWN_DELIVERY' ? <>
-                    <Text style={{ fontSize: 15, color: C.ink }}>With our delivery person{d.person ? `: ${d.person}` : ''}{d.personMobile ? ` · ${d.personMobile}` : ''}</Text>
+                    <Text style={{ fontSize: 15, color: C.ink }}>Delivery person{d.person ? `: ${d.person}` : ''}{d.personMobile ? ` · ${d.personMobile}` : ''}</Text>
                     {!!d.personMobile && (
                       <Pressable accessibilityRole="button" accessibilityLabel={`Call ${d.person ?? 'the delivery person'}`} onPress={() => void Linking.openURL(`tel:${d.personMobile}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' }}>
                         <Ionicons name="call-outline" size={20} color={C.teal700} /><Text style={{ color: C.teal700, fontWeight: '700', fontSize: 15 }}>Call {d.person ?? 'delivery person'}</Text>
                       </Pressable>
                     )}
-                  </> : d.method === 'PICKUP' ? <Text style={{ fontSize: 15, color: C.ink }}>Ready to collect from our store.</Text>
+                  </> : d.method === 'PICKUP' ? <Text style={{ fontSize: 15, color: C.ink }}>Ready to collect</Text>
                     : <Text style={{ fontSize: 15, color: C.ink }}>{d.method === 'TRANSPORT' ? 'By transport' : 'By courier'}{d.courier ? `: ${d.courier}` : ''}{d.docketNo ? `\n${d.method === 'TRANSPORT' ? 'LR' : 'Docket'} number: ${d.docketNo}` : ''}</Text>}
                   {o.dispatches.length > 1 && !!d.date && <Note>Sent {formatDate(d.date)}</Note>}
                 </View>
               ))}
-              {toCome && <Note style={{ color: C.warn }}>Some items are still to come. We'll send them as soon as we have them.</Note>}
+              {toCome && <Note style={{ color: C.warn }}>Some items still to come</Note>}
             </Step>
             <Step n={4} done={delivered} title="Delivered" date={deliveredAt} last>
-              <Note>{delivered ? (receivedBy ? `Received by ${receivedBy}.` : 'Done.') : pickup ? 'Done when you collect it.' : 'Done when it reaches you.'}</Note>
+              {delivered && !!receivedBy && <Note>{`Received by ${receivedBy}`}</Note>}
             </Step>
           </Card>
 
-          <H2>What you ordered</H2>
+          <H2>Items</H2>
           <Card>
             {o.lines.map((l) => (
               <Row key={l.id} style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -106,7 +102,7 @@ export default function OrderScreen() {
                 <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{rupees(l.qty * l.rate)}</Text>
               </Row>
             ))}
-            <Line k="Total (GST is on the invoice)" v={rupees(total)} />
+            <Line k="Total (before GST)" v={rupees(total)} />
           </Card>
           {!!(o.patientName || o.surgeryDate || o.shipTo || o.forDoctor || o.note) && (
             <Card>
@@ -114,7 +110,7 @@ export default function OrderScreen() {
               {!!o.forDoctor && <Line k="For doctor" v={o.forDoctor} />}
               {!!o.patientName && <Line k="Patient" v={o.patientName} />}
               {!!o.surgeryDate && <Line k="Surgery" v={formatDate(o.surgeryDate)} />}
-              {!!o.note && <Note>Your note: {o.note}</Note>}
+              {!!o.note && <Note>Note: {o.note}</Note>}
             </Card>
           )}
           {again.failed && <ErrorBox text={again.failed.text} onRetry={again.failed.retry} busy={again.pending === o.id} />}

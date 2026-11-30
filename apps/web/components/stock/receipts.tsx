@@ -50,19 +50,18 @@ export function ReceiptDetail({ id, isNew }: { id: string; isNew: boolean }) {
   const showRate = g.lines.some((l) => l.rate !== undefined);
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/app/stock/receipts" className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> All receipts</Link>
+      <Link href="/app/stock/receipts" className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> Receipts</Link>
       <PageHeader title={g.number} description={<>{g.isOpening ? 'Opening stock' : `From ${g.supplier?.name}`} · {formatDate(g.date)} · by {g.by}{g.supplierInvoiceNo ? ` · supplier invoice ${g.supplierInvoiceNo}${g.supplierInvoiceDate ? ` dt. ${formatDate(g.supplierInvoiceDate)}` : ''}` : ''}{g.po && <> · against <Link className="font-mono text-teal-700 hover:underline" href={`/app/purchase-orders/${g.po.id}`}>{g.po.number}</Link></>}</>}
       />
       {isNew && <Alert tone="ok">Saved. Stock is updated.</Alert>}
       {g.lines.some((l) => !l.hasBarcode) && (
         <Alert tone="warn">
-          <p className="font-medium">These items have no manufacturer barcode linked, so they can&apos;t be scanned yet:</p>
+          <p className="font-medium">These items have no manufacturer barcode linked:</p>
           <ul className="mt-1 list-disc pl-5">
             {[...new Map(g.lines.filter((l) => !l.hasBarcode).map((l) => [l.variantId, l])).values()].map((l) => (
               <li key={l.variantId}>{l.productName} {l.label ?? ''}{can('MANAGE_PRODUCTS') && <> · <Link className="underline" href={`/app/products/${l.productId}`}>link barcode</Link></>}</li>
             ))}
           </ul>
-          <p className="mt-1 text-xs">Tip: scan the box on the Scan screen; unknown codes can be linked there in one step.</p>
         </Alert>
       )}
       {g.note && <Card><CardBody className="text-sm">{g.note}</CardBody></Card>}

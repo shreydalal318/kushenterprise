@@ -12,7 +12,7 @@ import { trpc } from '@/lib/trpc';
 
 /** The website's filters, plus the other areas the log records. The server matches the start of the action name. */
 const ACTIONS: [string, string][] = [
-  ['', 'Everything'], ['auth.', 'Sign-ins & security'], ['employee.', 'Employees'], ['settings.', 'Settings'], ['category.', 'Categories'],
+  ['', 'Everything'], ['auth.', 'Sign-ins'], ['employee.', 'Employees'], ['settings.', 'Settings'], ['category.', 'Categories'],
   ['order.', 'Orders'], ['invoice.', 'Invoices'], ['payment.', 'Payments'], ['customer.', 'Customers'], ['price.', 'Prices'], ['stock.', 'Stock'], ['product.', 'Products'],
 ];
 const tone = (a: string): Tone => (a.includes('failed') || a.includes('locked') || a.includes('deactivate') || a.includes('cancel') ? 'danger' : a.startsWith('auth.') ? 'neutral' : 'teal');
@@ -32,7 +32,7 @@ export default function Activity() {
   );
   const pull = usePull(() => q.refetch());
   const title = <Stack.Screen options={{ title: 'Activity log' }} />;
-  if (!owner) return <Screen>{title}<Alert tone="warn">Only the owner can see the activity log.</Alert></Screen>;
+  if (!owner) return <Screen>{title}<Alert tone="warn">Owner only.</Alert></Screen>;
   const rows = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: C.canvas }}>
@@ -42,14 +42,13 @@ export default function Activity() {
         onEndReachedThreshold={0.4} onEndReached={() => { if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage(); }}
         ListHeaderComponent={
           <View style={{ gap: 8 }}>
-            <Note>Who did what, and when. Entries can’t be changed or deleted.</Note>
             <Pills value={action} options={ACTIONS} onChange={setAction} />
             <Picker label="Person" value={actorId} onChange={setActorId} options={[{ value: '', label: 'Everyone' }, ...(actors.data ?? []).map((a) => ({ value: a.id, label: a.name }))]} />
             {q.error && <Failed error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />}
             {q.isLoading && <Loading />}
           </View>
         }
-        ListEmptyComponent={q.data ? <Card><Note style={{ textAlign: 'center' }}>Nothing matches these filters.</Note></Card> : undefined}
+        ListEmptyComponent={q.data ? <Card><Note style={{ textAlign: 'center' }}>Nothing found</Note></Card> : undefined}
         renderItem={({ item: r }) => (
           <Card>
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
@@ -63,7 +62,7 @@ export default function Activity() {
         )}
         ListFooterComponent={q.hasNextPage ? (
           <Button variant="secondary" title="Show older" loading={q.isFetchingNextPage} onPress={() => void q.fetchNextPage()} />
-        ) : rows.length ? <Note style={{ textAlign: 'center' }}>That’s everything.</Note> : undefined} />
+        ) : undefined} />
     </SafeAreaView>
   );
 }

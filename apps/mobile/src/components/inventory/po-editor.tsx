@@ -60,11 +60,11 @@ export function PoEditor({ poId, supplier: presetSupplier, suggest }: { poId?: s
     return computeGst(supplier.stateCode, defaults.data?.stateCode ?? 'XX', lines.map((l) => ({ qty: int(l.qty), rate: rateOf(l)!, discPct: Number(l.disc || 0), hsn: l.hsn, gstRate: l.gstRate })));
   }, [lines, rates.data, supplier, defaults.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!buyer) return <Screen><Alert tone="warn">Making purchase orders needs the “Create purchase orders” permission. Ask the owner.</Alert></Screen>;
+  if (!buyer) return <Screen><Alert tone="warn">You can’t make purchase orders.</Alert></Screen>;
   const failed = suppliers.error ?? existing.error;
   if (failed) return <Screen><Failed error={failed} onRetry={() => { void suppliers.refetch(); if (poId) void existing.refetch(); }} /></Screen>;
   if (!suppliers.data || (poId && !existing.data)) return <Loading />;
-  if (poId && existing.data && existing.data.status !== 'DRAFT') return <Screen><Alert tone="warn">Only a draft can be changed. This PO has already been sent.</Alert></Screen>;
+  if (poId && existing.data && existing.data.status !== 'DRAFT') return <Screen><Alert tone="warn">Only a draft can be changed.</Alert></Screen>;
 
   /** Add an item (or more of one already on the PO). Its HSN, GST rate and unit come from the product. */
   async function add(v: Item, qty = 1) {
@@ -86,7 +86,7 @@ export function PoEditor({ poId, supplier: presetSupplier, suggest }: { poId?: s
     try {
       for (const r of chosen) await add({ variantId: r.variantId, productId: r.productId, productName: r.productName, label: r.label }, int(picked[r.variantId] ?? ''));
       setPicked({}); setShowSuggest(false);
-      setMsg({ tone: 'ok', text: `Added ${chosen.length} item${chosen.length === 1 ? '' : 's'} below reorder level` });
+      setMsg({ tone: 'ok', text: `Added ${chosen.length} item${chosen.length === 1 ? '' : 's'}` });
     } catch (e) { setMsg({ tone: 'danger', text: readableError(e) }); }
     finally { setAdding(false); }
   }
@@ -96,16 +96,16 @@ export function PoEditor({ poId, supplier: presetSupplier, suggest }: { poId?: s
   const problems = lines.flatMap((l) => {
     const r = numOrNull(l.rate), d = numOrNull(l.disc);
     return [
-      (int(l.qty) < 1 || int(l.qty) > 100000) && `${nameOf(l)}: write the quantity`,
-      r != null && !Number.isFinite(r) && `${nameOf(l)}: write the rate as a number`,
-      d != null && (!Number.isFinite(d) || d < 0 || d > 100) && `${nameOf(l)}: discount must be 0 to 100`,
+      (int(l.qty) < 1 || int(l.qty) > 100000) && `${nameOf(l)}: quantity`,
+      r != null && !Number.isFinite(r) && `${nameOf(l)}: rate as a number`,
+      d != null && (!Number.isFinite(d) || d < 0 || d > 100) && `${nameOf(l)}: discount 0 to 100`,
     ].filter((x): x is string => !!x);
   });
   const missing = [
-    !head.supplierId && 'choose the supplier',
-    !isDay(head.date.trim()) && 'write the PO date as YYYY-MM-DD',
-    head.expectedDate.trim() && !isDay(head.expectedDate.trim()) && 'write the expected date as YYYY-MM-DD',
-    !lines.length && 'add an item',
+    !head.supplierId && 'supplier',
+    !isDay(head.date.trim()) && 'PO date (YYYY-MM-DD)',
+    head.expectedDate.trim() && !isDay(head.expectedDate.trim()) && 'expected date (YYYY-MM-DD)',
+    !lines.length && 'items',
   ].filter((x): x is string => !!x);
 
   function save() {
@@ -119,7 +119,7 @@ export function PoEditor({ poId, supplier: presetSupplier, suggest }: { poId?: s
       create.mutate(body, {
         onSuccess: (r) => {
           void utils.purchaseOrders.invalidate();
-          flashNext(`po:${r.id}`, `Saved ${r.number} as a draft ✓ Next: share the PDF with the supplier, then mark it as sent.`);
+          flashNext(`po:${r.id}`, `Saved ${r.number} as draft ✓`);
           router.replace(`/staff/purchase-orders/${r.id}`);
         },
       });
@@ -131,43 +131,42 @@ export function PoEditor({ poId, supplier: presetSupplier, suggest }: { poId?: s
     <Screen footer={
       <>
         {m.error && <Alert>{readableError(m.error)}</Alert>}
-        {(missing.length > 0 || problems.length > 0) && <Note style={{ textAlign: 'center' }}>To save: {[...missing, ...problems].join('; ')}.</Note>}
+        {(missing.length > 0 || problems.length > 0) && <Note style={{ textAlign: 'center' }}>Missing: {[...missing, ...problems].join('; ')}</Note>}
         <Button title={`${poId ? 'Save changes' : 'Save as draft'}${totals ? ` · ${rupees(totals.total)}` : ''}`} loading={m.isPending} disabled={missing.length > 0 || problems.length > 0 || adding} onPress={save} />
       </>
     }>
-      {defaults.data && !defaults.data.ready && <Alert tone="warn">The company’s state is not set (website: Settings → Company), so GST on the PO can’t be worked out. Ask the owner.</Alert>}
+      {defaults.data && !defaults.data.ready && <Alert tone="warn">Company state not set (Settings → Company)</Alert>}
       <Card>
-        <PickList label="Supplier" value={head.supplierId} placeholder="Choose the supplier" items={suppliers.data.map((s) => ({ id: s.id, label: s.name, hint: s.code }))} onChange={(id) => setHead({ ...head, supplierId: id })} />
-        {supplier && <Note>GST: {supplier.stateCode === defaults.data?.stateCode ? 'CGST + SGST (same state)' : `IGST (supplier in ${stateByCode(supplier.stateCode)?.name ?? supplier.stateCode})`} · payment terms {supplier.paymentTermsDays} days</Note>}
+        <PickList label="Supplier" value={head.supplierId} placeholder="Choose supplier" items={suppliers.data.map((s) => ({ id: s.id, label: s.name, hint: s.code }))} onChange={(id) => setHead({ ...head, supplierId: id })} />
+        {supplier && <Note>GST: {supplier.stateCode === defaults.data?.stateCode ? 'CGST + SGST' : `IGST (${stateByCode(supplier.stateCode)?.name ?? supplier.stateCode})`} · {supplier.paymentTermsDays} days credit</Note>}
         <Row style={{ alignItems: 'flex-start' }}>
-          <View style={{ flex: 1 }}><Field label="PO date" keyboardType="numbers-and-punctuation" value={head.date} onChangeText={(x) => setHead({ ...head, date: x })} maxLength={10} error={head.date.trim() && !isDay(head.date.trim()) ? 'Use YYYY-MM-DD' : null} /></View>
+          <View style={{ flex: 1 }}><Field label="PO date" placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" value={head.date} onChangeText={(x) => setHead({ ...head, date: x })} maxLength={10} error={head.date.trim() && !isDay(head.date.trim()) ? 'Use YYYY-MM-DD' : null} /></View>
           <View style={{ flex: 1 }}><Field label="Expected by (optional)" placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" value={head.expectedDate} onChangeText={(x) => setHead({ ...head, expectedDate: x })} maxLength={10} error={head.expectedDate.trim() && !isDay(head.expectedDate.trim()) ? 'Use YYYY-MM-DD' : null} /></View>
         </Row>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: showDetails }} onPress={() => setShowDetails(!showDetails)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
-          <Text style={{ color: C.teal700, fontWeight: '700', fontSize: 15 }}>Terms and reference</Text>
+          <Text style={{ color: C.teal700, fontWeight: '700', fontSize: 15 }}>Terms & reference</Text>
           <Ionicons name={showDetails ? 'chevron-up' : 'chevron-down'} size={18} color={C.teal700} />
         </Pressable>
         {showDetails && (
           <>
-            <Field label="Terms and conditions (printed)" value={head.terms} onChangeText={(x) => setHead({ ...head, terms: x })} multiline maxLength={2000} />
-            <Field label="Reference / note (printed)" value={head.note} onChangeText={(x) => setHead({ ...head, note: x })} maxLength={300} />
+            <Field label="Terms" value={head.terms} onChangeText={(x) => setHead({ ...head, terms: x })} multiline maxLength={2000} />
+            <Field label="Reference" value={head.note} onChangeText={(x) => setHead({ ...head, note: x })} maxLength={300} />
           </>
         )}
       </Card>
 
       <Card>
-        <H2>Add items</H2>
+        <H2>Items</H2>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: showSuggest }} onPress={() => setShowSuggest(!showSuggest)}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: R.md, backgroundColor: pressed ? C.aqua100 : C.aqua50 })}>
           <Ionicons name="list-outline" size={20} color={C.teal700} />
-          <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: C.navy }}>Items below reorder level</Text>
+          <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: C.navy }}>Low stock</Text>
           <Ionicons name={showSuggest ? 'chevron-up' : 'chevron-down'} size={18} color={C.teal700} />
         </Pressable>
         {showSuggest && (
           <View style={{ gap: 8 }}>
             {!suggestions.data && (suggestions.error ? <Failed error={suggestions.error} busy={suggestions.isFetching} onRetry={() => void suggestions.refetch()} /> : <Loading />)}
-            {suggestions.data?.length === 0 && <Note>Nothing is below its reorder level{head.supplierId ? ' among this supplier’s products' : ''}.</Note>}
-            {suggestions.data && suggestions.data.length > 0 && <Note>Tick what to order. What is already on order is taken off the suggested quantity.</Note>}
+            {suggestions.data?.length === 0 && <Note>Nothing is low</Note>}
             {suggestions.data?.map((r) => {
               const on = r.variantId in picked;
               return (
@@ -182,25 +181,24 @@ export function PoEditor({ poId, supplier: presetSupplier, suggest }: { poId?: s
                       <Note>In stock <Text style={{ color: r.qty === 0 ? C.danger : C.ink, fontWeight: '700' }}>{r.qty}</Text> · reorder at {r.reorderLevel}{r.onOrder ? ` · ${r.onOrder} on order` : ''} · {rupees(r.rate)}{r.rateSource === 'LAST_PURCHASE' ? ' last paid' : ''}</Note>
                     </View>
                   </Pressable>
-                  {on && <Field label="How many to order" keyboardType="number-pad" value={picked[r.variantId] ?? ''} onChangeText={(x) => setPicked({ ...picked, [r.variantId]: x.replace(/\D/g, '') })} maxLength={6} />}
+                  {on && <Field label="Order qty" keyboardType="number-pad" value={picked[r.variantId] ?? ''} onChangeText={(x) => setPicked({ ...picked, [r.variantId]: x.replace(/\D/g, '') })} maxLength={6} />}
                 </View>
               );
             })}
             {suggestions.data && suggestions.data.length > 0 && (
               <>
-                <View style={{ alignItems: 'flex-start' }}><LinkButton title="Tick all" onPress={() => setPicked(Object.fromEntries(suggestions.data.map((r) => [r.variantId, picked[r.variantId] ?? String(r.suggestedQty)])))} /></View>
-                <Button variant="secondary" title={`Add ${tickedCount} item${tickedCount === 1 ? '' : 's'} to the PO`} disabled={!tickedCount} loading={adding} onPress={() => void addSuggested()} />
+                <View style={{ alignItems: 'flex-start' }}><LinkButton title="Select all" onPress={() => setPicked(Object.fromEntries(suggestions.data.map((r) => [r.variantId, picked[r.variantId] ?? String(r.suggestedQty)])))} /></View>
+                <Button variant="secondary" title={`Add ${tickedCount} item${tickedCount === 1 ? '' : 's'}`} disabled={!tickedCount} loading={adding} onPress={() => void addSuggested()} />
               </>
             )}
           </View>
         )}
-        <Note>Or find any item by name:</Note>
         <ProductPicker allSizes onPick={(p) => void onPick(p)} />
         {adding && <Note>Adding…</Note>}
         {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
       </Card>
 
-      {lines.length > 0 && <H2>On this PO: {lines.length} item{lines.length === 1 ? '' : 's'}, {units} unit{units === 1 ? '' : 's'}</H2>}
+      {lines.length > 0 && <H2>{`On PO (${lines.length}) · ${units} unit${units === 1 ? '' : 's'}`}</H2>}
       {lines.map((l) => {
         const rate = rateOf(l);
         const src = l.rate.trim() === '' ? rates.data?.[l.variantId] : undefined;
@@ -228,7 +226,7 @@ export function PoEditor({ poId, supplier: presetSupplier, suggest }: { poId?: s
 
       {totals && (
         <Card>
-          <Row style={{ justifyContent: 'space-between' }}><Note>Before tax</Note><P>{rupees(totals.taxable)}</P></Row>
+          <Row style={{ justifyContent: 'space-between' }}><Note>Taxable</Note><P>{rupees(totals.taxable)}</P></Row>
           {totals.taxLines.map((t, i) => <Row key={i} style={{ justifyContent: 'space-between' }}><Note>{t.label} @ {t.rate}%</Note><P>{rupees(t.amount)}</P></Row>)}
           {totals.roundOff !== 0 && <Row style={{ justifyContent: 'space-between' }}><Note>Round off</Note><P>{rupees(totals.roundOff)}</P></Row>}
           <Row style={{ justifyContent: 'space-between' }}><P style={{ fontWeight: '700' }}>Total</P><Text style={{ fontSize: 18, fontWeight: '700', color: C.navy }}>{rupees(totals.total)}</Text></Row>

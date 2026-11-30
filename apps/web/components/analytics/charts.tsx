@@ -73,7 +73,7 @@ export function LineChart({ series, height = 220, money = true, title }: { serie
 export function BarList({ rows, money = true, max: maxRows = 8, color = SERIES[0], title }: { rows: { label: string; sub?: string; value: number }[]; money?: boolean; max?: number; color?: string; title: string }) {
   const shown = useMemo(() => rows.slice(0, maxRows), [rows, maxRows]);
   const top = Math.max(1, ...shown.map((r) => r.value));
-  if (!shown.length) return <p className="py-6 text-center text-sm text-muted">No sales in this period.</p>;
+  if (!shown.length) return <p className="py-6 text-center text-sm text-muted">No sales</p>;
   return (
     <ul className="flex flex-col gap-2.5" aria-label={title}>
       {shown.map((r) => (

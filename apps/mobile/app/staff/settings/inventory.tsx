@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fieldErrors, Input, Note } from '@/components/admin/bits';
+import { fieldErrors, Input } from '@/components/admin/bits';
 import { ChipEditor, SaveBar, useForm, WithSettings, type Settings } from '@/components/admin/settings-bits';
 import { Alert, Card, Screen } from '@/components/ui';
 import { trpc } from '@/lib/trpc';
@@ -19,13 +19,12 @@ function InventoryForm({ s }: { s: Settings }) {
   return (
     <Screen footer={<SaveBar error={save.error} saving={save.isPending} dirty={f.dirty} onSave={() => save.mutate(f.v)} />}>
       <Done message={flash} onShown={() => setFlash(null)} />
-      <Note>Used for the low-stock and expiry alerts. Each product can have its own reorder level.</Note>
       <Card>
-        <Input label="Usual reorder level (units)" keyboardType="number-pad" value={f.v.defaultReorderLevel} onChangeText={(x) => { setFlash(null); f.set('defaultReorderLevel', x); }}
-          error={fe.defaultReorderLevel} hint="Stock at or below this counts as low." maxLength={6} />
+        <Input label="Default reorder level" keyboardType="number-pad" value={f.v.defaultReorderLevel} onChangeText={(x) => { setFlash(null); f.set('defaultReorderLevel', x); }}
+          error={fe.defaultReorderLevel} maxLength={6} />
       </Card>
       <Card>
-        <ChipEditor label="Warn this many days before expiry" numeric max={5} values={f.v.expiryAlertDays} format={(x) => `${x} days`} placeholder="e.g. 30"
+        <ChipEditor label="Expiry alert (days)" numeric max={5} values={f.v.expiryAlertDays} format={(x) => `${x} days`} placeholder="e.g. 30"
           onChange={(x) => { setFlash(null); f.set('expiryAlertDays', x); }} />
         {!!fe.expiryAlertDays && <Alert>{fe.expiryAlertDays}</Alert>}
       </Card>

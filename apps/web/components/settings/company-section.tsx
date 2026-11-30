@@ -22,8 +22,7 @@ export function CompanySection({ s }: { s: Settings }) {
 
   return (
     <SectionForm
-      title="Company profile"
-      description="Printed on every invoice, proforma and purchase order. The state decides CGST + SGST (same state) or IGST (other state)."
+      title="Company"
       onSubmit={() => save.mutate(v)} saving={save.isPending} saved={save.isSuccess} dirty={f.dirty} error={save.error}
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -37,8 +36,8 @@ export function CompanySection({ s }: { s: Settings }) {
           <option value="XX">[State & Code] (not set)</option>
           {states.data?.map((st) => <option key={st.code} value={st.code}>{st.name} ({st.code})</option>)}
         </SelectField>
-        {text('jurisdictionCity', 'Jurisdiction city', { hint: 'Printed as "Subject to … jurisdiction"' })}
-        {text('gstin', 'GSTIN', { className: 'uppercase', hint: 'Checked against the GST check digit, state and PAN' })}
+        {text('jurisdictionCity', 'Jurisdiction city')}
+        {text('gstin', 'GSTIN', { className: 'uppercase' })}
         {text('pan', 'PAN', { className: 'uppercase' })}
         {text('phone', 'Phone (optional)', { type: 'tel' })}
         {text('email', 'Email (optional)', { type: 'email' })}

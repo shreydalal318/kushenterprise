@@ -26,7 +26,7 @@ const howSent = (x: Order['dispatches'][number]) =>
   x.method === 'OWN_DELIVERY' ? `Our staff: ${x.deliveryPersonName ?? 'someone'}${x.vehicleNo ? ` · vehicle ${x.vehicleNo}` : ''}`
     : x.method === 'COURIER' ? `Courier: ${x.courier ?? ''}${x.docketNo ? ` · docket ${x.docketNo}` : ''}`
       : x.method === 'TRANSPORT' ? `Transport: ${x.courier ?? ''}${x.docketNo ? ` · LR ${x.docketNo}` : ''}`
-        : 'Customer collects it from the store';
+        : 'Pickup';
 
 /** One step of the tracker: a tick or its number, the line down to the next step, and what happened. */
 function Step({ n, title, done, lineOn, last, children }: { n: number; title: string; done: boolean; lineOn?: boolean; last?: boolean; children?: ReactNode }) {
@@ -130,30 +130,30 @@ export default function StaffOrder() {
     const personId = d.personId || handlerId || '';
     const other = personId === 'OTHER';
     const missing = [
-      method === 'OWN_DELIVERY' && !personId && 'choose who is delivering it',
-      method === 'OWN_DELIVERY' && other && !d.personName.trim() && 'write the delivery person’s name',
-      method === 'COURIER' && !d.courier.trim() && 'write the courier company',
-      method === 'TRANSPORT' && !d.courier.trim() && 'write the transporter',
-      !isDay(d.dispatchDate.trim()) && 'write the date as YYYY-MM-DD',
+      method === 'OWN_DELIVERY' && !personId && 'delivery person',
+      method === 'OWN_DELIVERY' && other && !d.personName.trim() && 'name',
+      method === 'COURIER' && !d.courier.trim() && 'courier company',
+      method === 'TRANSPORT' && !d.courier.trim() && 'transporter',
+      !isDay(d.dispatchDate.trim()) && 'date (YYYY-MM-DD)',
     ].filter(Boolean);
     const save = () => setStatus.mutate({ id: o.id, status: 'DISPATCHED', dispatch: {
       method, dispatchDate: d.dispatchDate.trim(), invoiceId: toSend?.id, vehicleNo: method === 'OWN_DELIVERY' ? d.vehicleNo.trim() || null : null,
       courier: method === 'COURIER' || method === 'TRANSPORT' ? d.courier.trim() : null, docketNo: method === 'COURIER' || method === 'TRANSPORT' ? d.docketNo.trim() || null : null,
       deliveryPersonId: method === 'OWN_DELIVERY' && !other ? personId : null,
       deliveryPersonName: method === 'OWN_DELIVERY' && other ? d.personName.trim() : null, deliveryPersonMobile: method === 'OWN_DELIVERY' && other ? d.personMobile.trim() || null : null,
-    } }, { onSuccess: () => finish(method === 'PICKUP' ? 'Ready for pickup ✓ Next: mark it delivered when the customer collects it.' : 'Dispatched ✓ Next: mark it delivered when it reaches the customer.') });
+    } }, { onSuccess: () => finish(method === 'PICKUP' ? 'Ready for pickup ✓' : 'Dispatched ✓') });
     return (
       <Screen footer={
         <>
           {setStatus.error && <Alert>{readableError(setStatus.error)}</Alert>}
-          {missing.length > 0 && <Small style={{ textAlign: 'center' }}>To save: {missing.join(', ')}.</Small>}
+          {missing.length > 0 && <Small style={{ textAlign: 'center' }}>Missing: {missing.join(', ')}</Small>}
           <Button title={method === 'PICKUP' ? 'Mark ready for pickup' : 'Mark dispatched'} loading={busy} disabled={missing.length > 0} onPress={save} />
           <LinkButton tone="muted" title="Back" onPress={() => setMode(null)} />
         </>
       }>
         <Stack.Screen options={{ title: o.number }} />
-        <H2>How is it going out?</H2>
-        <Small>{sent && toSend ? `Sending invoice ${toSend.number}.` : `${o.customer.name} · ${rupees(total)}`}</Small>
+        <H2>Dispatch</H2>
+        <Small>{sent && toSend ? `Invoice ${toSend.number}` : `${o.customer.name} · ${rupees(total)}`}</Small>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {DISPATCH_METHODS.map((k) => (
             <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: method === k }} accessibilityLabel={DISPATCH_METHOD_LABEL[k]} onPress={() => setD({ ...d, method: k })}
@@ -166,8 +166,7 @@ export default function StaffOrder() {
         </View>
         {method === 'OWN_DELIVERY' && (
           <Card>
-            <H2>Who is delivering it?</H2>
-            <Small>Only this person (or the owner) can mark it delivered.</Small>
+            <H2>Delivery person</H2>
             {[...(staff.data ?? []).map((u) => ({ id: u.id, label: `${u.name}${u.mobile ? ` · ${u.mobile}` : ''}` })), { id: 'OTHER', label: 'Someone else' }].map((u) => (
               <Pressable key={u.id} accessibilityRole="radio" accessibilityState={{ selected: personId === u.id }} accessibilityLabel={u.label} onPress={() => setD({ ...d, personId: u.id })} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 44 }}>
                 <Ionicons name={personId === u.id ? 'radio-button-on' : 'radio-button-off'} size={22} color={C.teal700} /><P>{u.label}</P>
@@ -183,8 +182,7 @@ export default function StaffOrder() {
             <Field label={method === 'COURIER' ? 'Docket no. (optional)' : 'LR no. (optional)'} value={d.docketNo} onChangeText={(v) => setD({ ...d, docketNo: v })} maxLength={60} />
           </Card>
         )}
-        {method === 'PICKUP' && <Alert tone="info">The customer collects it from the store. Mark it delivered when they do.</Alert>}
-        <Field label="Date sent (YYYY-MM-DD)" value={d.dispatchDate} onChangeText={(v) => setD({ ...d, dispatchDate: v })} keyboardType="numbers-and-punctuation" maxLength={10} />
+        <Field label="Date sent" placeholder="YYYY-MM-DD" value={d.dispatchDate} onChangeText={(v) => setD({ ...d, dispatchDate: v })} keyboardType="numbers-and-punctuation" maxLength={10} />
       </Screen>
     );
   }
@@ -194,12 +192,12 @@ export default function StaffOrder() {
       <Screen footer={
         <>
           {deliver.error && <Alert>{readableError(deliver.error)}</Alert>}
-          <Button title="Mark delivered" loading={deliver.isPending} onPress={() => deliver.mutate({ id: o.id, receivedBy: receivedBy.trim() || null }, { onSuccess: () => finish('Delivered ✓ This order is done.') })} />
+          <Button title="Mark delivered" loading={deliver.isPending} onPress={() => deliver.mutate({ id: o.id, receivedBy: receivedBy.trim() || null }, { onSuccess: () => finish('Delivered ✓') })} />
           <LinkButton tone="muted" title="Back" onPress={() => setMode(null)} />
         </>
       }>
         <Stack.Screen options={{ title: o.number }} />
-        <H2>Mark it delivered</H2>
+        <H2>Delivery</H2>
         <Small>{o.customer.name}</Small>
         <Field label="Received by (optional)" placeholder="e.g. Sister Mary, OT store" value={receivedBy} onChangeText={setReceivedBy} maxLength={80} />
       </Screen>
@@ -208,20 +206,20 @@ export default function StaffOrder() {
 
   if (view === 'hold' || view === 'cancel') {
     const cancel = view === 'cancel';
-    const save = () => setStatus.mutate({ id: o.id, status: cancel ? 'CANCELLED' : 'ON_HOLD', note: note.trim() }, { onSuccess: () => finish(cancel ? 'Order cancelled.' : 'Put on hold ✓ Resume it when it can go ahead.') });
+    const save = () => setStatus.mutate({ id: o.id, status: cancel ? 'CANCELLED' : 'ON_HOLD', note: note.trim() }, { onSuccess: () => finish(cancel ? 'Order cancelled ✓' : 'On hold ✓') });
     return (
       <Screen footer={
         <>
           {setStatus.error && <Alert>{readableError(setStatus.error)}</Alert>}
           {confirmCancel ? (
             <>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: C.danger, textAlign: 'center' }}>Cancel this order? This can’t be undone.</Text>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: C.danger, textAlign: 'center' }}>Cancel this order?</Text>
               <Button variant="danger" title="Yes, cancel the order" loading={busy} onPress={save} />
               <LinkButton tone="muted" title="No, keep it" onPress={() => setConfirmCancel(false)} />
             </>
           ) : (
             <>
-              {!note.trim() && <Small style={{ textAlign: 'center' }}>To save: write the reason.</Small>}
+              {!note.trim() && <Small style={{ textAlign: 'center' }}>Missing: reason</Small>}
               <Button variant={cancel ? 'danger' : 'primary'} title={cancel ? 'Cancel order' : 'Put on hold'} loading={busy} disabled={!note.trim()} onPress={() => (cancel ? setConfirmCancel(true) : save())} />
               <LinkButton tone="muted" title="Back" onPress={() => setMode(null)} />
             </>
@@ -229,22 +227,20 @@ export default function StaffOrder() {
         </>
       }>
         <Stack.Screen options={{ title: o.number }} />
-        <H2>{cancel ? 'Cancel this order' : 'Put this order on hold'}</H2>
-        <Small>{cancel ? 'Write why, so everyone knows.' : 'Nothing more happens to it until someone resumes it. Write why, so everyone knows.'}</Small>
-        <Field label={cancel ? 'Why is it cancelled?' : 'Why is it on hold?'} value={note} onChangeText={setNote} maxLength={300} multiline autoFocus />
+        <H2>{cancel ? 'Cancel order' : 'Put on hold'}</H2>
+        <Field label="Reason" value={note} onChangeText={setNote} maxLength={300} multiline autoFocus />
       </Screen>
     );
   }
 
   // The one next step, at the bottom. A step this person may not do says who can.
-  const ask = 'You can’t do this yourself: ask the owner.';
-  const step: { hint: string; title?: string; onPress?: () => void } | null =
-    o.status === 'PLACED' || o.status === 'CONFIRMED' ? (canInvoice ? { hint: 'Next: make the invoice.', title: 'Make invoice', onPress: goInvoice } : { hint: `Next: make the invoice. ${ask}` })
-      : o.status === 'PACKED' ? (canDispatch ? { hint: 'Next: send it out.', title: 'Dispatch order', onPress: () => setMode('dispatch') } : { hint: `Next: send it out. ${ask}` })
-        : o.status === 'DISPATCHED' && toSend && canDispatch ? { hint: `Next: send out invoice ${toSend.number}.`, title: `Dispatch invoice ${toSend.number}`, onPress: () => setMode('dispatch') }
-          : o.status === 'DISPATCHED' ? (canDeliver ? { hint: 'Next: mark it delivered when it reaches the customer.', title: 'Mark delivered', onPress: openDeliver } : { hint: drops.length ? `On its way with ${dropNames}. Only ${dropNames} can mark it delivered.` : 'On its way. Ask the owner to mark it delivered when it arrives.' })
-            : o.status === 'ON_HOLD' ? (canStatus && resumeTo ? { hint: 'On hold. Next: resume it when it can go ahead.', title: 'Resume order', onPress: () => setStatus.mutate({ id: o.id, status: resumeTo }, { onSuccess: () => finish('Order resumed ✓') }) } : { hint: `On hold. ${ask}` })
-              : delivered ? { hint: 'Delivered ✓ Nothing more to do.' } : null;
+  const step: { hint?: string; title?: string; onPress?: () => void } | null =
+    o.status === 'PLACED' || o.status === 'CONFIRMED' ? (canInvoice ? { title: 'Make invoice', onPress: goInvoice } : { hint: 'Ask the owner to invoice' })
+      : o.status === 'PACKED' ? (canDispatch ? { title: 'Dispatch order', onPress: () => setMode('dispatch') } : { hint: 'Ask the owner to dispatch' })
+        : o.status === 'DISPATCHED' && toSend && canDispatch ? { title: `Dispatch invoice ${toSend.number}`, onPress: () => setMode('dispatch') }
+          : o.status === 'DISPATCHED' ? (canDeliver ? { title: 'Mark delivered', onPress: openDeliver } : { hint: drops.length ? `With ${dropNames}` : 'Ask the owner to mark delivered' })
+            : o.status === 'ON_HOLD' ? (canStatus && resumeTo ? { title: 'Resume order', onPress: () => setStatus.mutate({ id: o.id, status: resumeTo }, { onSuccess: () => finish('Order resumed ✓') }) } : { hint: 'Ask the owner to resume' })
+              : null;
   const invoiceRest = isOpen && hasInvoice && backorder > 0 && ['PACKED', 'DISPATCHED'].includes(o.status) && canInvoice;
   const more: { icon: Icon; title: string; onPress: () => void; danger?: boolean }[] = [
     ...(canSource ? [{ icon: 'cart-outline' as Icon, title: 'Order from supplier', onPress: () => setMode('source') }] : []),
@@ -261,7 +257,7 @@ export default function StaffOrder() {
   return (
     <Screen footer={(step || invoiceRest) && (
       <>
-        {step && <Text style={{ fontSize: 15, fontWeight: '600', color: C.navy, textAlign: 'center' }}>{step.hint}</Text>}
+        {!!step?.hint && <Text style={{ fontSize: 15, fontWeight: '600', color: C.navy, textAlign: 'center' }}>{step.hint}</Text>}
         {setStatus.error && <Alert>{readableError(setStatus.error)}</Alert>}
         {!!(step?.title && step.onPress) && <Button title={step.title} loading={busy} onPress={step.onPress} />}
         {invoiceRest && <LinkButton title="Invoice remaining items" icon={<Ionicons name="receipt-outline" size={18} color={C.teal700} />} onPress={goInvoice} />}
@@ -279,7 +275,7 @@ export default function StaffOrder() {
       </Row>
 
       <Card>
-        <Step n={1} title="Order received" done lineOn={hasInvoice}>
+        <Step n={1} title="Ordered" done lineOn={hasInvoice}>
           <Small>{formatDateTime(o.createdAt)}</Small>
           <Small>{o.source === 'STAFF' ? `Entered by ${o.placedBy?.name ?? 'staff'} · ${SOURCE.STAFF}` : `Placed by ${o.placedBy?.name ?? o.customer.name} on the ${SOURCE[o.source] ?? 'app'}`}</Small>
         </Step>
@@ -301,7 +297,7 @@ export default function StaffOrder() {
         <Step n={3} title="Dispatched" done={sent} lineOn={delivered}>
           {!sent && <Small>Not yet</Small>}
           {o.dispatches.map((x) => <Small key={x.id}>{howSent(x)} · {formatDate(x.dispatchDate)}{o.invoices.length > 1 && x.invoice ? ` · invoice ${x.invoice.number}` : ''}</Small>)}
-          {sent && toSend && isOpen && <Small style={{ color: C.warn }}>Invoice {toSend.number} is not sent out yet</Small>}
+          {sent && toSend && isOpen && <Small style={{ color: C.warn }}>Invoice {toSend.number} not dispatched</Small>}
         </Step>
         <Step n={4} title="Delivered" done={delivered} last>
           {delivered
@@ -330,11 +326,10 @@ export default function StaffOrder() {
       )}
       {canAssign && assigning && (
         <Card>
-          <H2>Who will deliver it?</H2>
-          <Small>Only they can mark it delivered. Anyone can make the invoice and pack it meanwhile.</Small>
+          <H2>Delivery person</H2>
           <HandlerPicker value={handlerId} noneLabel="Not assigned" disabled={assign.isPending}
             onChange={(v) => (v === handlerId ? setAssigning(false) : assign.mutate({ id: o.id, assignedToId: v }, {
-              onSuccess: () => { setAssigning(false); setFlash(v ? `${staff.data?.find((u) => u.id === v)?.name ?? 'They'} will deliver it ✓` : 'Set to not assigned.'); },
+              onSuccess: () => { setAssigning(false); setFlash(v ? `Assigned to ${staff.data?.find((u) => u.id === v)?.name ?? 'them'} ✓` : 'Not assigned ✓'); },
             }))} />
           {assign.isPending && <Small>Saving…</Small>}
           {assign.error && <Alert>{readableError(assign.error)}</Alert>}
@@ -349,13 +344,13 @@ export default function StaffOrder() {
             <View style={{ flex: 1 }}><P>{l.variant.product.name}</P><Small>{l.variant.label ?? l.variant.sku}</Small>{isOpen && <StockNote line={stock.get(l.variant.id)} />}</View>
             <View style={{ alignItems: 'flex-end' }}>
               <P style={{ fontWeight: '700' }}>× {l.qty}</P>
-              {isOpen && hasInvoice && l.backorder > 0 && <Small style={{ color: C.warn }}>{l.backorder} not invoiced yet</Small>}
+              {isOpen && hasInvoice && l.backorder > 0 && <Small style={{ color: C.warn }}>{l.backorder} not invoiced</Small>}
             </View>
           </Row>
         ))}
         <KV k="Total" v={rupees(total)} />
       </Card>
-      {isOpen && toOrder > 0 && <Alert tone="warn">{toOrder} item{toOrder === 1 ? ' is' : 's are'} not in stock.{canSource ? ' Order from the supplier under More actions.' : ''}</Alert>}
+      {isOpen && toOrder > 0 && <Alert tone="warn">{`${toOrder} not in stock`}</Alert>}
       {sq.data && <LinkedPos s={sq.data} />}
 
       {more.length > 0 && (

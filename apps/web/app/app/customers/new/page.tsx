@@ -11,5 +11,5 @@ export default async function NewCustomerPage({ searchParams }: { searchParams: 
   const sp = await searchParams;
   // Converting a website enquiry: prefill from the lead and mark it converted when saved.
   const lead = sp.fromLead ? await prisma.lead.findUnique({ where: { id: sp.fromLead }, select: { id: true, name: true, organisation: true, type: true, mobile: true, email: true, city: true, notes: true, status: true } }) : null;
-  return <><PageHeader title="New customer" description={lead ? `From the website enquiry by ${lead.name}. Add the state, address and GSTIN, then save.` : 'Doctor, hospital or clinic. The state decides CGST + SGST or IGST on their invoices.'} /><CustomerForm presetParentId={sp.parentId} presetType={sp.type} lead={lead && lead.status !== 'CONVERTED' ? lead : null} /></>;
+  return <><PageHeader title="New customer" description={lead && `Lead: ${lead.name}`} /><CustomerForm presetParentId={sp.parentId} presetType={sp.type} lead={lead && lead.status !== 'CONVERTED' ? lead : null} /></>;
 }

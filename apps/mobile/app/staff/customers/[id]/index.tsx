@@ -17,7 +17,7 @@ import { Done } from '@/components/done';
 
 type Customer = RouterOutputs['customers']['get'];
 interface Draft { id?: string; kind: 'BILLING' | 'SHIPPING'; isDefault: boolean; value: AddressValue }
-const SAVED: Record<string, string> = { new: 'Customer saved ✓', lead: 'Customer saved ✓ The website enquiry now shows as a customer.' };
+const SAVED: Record<string, string> = { new: 'Customer saved ✓', lead: 'Customer saved ✓' };
 const sep = { gap: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line } as const;
 
 /** One customer, top to bottom: contact, tax, credit, prices, addresses, doctors, logins. Edit or deactivate from here (website: customer page). */
@@ -51,18 +51,17 @@ export default function CustomerDetail() {
   if (mode === 'address' && draft) return <AddressEditor c={c} draft={draft} onBack={() => setMode(null)} onDone={finish} />;
   if (mode === 'login') return <LoginForm c={c} onBack={() => setMode(null)} onDone={finish} />;
 
-  const place = c.type === 'CLINIC' ? 'clinic' : 'hospital';
   return (
     <Screen footer={mode === 'deactivate' ? (
-      <Confirm question={`Deactivate ${c.name}?`} detail="They drop off the lists for new orders and invoices, and their app and website logins stop working. You can activate them again later."
+      <Confirm question={`Deactivate ${c.name}?`}
         yes="Yes, deactivate" no="No, keep them" busy={active.isPending} error={active.error}
-        onYes={() => active.mutate({ id: c.id, isActive: false }, { onSuccess: () => finish(`${c.name} is deactivated. Their logins are turned off.`) })} onNo={() => setMode(null)} />
+        onYes={() => active.mutate({ id: c.id, isActive: false }, { onSuccess: () => finish(`${c.name} deactivated ✓`) })} onNo={() => setMode(null)} />
     ) : c.isActive ? (
       <Button title="Edit details" onPress={() => go('edit')} />
     ) : (
       <>
         {active.error && <Alert>{errorText(active.error)}</Alert>}
-        <Button title="Activate again" loading={active.isPending} onPress={() => active.mutate({ id: c.id, isActive: true }, { onSuccess: () => finish(`${c.name} is active again ✓ Their logins stay off until you turn them on.`) })} />
+        <Button title="Activate again" loading={active.isPending} onPress={() => active.mutate({ id: c.id, isActive: true }, { onSuccess: () => finish(`${c.name} active ✓`) })} />
       </>
     )}>
       {title}
@@ -92,7 +91,7 @@ export default function CustomerDetail() {
       </Card>
 
       <Card>
-        <H2>Tax and licence</H2>
+        <H2>Tax & licence</H2>
         <Line k="State" v={stateByCode(c.stateCode)?.name ?? c.stateCode} />
         <Line k="GSTIN" v={c.gstin ?? 'None'} />
         <Line k="PAN" v={c.pan ?? 'None'} />
@@ -101,10 +100,10 @@ export default function CustomerDetail() {
 
       <Card>
         <H2>Credit</H2>
-        <Line k="Credit limit" v={c.creditLimit == null ? 'No limit set' : rupees(c.creditLimit)} />
-        <Line k="Days to pay" v={`${c.paymentTermsDays} days`} />
+        <Line k="Credit limit" v={c.creditLimit == null ? 'No limit' : rupees(c.creditLimit)} />
+        <Line k="Credit days" v={`${c.paymentTermsDays} days`} />
         <Line k="Looked after by" v={c.assignedEmployee?.name ?? 'Nobody'} />
-        <Action icon="document-text-outline" title="Statement: what they owe" onPress={() => router.push(`/staff/customers/${c.id}/statement`)} />
+        <Action icon="document-text-outline" title="Statement" onPress={() => router.push(`/staff/customers/${c.id}/statement`)} />
       </Card>
 
       <PricesCard c={c} />
@@ -120,31 +119,30 @@ export default function CustomerDetail() {
             </View>
             <P>{a.line1}{a.line2 ? `, ${a.line2}` : ''}</P>
             <Note>{`${a.city} – ${a.pincode}, ${stateByCode(a.stateCode)?.name ?? a.stateCode}${a.gstin ? ` · GSTIN ${a.gstin}` : ''}`}</Note>
-            <SmallButton icon="create-outline" title="Change or remove" onPress={() => openAddress({ id: a.id, kind: a.kind, isDefault: a.isDefault, value: addressValue(a) })} />
+            <SmallButton icon="create-outline" title="Edit" onPress={() => openAddress({ id: a.id, kind: a.kind, isDefault: a.isDefault, value: addressValue(a) })} />
           </View>
         ))}
         <View style={sep}>
-          <Action icon="add-circle-outline" title="Add a delivery address" onPress={() => openAddress({ kind: 'SHIPPING', isDefault: false, value: emptyAddress(c.stateCode) })} />
-          <Action icon="add-circle-outline" title="Add a billing address" onPress={() => openAddress({ kind: 'BILLING', isDefault: false, value: emptyAddress(c.stateCode) })} />
+          <Action icon="add-circle-outline" title="Add delivery address" onPress={() => openAddress({ kind: 'SHIPPING', isDefault: false, value: emptyAddress(c.stateCode) })} />
+          <Action icon="add-circle-outline" title="Add billing address" onPress={() => openAddress({ kind: 'BILLING', isDefault: false, value: emptyAddress(c.stateCode) })} />
         </View>
       </Card>
 
       {c.type !== 'DOCTOR' && (
         <Card>
-          <H2>{`Doctors here (${c.doctors.length})`}</H2>
-          <Note>{`Orders can be placed for a doctor at this ${place}.`}</Note>
+          <H2>{`Doctors (${c.doctors.length})`}</H2>
           {c.doctors.map((d) => <Action key={d.id} icon="person-outline" title={`${d.name}${d.isActive ? '' : ' (inactive)'}`} onPress={() => router.push(`/staff/customers/${d.id}`)} />)}
-          <Action icon="person-add-outline" title="Add a doctor" onPress={() => router.push(`/staff/customers/new?parentId=${c.id}&type=DOCTOR`)} />
+          <Action icon="person-add-outline" title="Add doctor" onPress={() => router.push(`/staff/customers/new?parentId=${c.id}&type=DOCTOR`)} />
         </Card>
       )}
 
       <LoginsCard c={c} onAdd={() => go('login')} />
 
-      {!!c.notes && <Card><H2>Notes for our team</H2><P>{c.notes}</P></Card>}
+      {!!c.notes && <Card><H2>Notes</H2><P>{c.notes}</P></Card>}
 
       {c.isActive && (
         <Card style={{ paddingVertical: 4, gap: 0 }}>
-          <Action icon="close-circle-outline" title="Deactivate this customer" danger onPress={() => go('deactivate')} />
+          <Action icon="close-circle-outline" title="Deactivate" danger onPress={() => go('deactivate')} />
         </Card>
       )}
     </Screen>
@@ -163,7 +161,6 @@ function PricesCard({ c }: { c: Customer }) {
   return (
     <Card>
       <H2>Prices</H2>
-      <Note>They pay their special price if there is one, else their price list’s rate, else the normal rate.</Note>
       <Done message={done} onShown={() => setDone(null)} />
       {owner ? (
         <Picker label="Price list" value={c.priceListId ?? ''} disabled={assign.isPending}
@@ -172,7 +169,7 @@ function PricesCard({ c }: { c: Customer }) {
       ) : <Line k="Price list" v={c.priceList?.name ?? 'None (normal prices)'} />}
       {assign.error && <Alert>{errorText(assign.error)}</Alert>}
       <Line k="Special prices" v={String(c._count.customPrices)} />
-      {can('VIEW_PRICES_MARGINS') && <Action icon="pricetags-outline" title="See their prices" onPress={() => router.push(`/staff/pricing/customer/${c.id}`)} />}
+      {can('VIEW_PRICES_MARGINS') && <Action icon="pricetags-outline" title="View prices" onPress={() => router.push(`/staff/pricing/customer/${c.id}`)} />}
     </Card>
   );
 }
@@ -190,11 +187,10 @@ function LoginsCard({ c, onAdd }: { c: Customer; onAdd: () => void }) {
   const reset = () => { setDone(null); toggle.reset(); invite.reset(); };
   return (
     <Card>
-      <H2>App and website logins</H2>
-      <Note>They sign in with a one-time code sent to their mobile.</Note>
+      <H2>Logins</H2>
       <Done message={done} onShown={() => setDone(null)} />
       {(toggle.error || invite.error) && <Alert>{errorText(toggle.error ?? invite.error)}</Alert>}
-      {!c.logins.length && <Note>No logins yet.</Note>}
+      {!c.logins.length && <Note>No logins yet</Note>}
       {c.logins.map((l) => (
         <View key={l.id} style={sep}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -203,14 +199,14 @@ function LoginsCard({ c, onAdd }: { c: Customer; onAdd: () => void }) {
           </View>
           <Note>{`${l.mobile ?? 'No mobile'}${l.lastLoginAt ? ` · last signed in ${formatDateTime(l.lastLoginAt)}` : ' · never signed in'}`}</Note>
           {confirmId === l.id ? (
-            <Confirm question={`Turn off ${l.name}’s login?`} detail="They are signed out at once and can’t sign in until you turn it on again." yes="Yes, turn it off" no="No, keep it on"
+            <Confirm question={`Turn off ${l.name}’s login?`} yes="Yes, turn it off" no="No, keep it on"
               busy={toggle.isPending} error={toggle.error} onNo={() => setConfirmId(null)}
-              onYes={() => toggle.mutate({ userId: l.id, isActive: false }, { onSuccess: () => { setConfirmId(null); setDone(`${l.name}’s login is turned off.`); } })} />
+              onYes={() => toggle.mutate({ userId: l.id, isActive: false }, { onSuccess: () => { setConfirmId(null); setDone(`${l.name}’s login is off ✓`); } })} />
           ) : (
             <ButtonRow>
               {!!(l.isActive && l.mobile) && (
                 <SmallButton icon="chatbubble-ellipses-outline" title="Send sign-in SMS" busy={invite.isPending && invite.variables?.userId === l.id}
-                  onPress={() => { reset(); invite.mutate({ userId: l.id, appUrl }, { onSuccess: (r) => setDone(`Sign-in SMS sent to ${l.mobile} ✓${r.channel === 'console' ? ' (test server: written to its log, not really sent)' : ''}`) }); }} />
+                  onPress={() => { reset(); invite.mutate({ userId: l.id, appUrl }, { onSuccess: (r) => setDone(`Sign-in SMS sent to ${l.mobile} ✓${r.channel === 'console' ? ' (test server, not sent)' : ''}`) }); }} />
               )}
               {l.isActive
                 ? <SmallButton icon="close-circle-outline" title="Turn off" onPress={() => { reset(); setConfirmId(l.id); }} />
@@ -222,7 +218,7 @@ function LoginsCard({ c, onAdd }: { c: Customer; onAdd: () => void }) {
       ))}
       {c.isActive
         ? <View style={sep}><Action icon="person-add-outline" title="Add a login" onPress={onAdd} /></View>
-        : <Note>Activate the customer to add or turn on logins.</Note>}
+        : null}
     </Card>
   );
 }
@@ -231,25 +227,24 @@ function LoginForm({ c, onBack, onDone }: { c: Customer; onBack: () => void; onD
   const utils = trpc.useUtils();
   const [v, setV] = useState({ name: c.contactPerson ?? c.name, mobile: c.mobile ?? '', email: c.email ?? '' });
   const create = trpc.customers.createLogin.useMutation({
-    onSuccess: async () => { await utils.customers.get.invalidate({ id: c.id }); onDone(`Login made for ${v.name.trim()} ✓ Next: tap “Send sign-in SMS” so they know how to sign in.`); },
+    onSuccess: async () => { await utils.customers.get.invalidate({ id: c.id }); onDone(`Login made for ${v.name.trim()} ✓`); },
   });
   const fe = fieldErrors(create.error);
-  const missing = [!v.name.trim() && 'the name', !v.mobile.trim() && 'the mobile'].filter(Boolean);
+  const missing = [!v.name.trim() && 'name', !v.mobile.trim() && 'mobile'].filter(Boolean);
   return (
     <Screen footer={
       <>
         {create.error && <Alert>{errorText(create.error)}</Alert>}
-        {missing.length > 0 && <Note style={{ textAlign: 'center' }}>To save, fill in {missing.join(' and ')}.</Note>}
+        {missing.length > 0 && <Note style={{ textAlign: 'center' }}>Missing: {missing.join(', ')}</Note>}
         <Button title="Create login" loading={create.isPending} disabled={missing.length > 0} onPress={() => create.mutate({ customerId: c.id, ...v })} />
         <LinkButton tone="muted" title="Back" onPress={onBack} disabled={create.isPending} />
       </>
     }>
       <Stack.Screen options={{ title: c.name }} />
-      <Heading>Add a login</Heading>
-      <Note>This person signs in to the customer app or the website with a one-time code sent to their mobile. No password needed.</Note>
+      <Heading>New login</Heading>
       <Card>
         <Input label="Person’s name" value={v.name} onChangeText={(name) => setV({ ...v, name })} error={fe.name} maxLength={120} />
-        <Input label="Mobile (gets the code)" keyboardType="phone-pad" value={v.mobile} onChangeText={(mobile) => setV({ ...v, mobile })} error={fe.mobile} maxLength={16} />
+        <Input label="Mobile" keyboardType="phone-pad" value={v.mobile} onChangeText={(mobile) => setV({ ...v, mobile })} error={fe.mobile} maxLength={16} />
         <Input label="Email (optional)" keyboardType="email-address" autoCapitalize="none" value={v.email} onChangeText={(email) => setV({ ...v, email })} error={fe.email} maxLength={200} />
       </Card>
     </Screen>
@@ -263,7 +258,7 @@ function AddressEditor({ c, draft, onBack, onDone }: { c: Customer; draft: Draft
   const refresh = () => utils.customers.get.invalidate({ id: c.id });
   const add = trpc.customers.addAddress.useMutation({ onSuccess: async () => { await refresh(); onDone('Address added ✓'); } });
   const upd = trpc.customers.updateAddress.useMutation({ onSuccess: async () => { await refresh(); onDone('Address saved ✓'); } });
-  const del = trpc.customers.removeAddress.useMutation({ onSuccess: async () => { await refresh(); onDone('Address removed.'); } });
+  const del = trpc.customers.removeAddress.useMutation({ onSuccess: async () => { await refresh(); onDone('Address removed ✓'); } });
   const m = d.id ? upd : add;
   const fe = subErrors(fieldErrors(m.error), 'address');
   const kind = d.kind === 'BILLING' ? 'billing' : 'delivery';
@@ -272,7 +267,7 @@ function AddressEditor({ c, draft, onBack, onDone }: { c: Customer; draft: Draft
     : add.mutate({ customerId: c.id, kind: d.kind, isDefault: d.isDefault, address: d.value }));
   return (
     <Screen footer={confirm ? (
-      <Confirm question="Remove this address?" detail="Invoices already made keep the address printed on them." yes="Yes, remove it" no="No, keep it"
+      <Confirm question="Remove this address?" yes="Yes, remove it" no="No, keep it"
         busy={del.isPending} error={del.error} onYes={() => del.mutate({ id: d.id! })} onNo={() => { del.reset(); setConfirm(false); }} />
     ) : (
       <>
@@ -282,14 +277,14 @@ function AddressEditor({ c, draft, onBack, onDone }: { c: Customer; draft: Draft
       </>
     )}>
       <Stack.Screen options={{ title: c.name }} />
-      <Heading>{d.id ? `Change ${kind} address` : `Add a ${kind} address`}</Heading>
+      <Heading>{d.id ? `Edit ${kind} address` : `New ${kind} address`}</Heading>
       <Card>
         <AddressFields full value={d.value} onChange={(value) => setD({ ...d, value })} errors={fe} />
-        <Check label={`Make this the main ${kind} address`} value={d.isDefault} onChange={(isDefault) => setD({ ...d, isDefault })} />
+        <Check label="Main address" value={d.isDefault} onChange={(isDefault) => setD({ ...d, isDefault })} />
       </Card>
       {!!d.id && (
         <Card style={{ paddingVertical: 4, gap: 0 }}>
-          <Action icon="trash-outline" title="Remove this address" danger onPress={() => setConfirm(true)} />
+          <Action icon="trash-outline" title="Remove address" danger onPress={() => setConfirm(true)} />
         </Card>
       )}
     </Screen>

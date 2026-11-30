@@ -33,12 +33,11 @@ export default function PowerGridScreen() {
           <ToneChip tone="ok" n={count('ok')} /><ToneChip tone="low" n={count('low')} /><ToneChip tone="out" n={count('out')} /><ToneChip tone="none" n={count('none')} />
         </View>
       </Card>
-      {!active.length ? <Card><Note style={{ textAlign: 'center' }}>No powers yet. Add them on the website (Products → this lens).</Note></Card> : (
+      {!active.length ? <Card><Note style={{ textAlign: 'center' }}>No powers yet</Note></Card> : (
         <>
-          {count('none') > 0 && <Check label={`Hide powers we don’t keep (${count('none')})`} value={hideNone} onChange={setHideNone} />}
+          {count('none') > 0 && <Check label={`Hide not kept (${count('none')})`} value={hideNone} onChange={setHideNone} />}
           <Card>
             <PowerGrid variants={shown} selected={sel} onSelect={setSel} />
-            <Note>Tap a power to see its batches.</Note>
           </Card>
         </>
       )}
@@ -58,19 +57,18 @@ export default function PowerGridScreen() {
               <Note>{b.expiryDate ? `${b.expired ? 'Expired' : 'Expires'} ${formatDate(b.expiryDate)}` : 'No expiry'}{b.serials.length ? ` · ${b.serials.join(', ')}` : ''}</Note>
             </View>
           ))}
-          {!v.batches.length && <Note>None in stock.</Note>}
+          {!v.batches.length && <Note>None in stock</Note>}
         </Card>
       )}
       {active.length > 0 && (
         <Card>
-          <H2>{toOrder.length ? `To reorder: ${toOrder.length} power${toOrder.length === 1 ? '' : 's'}` : short.length ? 'Nothing more to order' : 'Nothing to reorder'}</H2>
+          <H2>{toOrder.length ? `Reorder (${toOrder.length})` : 'Nothing to reorder'}</H2>
           {short.map((x) => (
             <Row key={x.id} style={{ justifyContent: 'space-between' }}>
               <Text style={{ fontWeight: '600', color: C.ink }}>{x.label ?? powerText(x)}</Text>
               <Text style={{ color: x.qty === 0 ? C.danger : C.warn }}>have {x.qty}{x.onOrder ? ` · ${x.onOrder} coming` : ''} · order <Text style={{ fontWeight: '800', color: C.ink }}>{x.toOrder || '—'}</Text></Text>
             </Row>
           ))}
-          <Note>{short.length ? 'Brings each power back to twice its reorder level, less what is already on order.' : 'Every power we keep is above its reorder level.'} Reorder levels are set on the website.</Note>
         </Card>
       )}
     </Screen>

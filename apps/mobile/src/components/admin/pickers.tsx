@@ -12,7 +12,7 @@ export interface Option { value: string; label: string; hint?: string }
  * Choose one from a list. Shows the current choice; tap to open the list (with a search box when
  * the list is long), tap an item to choose it and close.
  */
-export function Picker({ label, value, options, onChange, placeholder = 'Tap to choose', error, hint, disabled }: {
+export function Picker({ label, value, options, onChange, placeholder = 'Choose', error, hint, disabled }: {
   label: string; value: string; options: Option[]; onChange: (v: string) => void; placeholder?: string; error?: string | null; hint?: string; disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -36,7 +36,7 @@ export function Picker({ label, value, options, onChange, placeholder = 'Tap to 
           {shown.slice(0, 80).map((o) => (
             <Choice key={o.value || '-none-'} label={o.label} hint={o.hint} selected={o.value === value} onPress={() => { onChange(o.value); setOpen(false); setQ(''); }} />
           ))}
-          {shown.length > 80 && <Note>Type a few letters to find the rest.</Note>}
+          {shown.length > 80 && <Note>Type to find more</Note>}
           {!shown.length && <Note>Nothing matches “{q}”.</Note>}
           <LinkButton tone="muted" title="Close" onPress={() => setOpen(false)} />
         </Card>
@@ -48,10 +48,10 @@ export function Picker({ label, value, options, onChange, placeholder = 'Tap to 
 /** Indian state (decides CGST + SGST or IGST). `withUnset` adds the "not set yet" placeholder the company settings start with. */
 export function StatePicker({ value, onChange, error, label = 'State', withUnset }: { value: string; onChange: (v: string) => void; error?: string | null; label?: string; withUnset?: boolean }) {
   const options: Option[] = [
-    ...(withUnset ? [{ value: 'XX', label: 'Not set yet' }] : []),
+    ...(withUnset ? [{ value: 'XX', label: 'Not set' }] : []),
     ...INDIAN_STATES.map((st) => ({ value: st.code, label: `${st.name} (${st.code})` })),
   ];
-  return <Picker label={label} value={value} options={options} onChange={onChange} error={error} placeholder="Choose the state" />;
+  return <Picker label={label} value={value} options={options} onChange={onChange} error={error} placeholder="Choose state" />;
 }
 
 /** Quick starts, the same as the website's. */
@@ -68,7 +68,6 @@ export function PermissionPicker({ value, onChange }: { value: string[]; onChang
     <View style={{ gap: 12 }}>
       <Card>
         <H2>Quick start</H2>
-        <Note>Adds a usual set of ticks. You can still change each one below.</Note>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {PRESETS.map((p) => (
             <Pressable key={p.label} accessibilityRole="button" accessibilityLabel={`Add ${p.label}`} onPress={() => onChange([...new Set([...value, ...p.perms])])}
@@ -77,14 +76,13 @@ export function PermissionPicker({ value, onChange }: { value: string[]; onChang
             </Pressable>
           ))}
         </View>
-        {value.length > 0 && <LinkButton tone="danger" title="Untick everything" onPress={() => onChange([])} />}
+        {value.length > 0 && <LinkButton tone="danger" title="Clear all" onPress={() => onChange([])} />}
       </Card>
       {PERMISSION_GROUPS.map((g) => (
         <Card key={g.group} style={{ gap: 0 }}>
           <H2>{g.group}</H2>
           {g.permissions.map((p) => (
-            <Check key={p} label={PERMISSIONS[p].label} value={value.includes(p)} onChange={() => toggle(p)}
-              hint={p === 'VIEW_PRICES_MARGINS' ? 'Purchase cost, margins and every customer’s price' : undefined} />
+            <Check key={p} label={PERMISSIONS[p].label} value={value.includes(p)} onChange={() => toggle(p)} />
           ))}
         </Card>
       ))}

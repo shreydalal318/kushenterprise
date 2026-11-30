@@ -43,9 +43,9 @@ export function VoucherDetail({ id, saved }: { id: string; saved?: boolean }) {
       <div className="flex flex-col gap-4">
         {saved && v && !v.cancelled && <Alert tone="ok">Saved {v.vchType} {v.number} for ₹{formatINR(v.amount)}.</Alert>}
         {q.error && <Alert>{errorMessage(q.error)}</Alert>}
-        {v?.cancelled && <Alert tone="warn">Cancelled{v.cancelReason ? `: ${v.cancelReason}` : ''}. It stays for the record but counts nowhere.</Alert>}
-        {v && !v.manual && <Alert tone="info">Posted from a {SOURCE_NAME[v.sourceType ?? ''] ?? 'document'}; it changes only through that document.{src && <> <a href={src} className="font-semibold underline">Open it</a>.</>}</Alert>}
-        {v?.locked && v.manual && !v.cancelled && isOwner && <Alert tone="info">The books are locked up to {tallyDate(v.lockedUntil)}, so this voucher can't be cancelled.</Alert>}
+        {v?.cancelled && <Alert tone="warn">Cancelled{v.cancelReason ? `: ${v.cancelReason}` : ''}.</Alert>}
+        {v && !v.manual && <Alert tone="info">Posted from a {SOURCE_NAME[v.sourceType ?? ''] ?? 'document'}.{src && <> <a href={src} className="font-semibold underline">Open it</a></>}</Alert>}
+        {v?.locked && v.manual && !v.cancelled && isOwner && <Alert tone="info">Books locked up to {tallyDate(v.lockedUntil)}.</Alert>}
         <Card className="overflow-hidden">
           <CardHeader title="Particulars" description={v ? <>Amount <b className="text-ink">₹{formatINR(v.amount)}</b></> : undefined} />
           <Table minWidth={640}>
@@ -82,10 +82,10 @@ function CancelVoucher({ id, label, onClose, onDone }: { id: string; label: stri
   const m = trpc.accounts.vouchers.cancel.useMutation({ onSuccess: () => { void utils.books.invalidate(); onDone(); } });
   const fe = fieldErrors(m.error);
   return (
-    <Dialog open onClose={onClose} title={`Cancel ${label}?`} description="It stays in the Day Book marked cancelled, and drops out of every balance."
+    <Dialog open onClose={onClose} title={`Cancel ${label}?`}
       footer={<><Button variant="secondary" onClick={onClose}>Keep it</Button><Button variant="danger" loading={m.isPending} disabled={reason.trim().length < 5} onClick={() => m.mutate({ id, reason: reason.trim() })}>Cancel voucher</Button></>}>
       {m.error && !fe.reason && <div className="mb-3"><Alert>{errorMessage(m.error)}</Alert></div>}
-      <TextAreaField label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} error={fe.reason} hint="At least 5 characters, e.g. Entered twice" autoFocus />
+      <TextAreaField label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} error={fe.reason} placeholder="At least 5 characters" autoFocus />
     </Dialog>
   );
 }
@@ -96,31 +96,28 @@ export function VouchersHome() {
   const today = istDateString();
   const book = trpc.books.dayBook.useQuery({ from: addDays(today, -60), to: today }, { enabled: can('VIEW_ACCOUNTS') });
   const manual = (book.data?.rows ?? []).filter((r) => r.manual).reverse().slice(0, 50);
-  const kinds = [
-    ['PAYMENT', ArrowUpRight, 'Expenses and other money paid out'], ['RECEIPT', ArrowDownLeft, 'Other income, capital, loans received'],
-    ['CONTRA', ArrowLeftRight, 'Cash ⇄ bank, bank to bank'], ['JOURNAL', NotebookPen, 'Adjustments without cash or bank'],
-  ] as const;
+  const kinds = [['PAYMENT', ArrowUpRight], ['RECEIPT', ArrowDownLeft], ['CONTRA', ArrowLeftRight], ['JOURNAL', NotebookPen]] as const;
   return (
     <>
-      <PageHeader title="Vouchers" description="Payment, Receipt, Contra and Journal entered by hand. Sales, purchases, customer receipts and supplier payments post their own vouchers." />
+      <PageHeader title="Vouchers" />
       <BooksTabs />
       {can('MANAGE_ACCOUNTS') && (
         <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {kinds.map(([k, Icon, hint]) => (
-            <Link key={k} href={`${VOUCHERS}/new?type=${k}`} className="flex items-start gap-3 rounded-[var(--radius-card)] border border-line bg-white px-4 py-3 hover:border-teal hover:bg-aqua-50">
-              <Icon className="mt-0.5 size-5 text-teal-700" aria-hidden /><span><span className="block font-semibold">New {VOUCHER_TYPE_LABEL[k].toLowerCase()}</span><span className="block text-xs text-muted">{hint}</span></span>
+          {kinds.map(([k, Icon]) => (
+            <Link key={k} href={`${VOUCHERS}/new?type=${k}`} className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-white px-4 py-3 hover:border-teal hover:bg-aqua-50">
+              <Icon className="size-5 text-teal-700" aria-hidden /><span className="font-semibold">New {VOUCHER_TYPE_LABEL[k].toLowerCase()}</span>
             </Link>
           ))}
         </div>
       )}
       {can('VIEW_ACCOUNTS') && (
         <Card className="overflow-hidden">
-          <CardHeader title="Entered by hand (last 60 days)" actions={<Link href="/app/accounts/daybook" className="text-sm font-semibold text-teal-700 hover:underline">Day Book →</Link>} />
+          <CardHeader title="Manual vouchers" actions={<Link href="/app/accounts/daybook" className="text-sm font-semibold text-teal-700 hover:underline">Day Book →</Link>} />
           <Table minWidth={720}>
             <THead><tr><Th>Date</Th><Th>Particulars</Th><Th>Vch Type</Th><Th>Vch No.</Th><Th className="text-right">Amount</Th></tr></THead>
             <tbody>
               {!book.data && <LoadingRow cols={5} error={book.error} />}
-              {book.data && manual.length === 0 && <EmptyRow cols={5}>No vouchers entered by hand yet.</EmptyRow>}
+              {book.data && manual.length === 0 && <EmptyRow cols={5}>No vouchers yet</EmptyRow>}
               {manual.map((r) => (
                 <Tr key={r.id} className={r.cancelled ? 'text-muted' : ''}>
                   <Td className="whitespace-nowrap">{tallyDate(r.date)}</Td>

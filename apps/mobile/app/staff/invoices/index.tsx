@@ -35,7 +35,7 @@ export default function Invoices() {
   const cns = trpc.creditNotes.list.useQuery({ from, to }, { enabled: seesCredit && tab === 'credit', placeholderData: (prev) => prev });
   const pdf = usePdf();
   const title = <Stack.Screen options={{ title: 'Tax invoices' }} />;
-  if (!allowed) return <ListShell>{title}<View style={{ padding: 16 }}><Alert tone="warn">You can’t see invoices. Ask the owner to give you that permission.</Alert></View></ListShell>;
+  if (!allowed) return <ListShell>{title}<View style={{ padding: 16 }}><Alert tone="warn">You can’t see invoices.</Alert></View></ListShell>;
 
   const q = tab === 'invoices' ? list : cns;
   const refresh = () => { setPulling(true); void q.refetch().finally(() => setPulling(false)); };
@@ -55,12 +55,12 @@ export default function Invoices() {
       {showDates ? (
         <Card>
           <Row style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1 }}><Field label="From (YYYY-MM-DD)" value={range.from} onChangeText={(v) => setRange({ ...range, from: v })} keyboardType="numbers-and-punctuation" maxLength={10} placeholder="2026-04-01" error={badFrom ? 'Use YYYY-MM-DD' : null} /></View>
-            <View style={{ flex: 1 }}><Field label="To (YYYY-MM-DD)" value={range.to} onChangeText={(v) => setRange({ ...range, to: v })} keyboardType="numbers-and-punctuation" maxLength={10} placeholder="2027-03-31" error={badTo ? 'Use YYYY-MM-DD' : null} /></View>
+            <View style={{ flex: 1 }}><Field label="From" value={range.from} onChangeText={(v) => setRange({ ...range, from: v })} keyboardType="numbers-and-punctuation" maxLength={10} placeholder="YYYY-MM-DD" error={badFrom ? 'Use YYYY-MM-DD' : null} /></View>
+            <View style={{ flex: 1 }}><Field label="To" value={range.to} onChangeText={(v) => setRange({ ...range, to: v })} keyboardType="numbers-and-punctuation" maxLength={10} placeholder="YYYY-MM-DD" error={badTo ? 'Use YYYY-MM-DD' : null} /></View>
           </Row>
           <LinkButton tone="muted" title="Clear dates" onPress={() => { setRange({ from: '', to: '' }); setShowDates(false); }} />
         </Card>
-      ) : <LinkButton title="Show only some dates" icon={<Ionicons name="calendar-outline" size={18} color={C.teal700} />} onPress={() => setShowDates(true)} />}
+      ) : <LinkButton title="Dates" icon={<Ionicons name="calendar-outline" size={18} color={C.teal700} />} onPress={() => setShowDates(true)} />}
       {tab === 'invoices' && list.data && <P style={{ fontWeight: '600' }}>{`${list.data.length} invoice${list.data.length === 1 ? '' : 's'} · billed ${rupees(billed)} · to receive ${rupees(owed)}`}</P>}
       {!!pdf.error && <Alert>{pdf.error}</Alert>}
     </View>
@@ -77,7 +77,7 @@ export default function Invoices() {
       {q.error && !q.data ? <Failed padded error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : !q.data ? <Loading /> : tab === 'invoices' ? (
         <FlatList data={list.data ?? []} keyExtractor={(r) => r.id} contentContainerStyle={{ padding: 12, paddingTop: 4, gap: 10 }} keyboardShouldPersistTaps="handled"
           refreshing={pulling} onRefresh={refresh} ListHeaderComponent={filters}
-          ListEmptyComponent={<EmptyCard icon={term ? 'search-outline' : 'receipt-outline'} title={term ? `No invoices match “${term}”` : status || from || to ? 'No invoices with these filters' : 'No invoices yet'} hint={term ? 'Check the invoice number or the customer’s name.' : undefined} />}
+          ListEmptyComponent={<EmptyCard icon={term ? 'search-outline' : 'receipt-outline'} title={term ? `No invoices match “${term}”` : status || from || to ? 'No invoices found' : 'No invoices yet'} />}
           renderItem={({ item: r }) => {
             const cancelled = r.status === 'CANCELLED';
             return (
@@ -103,7 +103,7 @@ export default function Invoices() {
       ) : (
         <FlatList data={credits} keyExtractor={(c) => c.id} contentContainerStyle={{ padding: 12, paddingTop: 4, gap: 10 }} keyboardShouldPersistTaps="handled"
           refreshing={pulling} onRefresh={refresh} ListHeaderComponent={filters}
-          ListEmptyComponent={<EmptyCard icon={cnTerm ? 'search-outline' : 'return-down-back-outline'} title={cnTerm ? `No credit notes match “${search.trim()}”` : 'No credit notes'} hint={cnTerm ? undefined : 'A credit note is made from an invoice when goods come back.'} />}
+          ListEmptyComponent={<EmptyCard icon={cnTerm ? 'search-outline' : 'return-down-back-outline'} title={cnTerm ? `No credit notes match “${search.trim()}”` : 'No credit notes'} />}
           renderItem={({ item: c }) => (
             <Card>
               <Row style={{ justifyContent: 'space-between' }}>
@@ -111,7 +111,7 @@ export default function Invoices() {
                 <P style={{ fontWeight: '700' }}>{rupees(c.total)}</P>
               </Row>
               <P numberOfLines={2}>{c.customer.name}</P>
-              <Muted>{formatDate(c.date)} · {c.reason}{c.restock ? ' · put back in stock' : ''}</Muted>
+              <Muted>{formatDate(c.date)} · {c.reason}{c.restock ? ' · restocked' : ''}</Muted>
               <Row style={{ justifyContent: 'space-between' }}>
                 {c.invoice ? <LinkButton title={`Invoice ${c.invoice.number}`} onPress={() => router.push(`/staff/invoices/${c.invoice!.id}`)} /> : <View />}
                 <PdfPill label={`Open the PDF of credit note ${c.number}`} busy={pdf.busy === docPath('credit-note', c.id)} disabled={!!pdf.busy} onPress={() => void pdf.open(docPath('credit-note', c.id), `${c.number}.pdf`)} />

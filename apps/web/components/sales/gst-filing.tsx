@@ -37,10 +37,9 @@ export function GstFiling({ invoice }: { invoice: { id: string; number: string; 
         <div>
           <p className="font-medium text-navy">e-Invoice (IRN)</p>
           {invoice.irn ? (
-            <p className="mt-1 break-all text-xs text-muted">IRN {invoice.irn}<br />Ack {invoice.ackNo} · {invoice.ackDate ? formatDate(invoice.ackDate) : ''}. Printed on the PDF with the QR code.</p>
-          ) : !b2b ? <p className="mt-1 text-xs text-muted">Not needed: the buyer has no GSTIN (B2C).</p> : (
+            <p className="mt-1 break-all text-xs text-muted">IRN {invoice.irn}<br />Ack {invoice.ackNo} · {invoice.ackDate ? formatDate(invoice.ackDate) : ''}</p>
+          ) : !b2b ? <p className="mt-1 text-xs text-muted">Not needed (B2C)</p> : (
             <>
-              <p className="mt-1 text-xs text-muted">{cfg.data?.eInvoice.enabled ? 'Upload this JSON on the IRP (or through your GSP), then record the IRN here.' : 'Turn on e-invoicing in Settings → Integrations once your turnover requires it.'}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button size="sm" variant="secondary" onClick={() => void einvoiceJson()}><FileJson className="size-4" aria-hidden /> e-Invoice JSON</Button>
                 <Button size="sm" variant="secondary" onClick={() => setDialog('irn')}><QrCode className="size-4" aria-hidden /> Record IRN</Button>
@@ -51,9 +50,9 @@ export function GstFiling({ invoice }: { invoice: { id: string; number: string; 
         {issues && issues.length > 0 && <Alert tone="warn">Fix these first: {issues.join('; ')}</Alert>}
         <div className="border-t border-line pt-3">
           <p className="font-medium text-navy">E-way bill</p>
-          {invoice.ewayBillNo ? <p className="mt-1 text-xs text-muted">No. {invoice.ewayBillNo}{invoice.ewayBillDate ? ` dt. ${formatDate(invoice.ewayBillDate)}` : ''}. Printed on the invoice.</p> : (
+          {invoice.ewayBillNo ? <p className="mt-1 text-xs text-muted">No. {invoice.ewayBillNo}{invoice.ewayBillDate ? ` dt. ${formatDate(invoice.ewayBillDate)}` : ''}</p> : (
             <>
-              <p className="mt-1 text-xs text-muted">{needsEway ? `Required: invoice value ${rupees(invoice.grandTotal)} is above ${rupees(cfg.data?.ewayBill.thresholdValue ?? 50000)}.` : 'Usually not required below the threshold, but you can still prepare one.'}</p>
+              <p className="mt-1 text-xs text-muted">{needsEway ? `Required (above ${rupees(cfg.data?.ewayBill.thresholdValue ?? 50000)})` : 'Not required'}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button size="sm" variant="secondary" onClick={() => setDialog('eway')}><Truck className="size-4" aria-hidden /> E-way bill JSON</Button>
                 <Button size="sm" variant="secondary" onClick={() => setDialog('ewayNo')}>Record e-way bill no.</Button>
@@ -75,7 +74,7 @@ function IrnDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const m = trpc.integrations.recordIrn.useMutation({ onSuccess: async () => { await utils.invoices.invalidate(); onClose(); } });
   const fe = fieldErrors(m.error);
   return (
-    <Dialog open onClose={onClose} title="Record IRN" description="Copy these from the IRP / GSP response. They print on the invoice." size="md"
+    <Dialog open onClose={onClose} title="Record IRN" size="md"
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={m.isPending} onClick={() => m.mutate({ kind: 'invoice', id, ...v })}>Save</Button></>}>
       <div className="flex flex-col gap-3">
         <TextField label="IRN (64 characters)" value={v.irn} onChange={(e) => setV({ ...v, irn: e.target.value })} error={fe.irn} className="font-mono text-xs" />
@@ -101,7 +100,7 @@ function EwayDialog({ invoice, onClose }: { invoice: { id: string; number: strin
     } catch (e) { setErr(errorMessage(e as never)); }
   }
   return (
-    <Dialog open onClose={onClose} title="E-way bill JSON" description="Upload this on ewaybillgst.gov.in (Generate → Bulk), then record the number here." size="md"
+    <Dialog open onClose={onClose} title="E-way bill JSON" size="md"
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => void go()}>Download JSON</Button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField label="Mode" value={v.transMode} onChange={(e) => setV({ ...v, transMode: e.target.value })}><option value="1">Road</option><option value="2">Rail</option><option value="3">Air</option><option value="4">Ship</option></SelectField>

@@ -51,7 +51,7 @@ export function ProductForm({ product }: { product?: Product }) {
     setV((s) => ({ ...s, unit: settings.data.units.includes(s.unit) ? s.unit : settings.data.units[0] ?? s.unit, gstRate: settings.data.gstRates.includes(s.gstRate) ? s.gstRate : settings.data.gstRates[0] ?? s.gstRate }));
   }, [settings.data, product]);
 
-  if (!can('MANAGE_PRODUCTS')) return <Screen><Alert tone="warn">Adding or changing products needs the “Manage products” permission. Ask the owner.</Alert></Screen>;
+  if (!can('MANAGE_PRODUCTS')) return <Screen><Alert tone="warn">You can’t edit products.</Alert></Screen>;
   const failed = settings.error ?? categories.error;
   if (failed) return <Screen><Failed error={failed} onRetry={() => { void settings.refetch(); void categories.refetch(); }} /></Screen>;
   if (!settings.data || !categories.data) return <Loading />;
@@ -66,14 +66,14 @@ export function ProductForm({ product }: { product?: Product }) {
   const rp = rangePreview(range);
   const makeRange = !product && v.isLens && withRange;
   const missing = [
-    v.name.trim().length < 2 && 'write the product name',
-    v.code.trim().length < 2 && 'write the product code',
-    !v.categoryId && 'choose the category',
-    !isValidHsn(v.hsnCode.trim()) && 'write the HSN code (4, 6 or 8 digits)',
-    (!Number.isFinite(rate) || !Number.isFinite(mrp)) && 'write the prices as numbers',
-    rate > mrp && 'the selling rate can’t be above the MRP',
-    v.isLens && !v.lensType && 'choose the lens type',
-    makeRange && 'error' in rp && 'fix the powers to make',
+    v.name.trim().length < 2 && 'name',
+    v.code.trim().length < 2 && 'code',
+    !v.categoryId && 'category',
+    !isValidHsn(v.hsnCode.trim()) && 'HSN code (4, 6 or 8 digits)',
+    (!Number.isFinite(rate) || !Number.isFinite(mrp)) && 'prices as numbers',
+    rate > mrp && 'rate above MRP',
+    v.isLens && !v.lensType && 'lens type',
+    makeRange && 'error' in rp && 'powers',
   ].filter((x): x is string => !!x);
 
   function save() {
@@ -107,7 +107,7 @@ export function ProductForm({ product }: { product?: Product }) {
     <Screen footer={
       <>
         {m.error && <Alert>{readableError(m.error)}</Alert>}
-        {missing.length > 0 && <Note style={{ textAlign: 'center' }}>To save: {missing.join(', ')}.</Note>}
+        {missing.length > 0 && <Note style={{ textAlign: 'center' }}>Missing: {missing.join(', ')}</Note>}
         <Button title={product ? 'Save product' : makeRange && 'count' in rp ? `Create product with ${rp.count} powers` : 'Create product'} loading={m.isPending} disabled={missing.length > 0} onPress={save} />
       </>
     }>
@@ -115,14 +115,13 @@ export function ProductForm({ product }: { product?: Product }) {
         <H2>Basics</H2>
         <Field label="Product name" value={v.name} onChangeText={(x) => set('name', x)} maxLength={160} />
         <Field label="Product code" autoCapitalize="characters" autoCorrect={false} value={v.code} onChangeText={(x) => set('code', x.toUpperCase())} maxLength={30} />
-        <Note>Letters, numbers, - / _ only. Lens power codes are made from it, e.g. CODE-+21.50.</Note>
         <Field label="Model (optional)" value={v.model} onChangeText={(x) => set('model', x)} maxLength={80} />
-        <PickList label="Category" value={v.categoryId} placeholder="Choose the category" items={categories.data.map((c) => ({ id: c.id, label: c.name }))} onChange={onCategory} />
+        <PickList label="Category" value={v.categoryId} placeholder="Choose category" items={categories.data.map((c) => ({ id: c.id, label: c.name }))} onChange={onCategory} />
         <PickList label="Brand / manufacturer" value={v.brandId} none="No brand" items={(brands.data ?? []).map((b) => ({ id: b.id, label: b.name, hint: b.manufacturer ?? undefined }))} onChange={(id) => set('brandId', id)} />
         {!brandForm ? (
           <>
             <Done message={brandAdded} onShown={() => setBrandAdded(null)} />
-            <View style={{ alignItems: 'flex-start' }}><LinkButton title="Add a new brand" onPress={() => { addBrand.reset(); setBrandAdded(null); setBrandForm({ name: '', manufacturer: '' }); }} /></View>
+            <View style={{ alignItems: 'flex-start' }}><LinkButton title="Add brand" onPress={() => { addBrand.reset(); setBrandAdded(null); setBrandForm({ name: '', manufacturer: '' }); }} /></View>
           </>
         ) : (
           <Card style={{ backgroundColor: C.canvas }}>
@@ -130,43 +129,42 @@ export function ProductForm({ product }: { product?: Product }) {
             <Field label="Manufacturer (optional)" value={brandForm.manufacturer} onChangeText={(x) => setBrandForm({ ...brandForm, manufacturer: x })} maxLength={120} />
             {addBrand.error && <Alert>{readableError(addBrand.error)}</Alert>}
             <Button variant="secondary" title="Add brand" loading={addBrand.isPending} disabled={brandForm.name.trim().length < 2}
-              onPress={() => addBrand.mutate({ name: brandForm.name.trim(), manufacturer: brandForm.manufacturer.trim() || null }, { onSuccess: (b) => { void utils.brands.list.invalidate(); set('brandId', b.id); setBrandForm(null); setBrandAdded(`Brand ${b.name} added ✓ and chosen.`); } })} />
-            <LinkButton tone="muted" title="Never mind" onPress={() => setBrandForm(null)} />
+              onPress={() => addBrand.mutate({ name: brandForm.name.trim(), manufacturer: brandForm.manufacturer.trim() || null }, { onSuccess: (b) => { void utils.brands.list.invalidate(); set('brandId', b.id); setBrandForm(null); setBrandAdded(`Brand ${b.name} added ✓`); } })} />
+            <LinkButton tone="muted" title="Cancel" onPress={() => setBrandForm(null)} />
           </Card>
         )}
         <Field label="Description (optional)" value={v.description} onChangeText={(x) => set('description', x)} multiline maxLength={4000} />
       </Card>
 
       <Card>
-        <H2>Tax and prices</H2>
+        <H2>Tax & prices</H2>
         <Field label="HSN code" keyboardType="number-pad" value={v.hsnCode} onChangeText={(x) => set('hsnCode', x.replace(/\D/g, ''))} maxLength={8} />
         <Note>GST rate</Note>
         <Pills options={settings.data.gstRates.map((r) => [r, `${r}%`] as [number, string])} value={v.gstRate} onChange={(r) => set('gstRate', r)} />
         <Note>Unit</Note>
         <Pills options={settings.data.units.map((u) => [u, u] as [string, string])} value={v.unit} onChange={(u) => set('unit', u)} />
-        <Field label="Our selling rate (₹)" keyboardType="decimal-pad" value={v.defaultRate} onChangeText={(x) => set('defaultRate', decimalText(x))} maxLength={12} error={rate > mrp ? 'Can’t be above the MRP' : null} />
+        <Field label="Selling rate (₹)" keyboardType="decimal-pad" value={v.defaultRate} onChangeText={(x) => set('defaultRate', decimalText(x))} maxLength={12} error={rate > mrp ? 'Above MRP' : null} />
         <Field label="MRP (₹)" keyboardType="decimal-pad" value={v.mrp} onChangeText={(x) => set('mrp', decimalText(x))} maxLength={12} />
         {showCost && <Field label="Purchase cost (₹)" keyboardType="decimal-pad" value={v.purchaseCost} onChangeText={(x) => set('purchaseCost', decimalText(x))} maxLength={12} />}
-        {showCost && <Note>{margin != null ? `Margin at our selling rate: ${margin}%` : 'Only people who can see costs see this.'}</Note>}
-        <Field label="Reorder level (optional)" keyboardType="number-pad" value={v.reorderLevel} onChangeText={(x) => set('reorderLevel', x.replace(/\D/g, ''))} maxLength={6} />
-        <Note>Blank uses the usual level ({settings.data.defaultReorderLevel}). Special prices for customers are set under Pricing.</Note>
+        {showCost && margin != null && <Note>{`Margin ${margin}%`}</Note>}
+        <Field label="Reorder level (optional)" placeholder={`Default ${settings.data.defaultReorderLevel}`} keyboardType="number-pad" value={v.reorderLevel} onChangeText={(x) => set('reorderLevel', x.replace(/\D/g, ''))} maxLength={6} />
       </Card>
 
       <Card>
         <H2>Lens</H2>
-        <Check label="This is a lens" hint="Lenses have one entry per power, each with its own stock and barcode." value={v.isLens} onChange={(x) => set('isLens', x)} />
+        <Check label="This is a lens" value={v.isLens} onChange={(x) => set('isLens', x)} />
         {v.isLens && (
           <>
             <Note>Lens type</Note>
             <Pills options={LENS_TYPES.map((t) => [t, LENS_TYPE_LABELS[t]] as [LensType, string])} value={v.lensType} onChange={(t) => set('lensType', t)} />
             <Field label="Material (optional)" placeholder="Hydrophobic acrylic" value={v.material} onChangeText={(x) => set('material', x)} maxLength={80} />
             <Field label="A-constant (optional)" placeholder="118.70" keyboardType="decimal-pad" value={v.aConstant} onChangeText={(x) => set('aConstant', decimalText(x))} maxLength={7} />
-            <Field label="Optic size in mm (optional)" placeholder="6.00" keyboardType="decimal-pad" value={v.opticSizeMm} onChangeText={(x) => set('opticSizeMm', decimalText(x))} maxLength={6} />
-            <Field label="Overall length in mm (optional)" placeholder="13.00" keyboardType="decimal-pad" value={v.overallLenMm} onChangeText={(x) => set('overallLenMm', decimalText(x))} maxLength={6} />
-            <Check label="Comes in a preloaded injector" value={!!v.preloaded} onChange={(x) => set('preloaded', x)} />
+            <Field label="Optic size mm (optional)" placeholder="6.00" keyboardType="decimal-pad" value={v.opticSizeMm} onChangeText={(x) => set('opticSizeMm', decimalText(x))} maxLength={6} />
+            <Field label="Overall length mm (optional)" placeholder="13.00" keyboardType="decimal-pad" value={v.overallLenMm} onChangeText={(x) => set('overallLenMm', decimalText(x))} maxLength={6} />
+            <Check label="Preloaded injector" value={!!v.preloaded} onChange={(x) => set('preloaded', x)} />
             {!product && (
               <>
-                <Check label="Make its powers now" hint="You can also add powers later." value={withRange} onChange={setWithRange} />
+                <Check label="Make powers now" value={withRange} onChange={setWithRange} />
                 {withRange && <PowerRangeFields value={range} onChange={setRange} lensType={v.lensType} />}
               </>
             )}
@@ -177,9 +175,9 @@ export function ProductForm({ product }: { product?: Product }) {
       <Card>
         <H2>Tracking</H2>
         <Check label="Track batch / lot number" value={v.trackBatch} onChange={(x) => set('trackBatch', x)} />
-        <Check label="Track expiry date" hint="The batch that expires first is picked first." value={v.trackExpiry} onChange={(x) => set('trackExpiry', x)} />
-        <Check label="Track a serial number for each unit" hint="Most lenses have their own serial number." value={v.trackSerial} onChange={(x) => set('trackSerial', x)} />
-        <Check label="Show on the website catalogue" hint="Prices are never shown publicly." value={v.showOnWebsite} onChange={(x) => set('showOnWebsite', x)} />
+        <Check label="Track expiry date" value={v.trackExpiry} onChange={(x) => set('trackExpiry', x)} />
+        <Check label="Track serial number" value={v.trackSerial} onChange={(x) => set('trackSerial', x)} />
+        <Check label="Show on website" value={v.showOnWebsite} onChange={(x) => set('showOnWebsite', x)} />
       </Card>
     </Screen>
   );

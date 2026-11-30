@@ -16,7 +16,7 @@ export function StockNote({ line }: { line?: Shortfall['lines'][number] }) {
   if (!line || line.backorder === 0) return null;
   return (
     <Small style={{ color: line.short === 0 ? C.ok : line.toOrder > 0 ? C.danger : C.warn }}>
-      In stock {line.available}{line.short > 0 ? ` · ${line.short} more needed` : ''}{line.onOrder > 0 ? ` · ${line.onOrder} ordered from supplier` : ''}
+      In stock {line.available}{line.short > 0 ? ` · short ${line.short}` : ''}{line.onOrder > 0 ? ` · on order ${line.onOrder}` : ''}
     </Small>
   );
 }
@@ -27,7 +27,7 @@ export function LinkedPos({ s }: { s: Shortfall }) {
   if (!pos.length) return null;
   return (
     <>
-      <H2>Ordered from supplier</H2>
+      <H2>Purchase orders</H2>
       <Card>
         {pos.map((p) => (
           <Row key={p.id} style={{ justifyContent: 'space-between' }}>
@@ -40,11 +40,11 @@ export function LinkedPos({ s }: { s: Shortfall }) {
   );
 }
 
-function Check({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
+function Check({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: value }} accessibilityLabel={label} onPress={() => onChange(!value)} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', paddingVertical: 4 }}>
       <Ionicons name={value ? 'checkbox' : 'square-outline'} size={22} color={C.teal700} />
-      <View style={{ flex: 1 }}><P>{label}</P>{hint ? <Small>{hint}</Small> : null}</View>
+      <P style={{ flex: 1 }}>{label}</P>
     </Pressable>
   );
 }
@@ -63,7 +63,7 @@ export function OrderFromSupplier({ s, onClose }: { s: Shortfall; onClose: () =>
     void utils.orders.invalidate(); void utils.purchaseOrders.invalidate();
     // Say it in the middle of the screen and go straight back to the order.
     const n = r.purchaseOrders.length;
-    showDone(`${n === 1 ? 'Purchase order' : `${n} purchase orders`} ${v.send ? 'sent' : 'saved as draft'}`, `${r.purchaseOrders.map((p) => p.number).join(', ')}${v.tellCustomer ? ' · the customer has been told' : ''}`);
+    showDone(`${n === 1 ? 'Purchase order' : `${n} purchase orders`} ${v.send ? 'sent' : 'saved as draft'}`, `${r.purchaseOrders.map((p) => p.number).join(', ')}${v.tellCustomer ? ' · customer told' : ''}`);
     onClose();
   } });
   const items = lines.map((l) => ({ variantId: l.variantId, qty: Math.floor(Number(rows[l.variantId]?.qty) || 0), supplierId: rows[l.variantId]?.supplierId ?? '' })).filter((i) => i.qty > 0);
@@ -76,8 +76,7 @@ export function OrderFromSupplier({ s, onClose }: { s: Shortfall; onClose: () =>
     const n = create.data.purchaseOrders.length;
     return (
       <Card>
-        <Alert tone="ok">{n === 1 ? 'One PO was' : `${n} POs were`} {send ? 'raised and marked as sent' : 'saved as drafts'}: {create.data.purchaseOrders.map((p) => p.number).join(', ')}.{tell ? ' The customer has been told.' : ''}</Alert>
-        <Small>Share the PO PDF with the supplier from the web app. The team is alerted here when the goods are received.</Small>
+        <Alert tone="ok">{`${create.data.purchaseOrders.map((p) => p.number).join(', ')} · ${send ? 'sent' : n === 1 ? 'draft' : 'drafts'}`}</Alert>
         <Button title="Done" onPress={onClose} />
       </Card>
     );
@@ -86,12 +85,11 @@ export function OrderFromSupplier({ s, onClose }: { s: Shortfall; onClose: () =>
   return (
     <Card>
       <H2>Order from supplier</H2>
-      <Small>One PO per supplier at the last purchase rate, linked to this order.</Small>
       {lines.map((l) => (
         <View key={l.variantId} style={{ gap: 6, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.line }}>
           <P style={{ fontWeight: '600' }}>{l.name} <Small>{l.label ?? l.sku}</Small></P>
-          <Small>In stock {l.available} · short {l.short}{l.onOrder ? ` · ${l.onOrder} already on PO` : ''}</Small>
-          <Field label={`Order qty for ${l.name}`} keyboardType="number-pad" value={rows[l.variantId]?.qty ?? ''} onChangeText={(v) => set(l.variantId, { qty: v.replace(/\D/g, '') })} />
+          <Small>In stock {l.available} · short {l.short}{l.onOrder ? ` · on order ${l.onOrder}` : ''}</Small>
+          <Field label="Order qty" accessibilityLabel={`Order qty for ${l.name}`} keyboardType="number-pad" value={rows[l.variantId]?.qty ?? ''} onChangeText={(v) => set(l.variantId, { qty: v.replace(/\D/g, '') })} />
           <Pressable accessibilityRole="button" accessibilityLabel={`Supplier for ${l.name}`} onPress={() => setPicking(picking === l.variantId ? null : l.variantId)}
             style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 10, borderRadius: 10, borderWidth: 1, borderColor: rows[l.variantId]?.supplierId ? C.line : C.warn }}>
             <P>{rows[l.variantId]?.supplierId ? `${name(rows[l.variantId]!.supplierId)}${rows[l.variantId]!.supplierId === l.usualSupplier?.id ? ' (usual)' : ''}` : 'Choose supplier'}</P>
@@ -105,10 +103,10 @@ export function OrderFromSupplier({ s, onClose }: { s: Shortfall; onClose: () =>
           ))}
         </View>
       ))}
-      <Field label="Expected by (optional, YYYY-MM-DD)" placeholder="2026-12-01" value={expected} onChangeText={setExpected} error={badDate ? 'Use YYYY-MM-DD' : null} />
-      <Check label="Mark as sent now" hint="Untick to keep it as a draft." value={send} onChange={setSend} />
-      <Check label="Tell the customer" hint={`“Being ordered from the manufacturer${expected && !badDate ? `, expected by ${formatDate(expected)}` : ''}.”`} value={tell} onChange={setTell} />
-      {missing && <Alert tone="warn">Choose a supplier for every item you are ordering.</Alert>}
+      <Field label="Expected by (optional)" placeholder="YYYY-MM-DD" value={expected} onChangeText={setExpected} error={badDate ? 'Use YYYY-MM-DD' : null} />
+      <Check label="Mark as sent now" value={send} onChange={setSend} />
+      <Check label="Tell the customer" value={tell} onChange={setTell} />
+      {missing && <Alert tone="warn">Choose a supplier for each item.</Alert>}
       {create.error && <Alert>{errorText(create.error)}</Alert>}
       <Button title={send ? 'Raise & mark sent' : 'Save as draft'} disabled={!items.length || missing || badDate} loading={create.isPending}
         onPress={() => create.mutate({ orderId: s.orderId, items, expectedDate: expected || null, send, tellCustomer: tell })} />

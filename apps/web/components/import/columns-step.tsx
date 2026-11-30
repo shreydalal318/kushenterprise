@@ -53,15 +53,14 @@ export function ColumnsStep({ kind, parsed, headerRow, mapping, source, options,
     return (
       <tr key={f.key} className="border-t border-line align-top">
         <td className="py-2.5 pl-5 pr-3">
-          <span className="font-medium text-ink">{f.label}</span>{f.required && <span className="text-danger" aria-label="required"> *</span>}
-          {f.hint && <p className="mt-0.5 max-w-xs text-xs text-muted">{f.hint}</p>}
+          <span className="font-medium text-ink" title={f.hint ?? undefined}>{f.label}</span>{f.required && <span className="text-danger" aria-label="required"> *</span>}
         </td>
         <td className="px-3 py-2.5">
           <select aria-label={`Column for ${f.label}`} value={col ?? ''} onChange={(e) => setField(key, e.target.value === '' ? null : Number(e.target.value))}
             className={cn('h-9 w-full min-w-48 rounded-lg border bg-white px-2 text-sm', f.required && col == null ? 'border-danger' : 'border-line')}>
             <option value="">— not in this file —</option>
             {headers.map((h, i) => (
-              <option key={i} value={i} disabled={isAutoColumn(h)}>{colLetter(i)} · {h || '(no header)'}{isAutoColumn(h) ? ' (worked out by Excel, never imported)' : ''}</option>
+              <option key={i} value={i} disabled={isAutoColumn(h)}>{colLetter(i)} · {h || '(no header)'}{isAutoColumn(h) ? ' (auto, skipped)' : ''}</option>
             ))}
           </select>
         </td>
@@ -74,7 +73,7 @@ export function ColumnsStep({ kind, parsed, headerRow, mapping, source, options,
   return (
     <div className="flex flex-col gap-5">
       <Card>
-        <CardHeader title="Which row has the column names?" description={`Pick the row with the headings; everything below it is read as data. ${parsed.sheets.length > 1 ? 'This file has several sheets: choose the one to import.' : ''}`}
+        <CardHeader title="Header row"
           actions={parsed.sheets.length > 1 ? (
             <select aria-label="Sheet" value={parsed.sheet} disabled={busy} onChange={(e) => onSheet(e.target.value)} className="h-9 rounded-lg border border-line bg-white px-2 text-sm">
               {parsed.sheets.map((s) => <option key={s.name} value={s.name}>{s.name} ({s.rows} rows)</option>)}
@@ -99,20 +98,20 @@ export function ColumnsStep({ kind, parsed, headerRow, mapping, source, options,
             </tbody>
           </table>
         </div>
-        <p className="border-t border-line px-5 py-2 text-xs text-muted">{data.length.toLocaleString('en-IN')} data row(s) below the heading row{parsed.rows.length > 15 ? ' (first 15 rows of the sheet shown)' : ''}.</p>
+        <p className="border-t border-line px-5 py-2 text-xs text-muted">{data.length.toLocaleString('en-IN')} data row(s)</p>
       </Card>
 
       <Card className="overflow-hidden">
-        <CardHeader title="Match the columns" description={parsed.remembered ? 'Columns with the same headings as your last import are matched the same way. Check every match before going on.' : 'We matched the columns by their headings. Check every match before going on.'} />
+        <CardHeader title="Columns" />
         <div className="overflow-x-auto">
           <table className="w-full text-sm" style={{ minWidth: 720 }}>
             <thead className="bg-canvas text-left text-xs uppercase tracking-wide text-muted">
-              <tr><th className="py-2 pl-5 pr-3 font-medium">Field</th><th className="px-3 py-2 font-medium">Column in your file</th><th className="px-3 py-2 font-medium">Sample values</th><th className="py-2 pl-3 pr-5 font-medium" /></tr>
+              <tr><th className="py-2 pl-5 pr-3 font-medium">Field</th><th className="px-3 py-2 font-medium">Column</th><th className="px-3 py-2 font-medium">Sample values</th><th className="py-2 pl-3 pr-5 font-medium" /></tr>
             </thead>
             <tbody>
               {main.map(fieldRow)}
               {forNew.length > 0 && (
-                <tr className="border-t border-line bg-canvas"><td colSpan={4} className="px-5 py-2 text-xs font-medium uppercase tracking-wide text-muted">Only used to create items that are not in the system yet</td></tr>
+                <tr className="border-t border-line bg-canvas"><td colSpan={4} className="px-5 py-2 text-xs font-medium uppercase tracking-wide text-muted">For new items only</td></tr>
               )}
               {forNew.map(fieldRow)}
             </tbody>
@@ -122,14 +121,14 @@ export function ColumnsStep({ kind, parsed, headerRow, mapping, source, options,
       </Card>
 
       <Card>
-        <CardHeader title="How the file is laid out" />
+        <CardHeader title="Layout" />
         <CardBody className="grid gap-1 sm:grid-cols-2">
-          <Checkbox label="Item names include the lens power" description='Marg keeps one item per power ("SN60WF +21.50 D"): the power is split off so the rows become powers of one lens. Only when there is no Power column.'
+          <Checkbox label="Item names include the lens power"
             checked={!!options.powerInName} onChange={(e) => onOptions({ ...options, powerInName: e.target.checked })} />
-          <Checkbox label="Item name only on the first row" description="Rows below an item with an empty name belong to that item (grouped reports). A heading row without a batch is left out."
+          <Checkbox label="Item name only on the first row"
             checked={!!options.fillDown} onChange={(e) => onOptions({ ...options, fillDown: e.target.checked, batchUnderItem: e.target.checked ? false : options.batchUnderItem })} />
           {kind === 'stock' && (
-            <Checkbox label="Batches are listed under each item (TallyPrime)" description="The item column holds the item, then its batches below it. Items must already be in the system."
+            <Checkbox label="Batches are listed under each item (TallyPrime)"
               checked={!!options.batchUnderItem} onChange={(e) => onOptions({ ...options, batchUnderItem: e.target.checked, fillDown: e.target.checked ? false : options.fillDown })} />
           )}
         </CardBody>
@@ -137,15 +136,15 @@ export function ColumnsStep({ kind, parsed, headerRow, mapping, source, options,
 
       {kind === 'stock' && (
         <Card>
-          <CardHeader title="Opening stock details" description="The stock in this file is what you had on this date. Importing again for the same date replaces what the earlier import of that date created for the same items." />
+          <CardHeader title="Opening stock" />
           <CardBody className="grid gap-4 sm:grid-cols-3">
             <TextField label="Stock as on" type="date" value={stock.asOn} max={istDateString()} onChange={(e) => onStock({ ...stock, asOn: e.target.value })} />
-            <SelectField label="Location" hint="Used for rows without a location column value" value={stock.locationId} onChange={(e) => onStock({ ...stock, locationId: e.target.value })}>
+            <SelectField label="Location" value={stock.locationId} onChange={(e) => onStock({ ...stock, locationId: e.target.value })}>
               {locations.length === 0 && <option value="">Main store (default)</option>}
               {locations.map((l) => <option key={l.id} value={l.isDefault ? '' : l.id}>{l.name}{l.isDefault ? ' (default)' : ''}</option>)}
             </SelectField>
             {canCreateItems && (
-              <Checkbox className="self-end" label="Create these items too" description="Items not in the system are created from the item columns of this file. (Missing powers of a lens you already have are always added.)"
+              <Checkbox className="self-end" label="Create these items too"
                 checked={stock.createMissing} onChange={(e) => onStock({ ...stock, createMissing: e.target.checked })} />
             )}
           </CardBody>

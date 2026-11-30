@@ -31,9 +31,8 @@ export function DevQuickLogin({ className }: { className?: string }) {
   return (
     <Card className={cn('border-amber-300 bg-amber-50 p-4', className)}>
       <div className="flex items-center gap-2 text-sm font-semibold text-amber-900">
-        <Zap className="size-4" aria-hidden /> Quick login (demo)
+        <Zap className="size-4" aria-hidden /> Quick login
       </div>
-      <p className="mt-1 text-xs text-amber-800">Click anyone to see the app as them. No password or OTP needed.</p>
       <div className="mt-3 grid gap-2">
         {users.data.map((u) => {
           const { label, Icon } = kind(u);

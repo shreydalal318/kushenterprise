@@ -22,7 +22,7 @@ export function BrandSelect({ value, onChange, error, canCreate }: { value: stri
         onChange={(e) => (e.target.value === '__new' ? setOpen(true) : onChange(e.target.value || null))}>
         <option value="">— None —</option>
         {brands.data?.map((b) => <option key={b.id} value={b.id}>{b.name}{b.manufacturer ? ` (${b.manufacturer})` : ''}</option>)}
-        {canCreate && <option value="__new">+ Add a new brand…</option>}
+        {canCreate && <option value="__new">+ New brand…</option>}
       </SelectField>
       <Dialog open={open} onClose={() => setOpen(false)} title="New brand" size="sm"
         footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button loading={create.isPending} onClick={() => create.mutate({ name, manufacturer })}>Add brand</Button></>}>

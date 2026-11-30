@@ -17,7 +17,7 @@ export default function Suppliers() {
   const term = useDebounced(search);
   const [pulling, setPulling] = useState(false);
   const q = trpc.suppliers.list.useQuery({ q: term || undefined, includeInactive: true }, { enabled: allowed, placeholderData: (p) => p });
-  if (!allowed) return <NoAccess title="Suppliers">Suppliers need the “Create purchase orders”, “Manage stock” or “View prices” permission. Ask the owner.</NoAccess>;
+  if (!allowed) return <NoAccess title="Suppliers">You can’t see suppliers.</NoAccess>;
   return (
     <ListScreen
       top={
@@ -31,7 +31,7 @@ export default function Suppliers() {
       footer={can('CREATE_PURCHASE_ORDERS') && <Button title="New supplier" icon={<Ionicons name="add" size={22} color={C.white} />} onPress={() => router.push('/staff/suppliers/new')} />}
       data={q.data ?? []} keyExtractor={(s) => s.id}
       refreshing={pulling} onRefresh={() => { setPulling(true); void q.refetch().finally(() => setPulling(false)); }}
-      ListEmptyComponent={q.data && !q.isPlaceholderData ? <EmptyCard icon="business-outline" title={term ? `No supplier matches “${term}”` : 'No suppliers yet'} hint={term ? 'Try part of the name or the GSTIN.' : can('CREATE_PURCHASE_ORDERS') ? 'Tap New supplier to add the first one.' : undefined} /> : undefined}
+      ListEmptyComponent={q.data && !q.isPlaceholderData ? <EmptyCard icon="business-outline" title={term ? `No supplier matches “${term}”` : 'No suppliers yet'} /> : undefined}
       renderItem={({ item: s }) => (
         <TapCard label={`${s.name}${s.isActive ? '' : ', inactive'}`} onPress={() => router.push(`/staff/suppliers/${s.id}`)} style={!s.isActive ? { opacity: 0.75 } : undefined}>
           <Row style={{ alignItems: 'flex-start' }}>

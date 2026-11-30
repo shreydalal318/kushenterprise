@@ -3,7 +3,7 @@ import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { HandlerTag, StaffStatusBadge, staffStatus, StepDots, stepOf, SurgeryChip, surgeryIn } from '@/components/status';
-import { Alert, Button, Card, Loading, P, Row, s, Small, Tabs } from '@/components/ui';
+import { Alert, Button, Card, Loading, P, Row, s, Tabs } from '@/components/ui';
 import { useAuth, useCan } from '@/lib/auth';
 import { errorText, rupees } from '@/lib/format';
 import { C, R } from '@/lib/theme';
@@ -62,7 +62,7 @@ export function Orders() {
           <Pressable accessibilityRole="button" onPress={() => setUnassignedFirst(!unassignedFirst)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: R.md, backgroundColor: C.warn50, opacity: pressed ? 0.7 : 1 })}>
             <Ionicons name="person-add-outline" size={18} color={C.warn} />
-            <Text style={{ flex: 1, color: C.warn, fontSize: 15, fontWeight: '600' }}>{unassigned === 1 ? '1 order is not assigned' : `${unassigned} orders are not assigned`}</Text>
+            <Text style={{ flex: 1, color: C.warn, fontSize: 15, fontWeight: '600' }}>{`Not assigned (${unassigned})`}</Text>
             <Text style={{ color: C.warn, fontSize: 14, fontWeight: '700' }}>{unassignedFirst ? 'Undo' : 'Show first'}</Text>
           </Pressable>
         )}
@@ -75,10 +75,7 @@ export function Orders() {
         ListEmptyComponent={settled ? (
           <Card style={{ alignItems: 'center', paddingVertical: 28 }}>
             <Ionicons name={term ? 'search-outline' : tab === 'todo' ? 'checkmark-done-circle-outline' : 'file-tray-outline'} size={36} color={C.teal700} />
-            <P style={{ fontWeight: '700', textAlign: 'center' }}>{term ? `No orders match “${term}”` : tab === 'todo' ? 'No orders to do' : 'No delivered orders yet'}</P>
-            <Small style={{ textAlign: 'center' }}>
-              {term ? 'Check the order number or the customer’s name.' : tab === 'done' ? 'Orders show up here once they are delivered.' : can('CREATE_ORDERS') ? 'All caught up. Tap New order when a doctor calls.' : 'All caught up. New orders show up here.'}
-            </Small>
+            <P style={{ fontWeight: '700', textAlign: 'center' }}>{term ? `No orders match “${term}”` : tab === 'todo' ? 'Nothing to do' : 'No orders yet'}</P>
           </Card>
         ) : undefined}
         renderItem={({ item: o }) => {

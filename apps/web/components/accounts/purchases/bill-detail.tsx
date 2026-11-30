@@ -39,9 +39,9 @@ export function PurchaseBillDetail({ id, saved }: { id: string; saved: boolean }
           {!cancelled && b.due > 0 && can('MANAGE_ACCOUNTS') && <LinkButton href={`${PAYMENTS}/new?supplier=${b.supplier.id}&bill=${b.id}`}><Wallet className="size-4" aria-hidden /> Pay this bill</LinkButton>}
           {!cancelled && !b.isOpening && isOwner && <Button variant="danger" onClick={() => setCancelling(true)}><Ban className="size-4" aria-hidden /> Cancel bill</Button>}
         </div>} />
-      {saved && <Alert tone="ok">Bill saved and posted to the books as Purchase voucher {b.number}.{b.due > 0 ? ' Pay it from here when it is due.' : ''}</Alert>}
-      {cancelled && <Alert>Cancelled{b.cancelledAt ? ` on ${formatDateTime(b.cancelledAt)}` : ''}: {b.cancelReason}. Its voucher stays for the record and is left out of all balances.</Alert>}
-      {b.isOpening && <Alert tone="info">Opening bill brought over from Tally: it is part of the supplier’s opening balance, so it has no items and no voucher here. Payments can be applied to it.</Alert>}
+      {saved && <Alert tone="ok">Bill saved as Purchase voucher {b.number}.</Alert>}
+      {cancelled && <Alert>Cancelled{b.cancelledAt ? ` on ${formatDateTime(b.cancelledAt)}` : ''}: {b.cancelReason}.</Alert>}
+      {b.isOpening && <Alert tone="info">Opening bill from Tally.</Alert>}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card className="px-4 py-3"><p className="text-xs text-muted">Bill amount</p><p className="text-xl font-semibold">{rupees(b.grandTotal)}</p></Card>
@@ -90,11 +90,11 @@ export function PurchaseBillDetail({ id, saved }: { id: string; saved: boolean }
       )}
 
       <Card className="overflow-hidden">
-        <CardHeader title="Payments applied" description={b.due > 0 && !cancelled ? `${rupees(b.due)} still to pay` : undefined} />
+        <CardHeader title="Payments applied" description={b.due > 0 && !cancelled ? `${rupees(b.due)} pending` : undefined} />
         <Table minWidth={640}>
           <THead><tr><Th>Payment voucher</Th><Th>Date</Th><Th>Paid by</Th><Th>From</Th><Th className="text-right">Applied</Th></tr></THead>
           <tbody>
-            {b.payments.length === 0 && <EmptyRow cols={5}>Nothing paid against this bill yet.</EmptyRow>}
+            {b.payments.length === 0 && <EmptyRow cols={5}>No payments yet</EmptyRow>}
             {b.payments.map((p) => (
               <Tr key={p.id}>
                 <Td><Link className="font-mono text-sm text-teal-700 hover:underline" href={`${PAYMENTS}/${p.id}`}>{p.number}</Link></Td>
@@ -111,7 +111,7 @@ export function PurchaseBillDetail({ id, saved }: { id: string; saved: boolean }
       {b.voucher?.entries && <VoucherCard voucher={b.voucher} />}
 
       {cancelling && (
-        <ReasonDialog title={`Cancel bill ${b.billNo}`} description="The bill and its Purchase voucher are kept for the record, marked cancelled, and left out of all balances. You can then enter the bill again correctly."
+        <ReasonDialog title={`Cancel bill ${b.billNo}?`}
           action="Cancel bill" busy={cancel.isPending} error={cancel.error} onClose={() => { setCancelling(false); cancel.reset(); }}
           onConfirm={(reason) => cancel.mutate({ id: b.id, reason }, { onSuccess: () => router.refresh() })} />
       )}

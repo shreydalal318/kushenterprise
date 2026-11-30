@@ -18,9 +18,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <img src="/brand/logo-stacked.png" alt="Kush Enterprise" className="mx-auto mb-8 h-24 w-auto" />
         {env.devQuickLogin && <DevQuickLogin className="mb-6" />}
         <LoginForm next={next ?? null} />
-        <p className="mt-6 text-center text-xs text-muted">
-          Doctors, hospitals and clinics: sign in with the mobile number registered with Kush Enterprise.
-        </p>
       </div>
     </main>
   );

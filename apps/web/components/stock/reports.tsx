@@ -21,7 +21,7 @@ export function ExpiringReport() {
       <PageHeader title="Stock" />
       <StockTabs />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted">Show stock expiring within</span>
+        <span className="text-sm text-muted">Within</span>
         {[...(q.data?.alertDays ?? [30, 60, 90]), 180].map((d) => (
           <button key={d} onClick={() => setDays(d)} className={`rounded-full border px-3 py-1 text-sm ${(days ?? Math.max(...(q.data?.alertDays ?? [90]))) === d ? 'border-teal bg-aqua-100 font-semibold' : 'border-line bg-white'}`}>{d} days</button>
         ))}
@@ -36,7 +36,7 @@ export function ExpiringReport() {
         <Table minWidth={760}>
           <THead><tr><Th>Item</Th><Th>Batch</Th><Th>Expiry</Th><Th>When</Th><Th className="text-right">Qty</Th><Th>Location</Th>{showValue && <Th className="text-right">Value</Th>}</tr></THead>
           <tbody>
-            {rows.length === 0 && <EmptyRow cols={7}>Nothing expiring in this window.</EmptyRow>}
+            {rows.length === 0 && <EmptyRow cols={7}>Nothing expiring</EmptyRow>}
             {rows.map((r) => (
               <Tr key={`${r.batchId}-${r.location}`}>
                 <Td><Link href={`/app/stock/product/${r.productId}`} className="font-medium text-navy hover:underline">{r.productName}</Link><div className="text-xs text-muted">{r.label ?? r.sku}</div></Td>
@@ -64,14 +64,14 @@ export function LowStockReport() {
     <>
       <PageHeader title="Stock" />
       <StockTabs />
-      <label className="mb-4 flex items-center gap-2 text-sm text-muted"><input type="checkbox" className="accent-teal-700" checked={all} onChange={(e) => setAll(e.target.checked)} /> Include lens powers that have never been stocked</label>
+      <label className="mb-4 flex items-center gap-2 text-sm text-muted"><input type="checkbox" className="accent-teal-700" checked={all} onChange={(e) => setAll(e.target.checked)} /> Include never stocked</label>
       <Card className="overflow-hidden">
-        <CardHeader title={`${q.data?.length ?? 0} item(s) at or below reorder level`} description="Create a purchase order with these pre-filled (quantities already on order are taken off)."
+        <CardHeader title={`Low stock (${q.data?.length ?? 0})`}
           actions={buyer && <LinkButton href="/app/purchase-orders/new?suggest=1">Create purchase order</LinkButton>} />
         <Table minWidth={720}>
           <THead><tr><Th>Item</Th><Th className="text-right">On hand</Th><Th className="text-right">Reorder at</Th><Th className="text-right">Suggested order</Th><Th>Usual supplier</Th></tr></THead>
           <tbody>
-            {!q.data && <LoadingRow cols={5} error={q.error} />}{q.data?.length === 0 && <EmptyRow cols={5}>Nothing is low. </EmptyRow>}
+            {!q.data && <LoadingRow cols={5} error={q.error} />}{q.data?.length === 0 && <EmptyRow cols={5}>Nothing low</EmptyRow>}
             {q.data?.map((r) => (
               <Tr key={r.variantId}>
                 <Td><Link href={`/app/stock/product/${r.productId}`} className="font-medium text-navy hover:underline">{r.productName}</Link><div className="text-xs text-muted">{r.label ?? r.sku}</div></Td>
@@ -93,7 +93,7 @@ export function AdjustmentsList() {
   const q = trpc.inventory.adjustments.useQuery();
   return (
     <>
-      <PageHeader title="Stock" description="Adjust stock from a product's stock page (Stock → product → Adjust). Every adjustment needs a reason." />
+      <PageHeader title="Stock" />
       <StockTabs />
       <Card className="overflow-hidden">
         <Table minWidth={760}>
@@ -123,7 +123,7 @@ export function ValuationReport() {
   const d = q.data;
   return (
     <>
-      <PageHeader title="Stock" description={d ? `Valued at cost (batch landed cost, else product cost) as on ${formatDate(d.asOn)}. Owner only.` : undefined} />
+      <PageHeader title="Stock" description={d ? `As on ${formatDate(d.asOn)}` : undefined} />
       <StockTabs />
       {d && (
         <>

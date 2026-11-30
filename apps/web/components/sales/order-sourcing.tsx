@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { formatDate, istDateString } from '@kush/core';
+import { istDateString } from '@kush/core';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
@@ -31,10 +31,10 @@ export function OrderFromSupplierDialog({ s, onClose }: { s: Shortfall; onClose:
 
   if (done) {
     return (
-      <Dialog open onClose={onClose} title="Purchase order raised" size="sm" footer={<Button onClick={onClose}>Done</Button>}>
+      <Dialog open onClose={onClose} title={done.length === 1 ? 'Purchase order' : 'Purchase orders'} size="sm" footer={<Button onClick={onClose}>Done</Button>}>
         <Alert tone="ok">
-          {done.length === 1 ? 'One PO was' : `${done.length} POs were`} {send ? 'raised and marked as sent' : 'saved as drafts'}. Use Share on the PO to send the PDF to the supplier on WhatsApp.
-          {tell ? ' The customer has been told.' : ''}
+          {done.length === 1 ? 'One PO was' : `${done.length} POs were`} {send ? 'raised and marked as sent' : 'saved as drafts'}.
+          {tell ? ' Customer told.' : ''}
         </Alert>
         <ul className="mt-3 flex flex-col gap-1">
           {done.map((p) => <li key={p.id}><Link className="font-mono text-teal-700 hover:underline" href={`/app/purchase-orders/${p.id}`}>{p.number}</Link></li>)}
@@ -45,7 +45,7 @@ export function OrderFromSupplierDialog({ s, onClose }: { s: Shortfall; onClose:
 
   return (
     <Dialog open onClose={onClose} title="Order from supplier" size="lg"
-      description={`For ${s.number}: one purchase order per supplier at the last purchase rate. Each line stays linked to this order, so the team is alerted when the goods arrive.`}
+      description={`For ${s.number}`}
       footer={<><Button variant="secondary" onClick={onClose}>Back</Button><Button disabled={!items.length || missingSupplier} loading={create.isPending}
         onClick={() => create.mutate({ orderId: s.orderId, items, expectedDate: expectedDate || null, send, tellCustomer: tell })}>{send ? 'Raise & mark sent' : 'Save as draft'}</Button></>}>
       <Table minWidth={620}>
@@ -70,11 +70,11 @@ export function OrderFromSupplierDialog({ s, onClose }: { s: Shortfall; onClose:
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <TextField label="Expected by (optional)" type="date" min={istDateString()} value={expectedDate} onChange={(e) => setExpectedDate(e.target.value)} />
         <div className="flex flex-col">
-          <Checkbox label="Mark as sent now" description="Untick to keep it as a draft and review the PO first." checked={send} onChange={(e) => setSend(e.target.checked)} />
-          <Checkbox label="Tell the customer" description={`“Being ordered from the manufacturer${expectedDate ? `, expected by ${formatDate(expectedDate)}` : ''}.”`} checked={tell} onChange={(e) => setTell(e.target.checked)} />
+          <Checkbox label="Mark as sent now" checked={send} onChange={(e) => setSend(e.target.checked)} />
+          <Checkbox label="Tell the customer" checked={tell} onChange={(e) => setTell(e.target.checked)} />
         </div>
       </div>
-      {missingSupplier && <p className="mt-2 text-sm text-warn">Choose a supplier for every item you are ordering.</p>}
+      {missingSupplier && <p className="mt-2 text-sm text-warn">Choose a supplier for each item.</p>}
       {create.error && <Alert>{errorMessage(create.error)}</Alert>}
     </Dialog>
   );

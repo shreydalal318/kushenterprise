@@ -19,7 +19,6 @@ export function BankSection({ s }: { s: Settings }) {
     <div className="flex flex-col gap-6">
       <SectionForm
         title="Bank & UPI"
-        description="Shown in the invoice footer. The UPI ID also generates the 'Scan to pay' QR code."
         onSubmit={() => save.mutate(v)} saving={save.isPending} saved={save.isSuccess} dirty={f.dirty} error={save.error}
       >
         <div className="grid gap-4 sm:grid-cols-2">
@@ -55,14 +54,14 @@ function SignatureCard({ fileId }: { fileId: string | null }) {
 
   return (
     <Card>
-      <CardHeader title="Signature / stamp" description='Printed above "Authorised Signatory". PNG with a transparent background works best (max 1 MB).' />
+      <CardHeader title="Signature / stamp" description="Max 1 MB" />
       <CardBody className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="grid h-24 w-56 place-items-center rounded-lg border border-dashed border-line bg-canvas">
           {fileId ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={`/api/files/${fileId}`} alt="Current signature" className="max-h-20 max-w-52 object-contain" />
           ) : (
-            <span className="text-xs text-muted">No image yet</span>
+            <span className="text-xs text-muted">No image</span>
           )}
         </div>
         <div className="flex flex-col gap-2">

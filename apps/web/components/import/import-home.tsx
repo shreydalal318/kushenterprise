@@ -31,26 +31,24 @@ export function ImportHome() {
   const stock = can('MANAGE_STOCK');
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Import from Excel" description="Moving from Marg ERP, Busy or TallyPrime: bring the item master first, then the batch-wise opening stock. Every import shows a full preview before anything is saved, and importing the same file again updates instead of duplicating."
+      <PageHeader title="Import"
         actions={<TemplateButton kind="both" label="Template (both sheets)" />} />
       <div className="grid gap-5 md:grid-cols-2">
         <Card>
-          <CardHeader title={<span className="flex items-center gap-2"><PackageSearch className="size-5 text-teal-700" aria-hidden /> 1. Item master</span>}
-            description="Products with category, brand, HSN, GST %, unit, MRP, sale and purchase rates, barcode and reorder level. Lens rows with a power become powers of one lens." />
+          <CardHeader title={<span className="flex items-center gap-2"><PackageSearch className="size-5 text-teal-700" aria-hidden /> 1. Items</span>} />
           <CardBody>
             <div className="flex flex-wrap gap-2">
-              {items ? <LinkButton href="/app/stock/import/items">Import items</LinkButton> : <p className="text-sm text-muted">Needs the “Manage products” permission.</p>}
+              {items ? <LinkButton href="/app/stock/import/items">Import items</LinkButton> : <p className="text-sm text-muted">No permission</p>}
               <TemplateButton kind="items" label="Items template" />
             </div>
             {items && <Recent kind="items" />}
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title={<span className="flex items-center gap-2"><Boxes className="size-5 text-teal-700" aria-hidden /> 2. Opening stock (batch-wise)</span>}
-            description="Stock on hand as on a date: batch, expiry, quantity, cost for valuation and lens serial numbers. Goes in as an opening-stock entry like stock received by hand." />
+          <CardHeader title={<span className="flex items-center gap-2"><Boxes className="size-5 text-teal-700" aria-hidden /> 2. Opening stock</span>} />
           <CardBody>
             <div className="flex flex-wrap gap-2">
-              {stock ? <LinkButton href="/app/stock/import/stock">Import opening stock</LinkButton> : <p className="text-sm text-muted">Needs the “Manage stock” permission.</p>}
+              {stock ? <LinkButton href="/app/stock/import/stock">Import opening stock</LinkButton> : <p className="text-sm text-muted">No permission</p>}
               <TemplateButton kind="stock" label="Opening stock template" />
             </div>
             {stock && <Recent kind="stock" />}
@@ -59,24 +57,21 @@ export function ImportHome() {
       </div>
       <div className="grid gap-5 md:grid-cols-2">
         <Card>
-          <CardHeader title="Export the item list" />
+          <CardHeader title="Item export" />
           <CardBody><ExportHelp kind="items" /></CardBody>
         </Card>
         <Card>
-          <CardHeader title="Export batch-wise stock" />
+          <CardHeader title="Stock export" />
           <CardBody><ExportHelp kind="stock" /></CardBody>
         </Card>
       </div>
       <Card>
-        <CardHeader title="Good to know" />
+        <CardHeader title="Formats" />
         <CardBody>
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-            <li>Items are found by code first, then barcode, then exact name. Existing items change only in the columns your file has; empty cells never clear anything.</li>
-            <li>GST % must be one of the rates in Settings, and units must be in Settings → Units (NOS / PCS are read as pcs).</li>
-            <li>Expiry can be 08/27, 08/2027, 31-08-2027 or an Excel date; a month alone means the last day of that month.</li>
-            <li>Serial-tracked lenses need one serial number per unit, separated by commas.</li>
-            <li>Importing opening stock again for the same date replaces what the earlier import created for those items, unless some of it has already been sold or adjusted.</li>
-            <li>A workbook with both an “Items” and an “Opening Stock” sheet works: import the items, then continue with the stock sheet of the same file.</li>
+            <li>Expiry: 08/27, 08/2027 or 31-08-2027</li>
+            <li>Serials: one per unit, comma-separated</li>
+            <li>GST % and units: as in Settings</li>
           </ul>
         </CardBody>
       </Card>

@@ -55,7 +55,7 @@ export function PortalNav() {
           <ShoppingCart className="size-5" aria-hidden />
           {cart.count > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-teal-700 px-1 text-[10px] font-bold text-white">{cart.count}</span>}
         </Link>
-        <Link href="/portal/profile" aria-label="Profile & settings" className={cn(icon, 'hidden lg:block')}><User className="size-5" aria-hidden /></Link>
+        <Link href="/portal/profile" aria-label="Profile" className={cn(icon, 'hidden lg:block')}><User className="size-5" aria-hidden /></Link>
         <button type="button" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)} className={cn(icon, 'lg:hidden')}><Menu className="size-5" aria-hidden /></button>
       </div>
 
@@ -68,7 +68,7 @@ export function PortalNav() {
               <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className={icon}><X className="size-5" aria-hidden /></button>
             </div>
             <nav aria-label="Portal" className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">{LINKS.map((l) => item(l, true))}</nav>
-            <div className="border-t border-line p-3">{item({ href: '/portal/profile', label: 'Profile & settings', icon: User }, true)}</div>
+            <div className="border-t border-line p-3">{item({ href: '/portal/profile', label: 'Profile', icon: User }, true)}</div>
           </aside>
         </div>
       )}

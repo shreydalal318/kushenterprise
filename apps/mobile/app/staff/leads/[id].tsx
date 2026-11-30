@@ -22,8 +22,8 @@ export default function Lead() {
   const [notes, setNotes] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
 
-  const title = <Stack.Screen options={{ title: 'Enquiry' }} />;
-  if (!allowed) return <Screen>{title}<NotAllowed what="see website enquiries" /></Screen>;
+  const title = <Stack.Screen options={{ title: 'Lead' }} />;
+  if (!allowed) return <Screen>{title}<NotAllowed what="see leads" /></Screen>;
   if (!q.data) return <Screen>{title}<Waiting q={q} /></Screen>;
   const l = q.data;
   const text = notes ?? l.notes ?? '';
@@ -36,8 +36,8 @@ export default function Lead() {
 
   return (
     <Screen footer={converted && l.convertedCustomerId
-      ? <Button title="Open the customer" onPress={() => router.push(`/staff/customers/${l.convertedCustomerId}`)} />
-      : <Button title="Make them a customer" onPress={() => router.push(`/staff/customers/new?fromLead=${l.id}`)} />}>
+      ? <Button title="Open customer" onPress={() => router.push(`/staff/customers/${l.convertedCustomerId}`)} />
+      : <Button title="Make customer" onPress={() => router.push(`/staff/customers/new?fromLead=${l.id}`)} />}>
       {title}
       <Done message={flash} onShown={() => setFlash(null)} />
       <View style={{ gap: 6 }}>
@@ -46,7 +46,7 @@ export default function Lead() {
       </View>
 
       <Card>
-        <H2>Get in touch</H2>
+        <H2>Contact</H2>
         <ButtonRow>
           <SmallButton icon="call-outline" title={`Call ${l.mobile}`} label={`Call ${l.mobile}`} onPress={() => callNumber(l.mobile)} />
           <SmallButton icon="logo-whatsapp" title="WhatsApp" onPress={() => whatsApp(l.mobile)} />
@@ -67,14 +67,14 @@ export default function Lead() {
       </Card>
 
       <Card>
-        <H2>What they wrote</H2>
+        <H2>Message</H2>
         <P>{l.message}</P>
         {l.products.length > 0 && <Note>{`Asked about: ${l.products.map((p) => p.name).join(', ')}`}</Note>}
       </Card>
 
       <Card>
-        <H2>Notes for our team</H2>
-        <Input label="What happened (only staff see this)" multiline value={text} onChangeText={setNotes} maxLength={2000} placeholder="Called, wants a quote for 20 lenses…" />
+        <H2>Notes</H2>
+        <Input label="What happened" multiline value={text} onChangeText={setNotes} maxLength={2000} placeholder="Called, wants a quote for 20 lenses…" />
         <SmallButton icon="save-outline" title="Save notes" busy={update.isPending && update.variables?.status === undefined} disabled={notes === null}
           onPress={() => save(undefined, 'Notes saved ✓')} />
         {update.error && !confirmClose && <Alert>{errorText(update.error)}</Alert>}
@@ -82,12 +82,12 @@ export default function Lead() {
 
       {!converted && (
         confirmClose ? (
-          <Confirm question="Close this enquiry?" detail="Use this when they don’t need anything from us. It moves to the Closed tab." yes="Yes, close it" no="No, keep it open"
-            busy={update.isPending} error={update.error} onYes={() => save('CLOSED', 'Enquiry closed.')} onNo={() => setConfirmClose(false)} />
+          <Confirm question="Close this lead?" yes="Yes, close it" no="No, keep it open"
+            busy={update.isPending} error={update.error} onYes={() => save('CLOSED', 'Lead closed ✓')} onNo={() => setConfirmClose(false)} />
         ) : (
           <Card style={{ paddingVertical: 4, gap: 0 }}>
-            {l.status !== 'CONTACTED' && <Action icon="checkmark-circle-outline" title="Mark as contacted" disabled={update.isPending} onPress={() => save('CONTACTED', 'Marked as contacted ✓ Next: make them a customer when they order.')} />}
-            {l.status !== 'CLOSED' && <Action icon="close-circle-outline" title="Close this enquiry" danger onPress={() => { update.reset(); setFlash(null); setConfirmClose(true); }} />}
+            {l.status !== 'CONTACTED' && <Action icon="checkmark-circle-outline" title="Mark as contacted" disabled={update.isPending} onPress={() => save('CONTACTED', 'Marked as contacted ✓')} />}
+            {l.status !== 'CLOSED' && <Action icon="close-circle-outline" title="Close lead" danger onPress={() => { update.reset(); setFlash(null); setConfirmClose(true); }} />}
           </Card>
         )
       )}

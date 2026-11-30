@@ -22,7 +22,7 @@ export function Catalogue() {
   const list = trpc.portal.catalogue.useQuery({ q: q || undefined, categoryId: categoryId || undefined, brandId: brandId || undefined, lensType: (lensType || undefined) as never, power: power === '' ? undefined : Number(power) });
   return (
     <>
-      <PageHeader title="Catalogue" description="Your own rates, before GST. Search by name, or by lens power." />
+      <PageHeader title="Catalogue" />
       <div className="mb-4 flex flex-col gap-2">
         <label className="relative"><span className="sr-only">Search products</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, code or brand" className={`${sel} w-full pl-9`} /></label>
@@ -34,7 +34,7 @@ export function Catalogue() {
         </div>
       </div>
       {list.data && list.data.length > 0 && <p className="mb-3 text-sm text-muted">{list.data.length} product{list.data.length === 1 ? '' : 's'}</p>}
-      {list.data?.length === 0 && <Card><CardBody className="py-10 text-center text-sm text-muted">Nothing matches. Try clearing a filter.</CardBody></Card>}
+      {list.data?.length === 0 && <Card><CardBody className="py-10 text-center text-sm text-muted">No match</CardBody></Card>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy={list.isLoading}>
         {list.isLoading && Array.from({ length: 6 }, (_, i) => (
           <Card key={i} className="flex animate-pulse flex-col gap-2 px-4 py-3.5" aria-hidden>
@@ -97,14 +97,14 @@ export function ProductDetail({ id }: { id: string }) {
         <p className="text-sm text-muted">{[p.brand, p.category, p.code].filter(Boolean).join(' · ')}</p>
         <h1 className="text-2xl font-semibold leading-tight text-navy">{p.name}</h1>
         <div>
-          <p className="flex flex-wrap items-baseline gap-x-2"><span className="text-2xl font-semibold">{rupees(p.price)}</span><span className="text-sm text-muted">per {p.unit}, GST extra</span>{p.priceSource && <span className="rounded bg-aqua-50 px-1.5 py-0.5 text-xs font-medium text-teal-700">Your agreed rate</span>}</p>
+          <p className="flex flex-wrap items-baseline gap-x-2"><span className="text-2xl font-semibold">{rupees(p.price)}</span><span className="text-sm text-muted">/ {p.unit} + GST</span>{p.priceSource && <span className="rounded bg-aqua-50 px-1.5 py-0.5 text-xs font-medium text-teal-700">Your agreed rate</span>}</p>
           <p className="text-sm text-muted">MRP {rupees(p.mrp)}</p>
         </div>
         {p.description && <p className="text-sm text-ink/80">{p.description}</p>}
         {attrs.length > 0 && <dl className="grid grid-cols-2 gap-x-6 gap-y-2 border-t border-line pt-3 text-sm sm:grid-cols-4">{attrs.map(([k, v]) => <div key={k as string}><dt className="text-xs text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>}
       </Card>
       <Card>
-        <CardHeader title={p.isLens && p.variants.length > 1 ? 'Choose powers and quantities' : 'Quantity'}
+        <CardHeader title={p.isLens && p.variants.length > 1 ? 'Powers' : 'Quantity'}
           description={<span className="flex flex-wrap items-center gap-3 text-xs"><span className="flex items-center gap-1"><i className="size-2 rounded-full bg-ok" />Available</span><span className="flex items-center gap-1"><i className="size-2 rounded-full bg-warn" />Limited</span><span className="flex items-center gap-1"><i className="size-2 rounded-full bg-white ring-1 ring-inset ring-muted/60" />On request</span></span>} />
         <CardBody className="flex flex-col gap-4">
           {groups.map(([label, vs]) => (
@@ -129,7 +129,7 @@ export function ProductDetail({ id }: { id: string }) {
         {added > 0 && !total
           ? <p className="flex flex-wrap items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 text-ok"><Check className="size-4" aria-hidden /> Added {added} unit{added === 1 ? '' : 's'} to your cart</span><Link href="/portal/cart" className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal-700 px-4 font-semibold text-white hover:bg-teal-800"><ShoppingCart className="size-4" aria-hidden /> Go to cart</Link></p>
           : <div className="flex items-center justify-between gap-3">
-              <p className="text-sm">{total ? <><span className="font-semibold">{total} unit{total === 1 ? '' : 's'}</span><span className="text-muted"> · {rupees(total * p.price)} + GST</span></> : <span className="text-muted">Enter a quantity{p.isLens && p.variants.length > 1 ? ' against each power' : ''}</span>}</p>
+              <p className="text-sm">{total ? <><span className="font-semibold">{total} unit{total === 1 ? '' : 's'}</span><span className="text-muted"> · {rupees(total * p.price)} + GST</span></> : <span className="text-muted">Enter quantity</span>}</p>
               <Button size="lg" disabled={!total} onClick={addAll}><ShoppingCart className="size-4" aria-hidden /> Add to cart</Button>
             </div>}
       </div>

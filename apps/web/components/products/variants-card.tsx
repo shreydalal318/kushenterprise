@@ -27,7 +27,6 @@ export function VariantsCard({ product, editable }: { product: Product; editable
     <Card>
       <CardHeader
         title={`Variants (${product.variants.length})`}
-        description={product.isLens ? 'One per power, each with its own stock and batches. Link the barcode printed on each power’s box (Edit) so it scans everywhere.' : 'Link the barcode printed on the box (Edit) so it scans everywhere.'}
         actions={editable && (
           <div className="flex gap-2">
             {product.isLens && <Button size="sm" variant="secondary" onClick={() => setGenOpen(true)}><Wand2 className="size-4" aria-hidden /> Generate powers</Button>}
@@ -45,7 +44,7 @@ export function VariantsCard({ product, editable }: { product: Product; editable
         <Table minWidth={680}>
           <THead><tr><Th>{product.isLens ? 'Power' : 'Variant'}</Th><Th>SKU</Th><Th>Manufacturer barcode</Th><Th>Internal code</Th><Th>Status</Th>{editable && <Th className="w-24" />}</tr></THead>
           <tbody>
-            {rows.length === 0 && <EmptyRow cols={6}>{product.isLens ? 'No powers yet. Use “Generate powers”.' : 'No variants.'}</EmptyRow>}
+            {rows.length === 0 && <EmptyRow cols={6}>{product.isLens ? 'No powers yet' : 'No variants'}</EmptyRow>}
             {rows.map((v) => (
               <Tr key={v.id}>
                 <Td className="font-medium whitespace-nowrap">{v.label ?? 'Standard'}</Td>
@@ -59,7 +58,7 @@ export function VariantsCard({ product, editable }: { product: Product; editable
                 {editable && (
                   <Td className="whitespace-nowrap text-right">
                     <button className="rounded px-2 py-1 text-sm text-teal-700 hover:bg-aqua-50" onClick={() => setEdit(v)}>Edit</button>
-                    <button aria-label={`Delete ${v.sku}`} className="rounded p-1.5 text-muted hover:bg-danger-50 hover:text-danger" onClick={() => { if (confirm(`Delete variant ${v.sku}? Variants with stock or documents can only be deactivated.`)) remove.mutate({ id: v.id }); }}><Trash2 className="size-4" /></button>
+                    <button aria-label={`Delete ${v.sku}`} className="rounded p-1.5 text-muted hover:bg-danger-50 hover:text-danger" onClick={() => { if (confirm(`Delete variant ${v.sku}?`)) remove.mutate({ id: v.id }); }}><Trash2 className="size-4" /></button>
                   </Td>
                 )}
               </Tr>
@@ -79,7 +78,7 @@ function GenerateDialog({ open, onClose, product, onDone }: { open: boolean; onC
   const gen = trpc.products.generateVariants.useMutation({ onSuccess: () => { onDone(); } });
   const p = rangePreview(range);
   return (
-    <Dialog open={open} onClose={() => { gen.reset(); onClose(); }} title="Generate power variants" description={product.name}
+    <Dialog open={open} onClose={() => { gen.reset(); onClose(); }} title="New powers" description={product.name}
       footer={gen.isSuccess
         ? <Button onClick={() => { gen.reset(); onClose(); }}>Done</Button>
         : <><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={gen.isPending} disabled={'error' in p} onClick={() => gen.mutate({ productId: product.id, range: toRangeInput(range)! })}>Generate</Button></>}>
@@ -101,7 +100,7 @@ function AddDialog({ open, onClose, product, onDone }: { open: boolean; onClose:
   const fe = fieldErrors(add.error);
   const n = (s: string) => (s === '' ? null : Number(s));
   return (
-    <Dialog open={open} onClose={onClose} title="Add a variant" size="sm"
+    <Dialog open={open} onClose={onClose} title="New variant" size="sm"
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={add.isPending} onClick={() => add.mutate({ productId: product.id, powerSph: n(v.powerSph), cylinder: n(v.cylinder), addPower: n(v.addPower), gtin: v.gtin })}>Add</Button></>}>
       <div className="flex flex-col gap-4">
         {product.isLens && <TextField label="Power (D)" type="number" step="0.25" value={v.powerSph} onChange={(e) => setV({ ...v, powerSph: e.target.value })} error={fe.powerSph} autoFocus />}
@@ -131,22 +130,21 @@ function EditDialog({ variant, canSeeCost, onClose, onDone }: { variant: Variant
       <div className="flex flex-col gap-4">
         <fieldset className="rounded-lg border border-line p-3">
           <legend className="px-1 text-sm font-medium">Manufacturer barcodes</legend>
-          <p className="mb-2 text-xs text-muted">Scan the box (or type the code) and press Enter. GS1 / EAN codes are stored as the item&apos;s GTIN; any other maker&apos;s code is linked too.</p>
           <ul className="mb-2 flex flex-col gap-1">
-            {!variant.gtin && variant.linkedCodes.length === 0 && <li className="text-sm text-warn">No barcode linked yet. This item can&apos;t be scanned.</li>}
+            {!variant.gtin && variant.linkedCodes.length === 0 && <li className="text-sm text-warn">No barcode linked</li>}
             {variant.gtin && <li className="flex items-center justify-between rounded bg-aqua-50 px-2 py-1 text-sm"><span><Badge tone="teal">GTIN</Badge> <span className="font-mono">{variant.gtin}</span></span><button className="text-xs text-danger hover:underline" onClick={() => unlink.mutate({ variantId: variant.id, gtin: true })}>Remove</button></li>}
             {variant.linkedCodes.map((c) => <li key={c} className="flex items-center justify-between rounded bg-aqua-50 px-2 py-1 text-sm"><span className="break-all font-mono">{c.replace(/\x1d/g, '⟨GS⟩')}</span><button className="text-xs text-danger hover:underline" onClick={() => unlink.mutate({ variantId: variant.id, code: c })}>Remove</button></li>)}
           </ul>
-          <input aria-label="Scan or type a barcode to link" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Scan or type a barcode, then Enter"
+          <input aria-label="Scan or type a barcode to link" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Scan barcode"
             onKeyDown={(e) => { if (e.key === 'Enter' && code.trim()) { e.preventDefault(); link.mutate({ code: code.trim(), variantId: variant.id }); } }}
             className="h-10 w-full rounded-lg border border-line px-3 font-mono text-sm" />
           {(link.error || unlink.error) && <p className="mt-1 text-sm text-danger">{errorMessage(link.error ?? unlink.error)}</p>}
           {link.isSuccess && <p className="mt-1 text-sm text-ok">Linked{link.data.stored === 'gtin' ? ` as GTIN ${link.data.gtin}` : ''}.</p>}
         </fieldset>
         <TextField label="Reorder level override" type="number" min={0} value={v.reorderLevel} onChange={(e) => setV({ ...v, reorderLevel: e.target.value })} error={fe.reorderLevel} />
-        <TextField label="MRP override (₹)" type="number" step="0.01" value={v.mrp} onChange={(e) => setV({ ...v, mrp: e.target.value })} error={fe.mrp} hint="Blank uses the product MRP" />
+        <TextField label="MRP override (₹)" type="number" step="0.01" value={v.mrp} onChange={(e) => setV({ ...v, mrp: e.target.value })} error={fe.mrp} placeholder="Product MRP" />
         {canSeeCost && <TextField label="Purchase cost override (₹)" type="number" step="0.01" value={v.purchaseCost} onChange={(e) => setV({ ...v, purchaseCost: e.target.value })} error={fe.purchaseCost} />}
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-teal-700" checked={v.isActive} onChange={(e) => setV({ ...v, isActive: e.target.checked })} /> Active (can be sold and ordered)</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-teal-700" checked={v.isActive} onChange={(e) => setV({ ...v, isActive: e.target.checked })} /> Active</label>
         {save.error && !Object.keys(fe).length && <p className="text-sm text-danger">{errorMessage(save.error)}</p>}
       </div>
     </Dialog>

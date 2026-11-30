@@ -13,7 +13,7 @@ export function PriceHistory({ productId, customerId, priceListId, showProduct =
     <Table minWidth={640}>
       <THead><tr><Th>When</Th>{showProduct && <Th>Product</Th>}<Th>What</Th><Th className="text-right">Old</Th><Th className="text-right">New</Th><Th>Validity</Th><Th>By</Th></tr></THead>
       <tbody>
-        {q.data?.length === 0 && <EmptyRow cols={showProduct ? 7 : 6}>No price changes yet.</EmptyRow>}
+        {q.data?.length === 0 && <EmptyRow cols={showProduct ? 7 : 6}>No changes yet</EmptyRow>}
         {q.data?.map((h) => (
           <Tr key={h.id}>
             <Td className="whitespace-nowrap text-xs text-muted">{formatDateTime(h.createdAt)}</Td>

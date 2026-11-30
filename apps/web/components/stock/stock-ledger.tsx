@@ -36,7 +36,7 @@ export function StockLedger({ variantId }: { variantId: string }) {
           <THead><tr><Th>When</Th><Th>Movement</Th><Th>Reference</Th><Th>Batch</Th><Th className="text-right">In</Th><Th className="text-right">Out</Th><Th className="text-right">Balance</Th><Th>By</Th></tr></THead>
           <tbody>
             {d && <Tr className="bg-canvas"><Td colSpan={6} className="font-medium">Opening balance{from ? ` on ${formatDate(from)}` : ''}</Td><Td className="num font-semibold">{d.opening}</Td><Td /></Tr>}
-            {d?.rows.length === 0 && <EmptyRow cols={8}>No movements in this period.</EmptyRow>}
+            {d?.rows.length === 0 && <EmptyRow cols={8}>No movements</EmptyRow>}
             {d?.rows.map((r) => (
               <Tr key={r.id}>
                 <Td className="whitespace-nowrap text-xs text-muted">{formatDateTime(r.at)}</Td>

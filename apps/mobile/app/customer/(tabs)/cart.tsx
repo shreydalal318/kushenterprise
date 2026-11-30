@@ -59,19 +59,18 @@ export default function CartScreen() {
 
   if (!ids.length) return (
     <Screen>
-      <EmptyState icon={<Ionicons name="cart-outline" size={48} color={C.teal700} />} text="Your cart is empty. Tap Order to add items."
+      <EmptyState icon={<Ionicons name="cart-outline" size={48} color={C.teal700} />} text="Cart is empty"
         action={<Button title="Start ordering" onPress={() => router.navigate('/customer')} />} />
     </Screen>
   );
   return (
     <Screen footer={<>
-      {!surgeryOk && <Note style={{ color: C.danger, textAlign: 'center' }}>Fix the surgery date first.</Note>}
+      {!surgeryOk && <Note style={{ color: C.danger, textAlign: 'center' }}>Fix the surgery date</Note>}
       <Button title={rows.length ? `Place order · ${rupees(subtotal)}` : 'Place order'} loading={place.isPending} disabled={!surgeryOk} onPress={() => void submit()} />
     </>}>
-      <Note>Check your items, then tap Place order at the bottom.</Note>
       {lines.isLoading && <Loading />}
       {lines.error && !lines.data && <>
-        <Notice tone="warn">{`${cart.count} item${cart.count === 1 ? '' : 's'} in your cart, but we couldn't load the prices. ${errorText(lines.error)} You can still place the order.`}</Notice>
+        <Notice tone="warn">{`Prices not loaded: ${errorText(lines.error)}`}</Notice>
         <Button variant="secondary" title="Try again" loading={lines.isFetching} onPress={() => void lines.refetch()} />
       </>}
       {rows.map((l) => (
@@ -98,18 +97,18 @@ export default function CartScreen() {
       <Pressable accessibilityRole="button" onPress={() => router.navigate('/customer')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 }}>
         <Ionicons name="add-circle-outline" size={22} color={C.teal700} /><Text style={{ color: C.teal700, fontWeight: '700', fontSize: 16 }}>Add more items</Text>
       </Pressable>
-      {rows.length > 0 && <Card><Line k="Items total" v={rupees(subtotal)} /><Note>GST is added on the invoice.</Note></Card>}
+      {rows.length > 0 && <Card><Line k="Items total (before GST)" v={rupees(subtotal)} /></Card>}
 
-      <H2>Where should we deliver?</H2>
+      <H2>Delivery address</H2>
       <Card>
-        {[{ id: null as string | null, text: home ? `${addressText(home)} (usual address)` : 'Your usual address' }, ...shipping.map((a) => ({ id: a.id as string | null, text: addressText(a) }))].map((a) => (
+        {[{ id: null as string | null, text: home ? `${addressText(home)} (default)` : 'Default address' }, ...shipping.map((a) => ({ id: a.id as string | null, text: addressText(a) }))].map((a) => (
           <Pressable key={a.id ?? 'default'} accessibilityRole="radio" accessibilityState={{ selected: ship === a.id }} onPress={() => setShip(a.id)} style={radio}>
             <Ionicons name={ship === a.id ? 'radio-button-on' : 'radio-button-off'} size={24} color={C.teal700} /><Text style={radioText}>{a.text}</Text>
           </Pressable>
         ))}
       </Card>
       {!!info.data?.doctors.length && <>
-        <H2>For which doctor? (optional)</H2>
+        <H2>Doctor (optional)</H2>
         <Card>
           {[{ id: null as string | null, name: 'No doctor' }, ...info.data.doctors].map((d) => (
             <Pressable key={d.id ?? 'none'} accessibilityRole="radio" accessibilityState={{ selected: doctor === d.id }} onPress={() => setDoctor(d.id)} style={radio}>
@@ -118,12 +117,12 @@ export default function CartScreen() {
           ))}
         </Card>
       </>}
-      <H2>More details (optional)</H2>
-      <Input label="Patient name" value={patient} onChangeText={setPatient} placeholder="Leave empty if not needed" />
-      <Input label="Surgery date" value={surgery} onChangeText={setSurgery} placeholder="Like 2026-12-01 (year-month-day)" error={surgeryOk ? null : 'Write the date like 2026-12-01 (year-month-day)'} />
-      <Input label="Note for us" value={note} onChangeText={setNote} multiline placeholder="Anything we should know" />
-      {place.error && !isNetworkError(place.error) && <ErrorBox text={`Your order was not placed. ${errorText(place.error)}`} onRetry={() => void submit()} busy={place.isPending} />}
-      {!!saveErr && <ErrorBox text={`Your order was not placed or saved. ${saveErr}`} onRetry={() => void submit()} />}
+      <H2>Details (optional)</H2>
+      <Input label="Patient name" value={patient} onChangeText={setPatient} />
+      <Input label="Surgery date" value={surgery} onChangeText={setSurgery} placeholder="YYYY-MM-DD" error={surgeryOk ? null : 'Use YYYY-MM-DD'} />
+      <Input label="Note" value={note} onChangeText={setNote} multiline />
+      {place.error && !isNetworkError(place.error) && <ErrorBox text={`Order not placed. ${errorText(place.error)}`} onRetry={() => void submit()} busy={place.isPending} />}
+      {!!saveErr && <ErrorBox text={`Order not saved. ${saveErr}`} onRetry={() => void submit()} />}
     </Screen>
   );
 }

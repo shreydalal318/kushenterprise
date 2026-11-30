@@ -14,7 +14,7 @@ test.describe.serial('Phase 7 analytics & reports', () => {
 
   test('analytics tabs and Excel exports', async ({ page }) => {
     await login(page, run.owner.email, run.owner.password);
-    await page.getByRole('link', { name: 'Analytics & reports' }).click();
+    await page.getByRole('link', { name: 'Analytics', exact: true }).click();
     await expect(page.getByText('Top products')).toBeVisible();
     await snap(page, '61-analytics-sales');
     await page.getByRole('tab', { name: 'Margins' }).click();

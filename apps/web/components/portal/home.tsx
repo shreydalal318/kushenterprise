@@ -26,17 +26,17 @@ export function PortalHome() {
   }
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={`Welcome, ${d.customer.name}`} description={`Account ${d.customer.code}`} actions={<LinkButton href="/portal/catalogue">Order lenses &amp; supplies <ArrowRight className="size-4" aria-hidden /></LinkButton>} />
+      <PageHeader title={`Welcome, ${d.customer.name}`} description={`Account ${d.customer.code}`} actions={<LinkButton href="/portal/catalogue">New order <ArrowRight className="size-4" aria-hidden /></LinkButton>} />
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="px-5 py-4"><p className="text-xs text-muted">Outstanding</p><p className={cn('text-2xl font-semibold', d.outstanding > 0 ? 'text-navy' : 'text-ok')}>{rupees(Math.max(0, d.outstanding))}</p>{d.overdue > 0 && <p className="text-xs text-danger">{rupees(d.overdue)} overdue</p>}{d.onAccount > 0 && <p className="text-xs text-muted">{rupees(d.onAccount)} advance with us</p>}</Card>
-        <Card className="px-5 py-4"><p className="text-xs text-muted">Open orders</p><p className="text-2xl font-semibold text-navy">{d.openOrders}</p><Link href="/portal/orders" className="text-xs text-teal-700 hover:underline">See all orders</Link></Card>
-        <Card className="px-5 py-4"><p className="text-xs text-muted">Unread notifications</p><p className="text-2xl font-semibold text-navy">{d.unread}</p><Link href="/portal/notifications" className="text-xs text-teal-700 hover:underline">Open inbox</Link></Card>
+        <Card className="px-5 py-4"><p className="text-xs text-muted">Outstanding</p><p className={cn('text-2xl font-semibold', d.outstanding > 0 ? 'text-navy' : 'text-ok')}>{rupees(Math.max(0, d.outstanding))}</p>{d.overdue > 0 && <p className="text-xs text-danger">{rupees(d.overdue)} overdue</p>}{d.onAccount > 0 && <p className="text-xs text-muted">{rupees(d.onAccount)} advance</p>}</Card>
+        <Card className="px-5 py-4"><p className="text-xs text-muted">Open orders</p><p className="text-2xl font-semibold text-navy">{d.openOrders}</p><Link href="/portal/orders" className="text-xs text-teal-700 hover:underline">View all</Link></Card>
+        <Card className="px-5 py-4"><p className="text-xs text-muted">Unread notifications</p><p className="text-2xl font-semibold text-navy">{d.unread}</p><Link href="/portal/notifications" className="text-xs text-teal-700 hover:underline">View all</Link></Card>
       </div>
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <Card>
           <CardHeader title="Recent orders" />
           <ul className="divide-y divide-line">
-            {d.orders.length === 0 && <li className="px-5 py-8 text-center text-sm text-muted">No orders yet. <Link className="text-teal-700 hover:underline" href="/portal/catalogue">Browse the catalogue</Link>.</li>}
+            {d.orders.length === 0 && <li className="px-5 py-8 text-center text-sm text-muted">No orders yet</li>}
             {d.orders.map((o) => (
               <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
                 <div><Link href={`/portal/orders/${o.id}`} className="font-mono text-sm font-medium text-navy hover:underline">{o.number}</Link><div className="text-xs text-muted">{formatDateTime(o.createdAt)} · {o.units} unit(s)</div></div>
@@ -46,9 +46,9 @@ export function PortalHome() {
           </ul>
         </Card>
         <Card>
-          <CardHeader title="Latest updates" />
+          <CardHeader title="Updates" />
           <CardBody className="flex flex-col gap-3">
-            {notes.data?.length === 0 && <p className="text-sm text-muted">Nothing yet.</p>}
+            {notes.data?.length === 0 && <p className="text-sm text-muted">No updates</p>}
             {notes.data?.map((n) => (
               <div key={n.id} className={cn('text-sm', !n.readAt && 'font-medium')}>
                 {n.link ? <Link href={n.link} className="text-navy hover:underline">{n.title}</Link> : <span className="text-navy">{n.title}</span>}

@@ -10,7 +10,7 @@ export default async function SettingsPage() {
   await requireOwner();
   return (
     <>
-      <PageHeader title="Settings" description="Company profile, document numbering and defaults used across invoices, POs and the apps." />
+      <PageHeader title="Settings" />
       <Suspense><SettingsScreen /></Suspense>
     </>
   );

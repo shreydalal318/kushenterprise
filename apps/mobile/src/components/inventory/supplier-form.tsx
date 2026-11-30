@@ -22,20 +22,20 @@ export function SupplierForm({ supplier }: { supplier?: Supplier }) {
   const create = trpc.suppliers.create.useMutation();
   const update = trpc.suppliers.update.useMutation();
   const m = supplier ? update : create;
-  if (!can('CREATE_PURCHASE_ORDERS')) return <Screen><Alert tone="warn">Adding or changing suppliers needs the “Create purchase orders” permission. Ask the owner.</Alert></Screen>;
+  if (!can('CREATE_PURCHASE_ORDERS')) return <Screen><Alert tone="warn">You can’t edit suppliers.</Alert></Screen>;
 
   const gstin = v.gstin.trim().toUpperCase();
   const gstErr = gstin ? gstinError(gstin) : null;
   const gstState = gstin && !gstErr ? stateCodeFromGstin(gstin) : null;
   const missing = [
-    v.name.trim().length < 2 && 'write the company name',
-    !v.addressLine1.trim() && 'write the address',
-    !v.city.trim() && 'write the city',
-    v.pincode.trim() && !isValidPincode(v.pincode.trim()) && 'write a 6-digit PIN code',
-    !v.stateCode && 'choose the state',
-    gstErr && 'check the GSTIN',
-    gstState && v.stateCode && gstState !== v.stateCode && 'the state must match the GSTIN',
-    !/^\d{1,3}$/.test(v.paymentTermsDays.trim()) && 'write the payment terms in days',
+    v.name.trim().length < 2 && 'company name',
+    !v.addressLine1.trim() && 'address',
+    !v.city.trim() && 'city',
+    v.pincode.trim() && !isValidPincode(v.pincode.trim()) && '6-digit PIN code',
+    !v.stateCode && 'state',
+    gstErr && 'GSTIN',
+    gstState && v.stateCode && gstState !== v.stateCode && 'state must match GSTIN',
+    !/^\d{1,3}$/.test(v.paymentTermsDays.trim()) && 'payment terms (days)',
   ].filter((x): x is string => !!x);
 
   function save() {
@@ -47,7 +47,7 @@ export function SupplierForm({ supplier }: { supplier?: Supplier }) {
     if (supplier) {
       update.mutate({ id: supplier.id, ...payload }, { onSuccess: () => { void utils.suppliers.invalidate(); flashNext(`supplier:${supplier.id}`, 'Supplier saved ✓'); router.back(); } });
     } else {
-      create.mutate(payload, { onSuccess: (s) => { void utils.suppliers.invalidate(); flashNext(`supplier:${s.id}`, `Supplier ${s.name} added ✓ Next: add the products they supply, or make a purchase order.`); router.replace(`/staff/suppliers/${s.id}`); } });
+      create.mutate(payload, { onSuccess: (s) => { void utils.suppliers.invalidate(); flashNext(`supplier:${s.id}`, `Supplier ${s.name} added ✓`); router.replace(`/staff/suppliers/${s.id}`); } });
     }
   }
 
@@ -55,7 +55,7 @@ export function SupplierForm({ supplier }: { supplier?: Supplier }) {
     <Screen footer={
       <>
         {m.error && <Alert>{readableError(m.error)}</Alert>}
-        {missing.length > 0 && <Note style={{ textAlign: 'center' }}>To save: {missing.join(', ')}.</Note>}
+        {missing.length > 0 && <Note style={{ textAlign: 'center' }}>Missing: {missing.join(', ')}</Note>}
         <Button title={supplier ? 'Save supplier' : 'Add supplier'} loading={m.isPending} disabled={missing.length > 0} onPress={save} />
       </>
     }>
@@ -72,8 +72,8 @@ export function SupplierForm({ supplier }: { supplier?: Supplier }) {
         <Field label="Address line 2 (optional)" value={v.addressLine2} onChangeText={set('addressLine2')} maxLength={200} />
         <Field label="City" value={v.city} onChangeText={set('city')} maxLength={80} />
         <Field label="PIN code (optional)" keyboardType="number-pad" value={v.pincode} onChangeText={(x) => set('pincode')(x.replace(/\D/g, ''))} maxLength={6} />
-        <PickList label="State" value={v.stateCode} placeholder="Choose the state" items={INDIAN_STATES.map((st) => ({ id: st.code, label: st.name, hint: `Code ${st.code}` }))} onChange={(id) => setV((s) => ({ ...s, stateCode: id }))}
-          error={gstState && v.stateCode && gstState !== v.stateCode ? `The GSTIN is for state code ${gstState}` : null} />
+        <PickList label="State" value={v.stateCode} placeholder="Choose state" items={INDIAN_STATES.map((st) => ({ id: st.code, label: st.name, hint: `Code ${st.code}` }))} onChange={(id) => setV((s) => ({ ...s, stateCode: id }))}
+          error={gstState && v.stateCode && gstState !== v.stateCode ? `GSTIN state code is ${gstState}` : null} />
       </Card>
       <Card>
         <H2>Contact</H2>

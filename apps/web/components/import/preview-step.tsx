@@ -43,7 +43,7 @@ function Issues({ issues }: { issues: Issue[] }) {
 
 type Filter = 'all' | 'problems' | 'changes';
 function Filters({ value, onChange, counts }: { value: Filter; onChange: (f: Filter) => void; counts: Record<Filter, number> }) {
-  const labels: Record<Filter, string> = { all: 'All rows', problems: 'Problems and notes', changes: 'What will change' };
+  const labels: Record<Filter, string> = { all: 'All rows', problems: 'Problems', changes: 'Changes' };
   return (
     <div role="tablist" aria-label="Show rows" className="flex flex-wrap gap-1">
       {(Object.keys(labels) as Filter[]).map((f) => (
@@ -83,13 +83,13 @@ export function ItemsPreviewView({ p }: { p: ItemsPreview }) {
           {p.newBrands.length > 0 && <p>New brands: {p.newBrands.join(', ')}</p>}
         </Alert>
       )}
-      {p.costHidden && <Alert tone="warn">The purchase rate column is left out: your account cannot see or set costs.</Alert>}
+      {p.costHidden && <Alert tone="warn">Purchase rate skipped (no cost access).</Alert>}
       <Filters value={filter} onChange={setFilter} counts={counts} />
       <Card className="overflow-hidden">
         <Table minWidth={900}>
-          <THead><tr><Th className="w-16">Row</Th><Th>Status</Th><Th>Item</Th><Th>Power</Th><Th>Found as</Th><Th>What happens</Th></tr></THead>
+          <THead><tr><Th className="w-16">Row</Th><Th>Status</Th><Th>Item</Th><Th>Power</Th><Th>Found as</Th><Th>Details</Th></tr></THead>
           <tbody>
-            {rows.length === 0 && <EmptyRow cols={6}>Nothing to show here.</EmptyRow>}
+            {rows.length === 0 && <EmptyRow cols={6}>No rows</EmptyRow>}
             {rows.slice(0, SHOW).map((r) => (
               <Tr key={r.rowNo} className={cn('align-top', rowClass(r.status, r.issues))}>
                 <Td className="num text-xs">{r.rowNo}</Td>
@@ -105,7 +105,7 @@ export function ItemsPreviewView({ p }: { p: ItemsPreview }) {
             ))}
           </tbody>
         </Table>
-        {rows.length > SHOW && <p className="border-t border-line px-5 py-2 text-xs text-muted">Showing the first {SHOW} of {rows.length} rows.</p>}
+        {rows.length > SHOW && <p className="border-t border-line px-5 py-2 text-xs text-muted">First {SHOW} of {rows.length} rows</p>}
       </Card>
     </div>
   );
@@ -126,34 +126,32 @@ export function StockPreviewView({ p }: { p: StockPreview }) {
         <Tile label="Stock lines" value={p.totals.lines} tone="ok" />
         <Tile label="Units" value={p.totals.units.toLocaleString('en-IN')} />
         {showValue ? <Tile label="Value at cost" value={rupees(p.totals.value)} /> : <Tile label="Items" value={p.totals.items} />}
-        <Tile label="New items to create" value={p.totals.newItems} />
+        <Tile label="New items" value={p.totals.newItems} />
         <Tile label="Rows with problems" value={p.totals.errorRows} tone={p.totals.errorRows ? 'danger' : undefined} />
         <Tile label="Rows left out" value={p.totals.skippedRows} />
       </div>
       {p.totals.byLocation.length > 1 && (
-        <Alert tone="info">One opening entry is made per location: {p.totals.byLocation.map((l) => `${l.location} (${l.units} units${l.value != null ? `, ${rupees(l.value)}` : ''})`).join('; ')}.</Alert>
+        <Alert tone="info">By location: {p.totals.byLocation.map((l) => `${l.location} (${l.units} units${l.value != null ? `, ${rupees(l.value)}` : ''})`).join('; ')}</Alert>
       )}
       {p.replaces && p.replaces.blockers.length === 0 && (
         <Alert tone="warn">
-          Opening stock of these items for this date was imported before ({p.replaces.grns.map((g) => `${g.number}: ${g.units} units`).join('; ')}). Importing again <strong>replaces</strong> that stock with this file. Stock entered by hand and other items are not touched.
+          <strong>Replaces</strong> earlier import: {p.replaces.grns.map((g) => `${g.number}: ${g.units} units`).join('; ')}
         </Alert>
       )}
       {p.replaces && p.replaces.blockers.length > 0 && (
         <Alert>
-          <p className="font-medium">This file cannot replace the earlier import ({p.replaces.grns.map((g) => g.number).join(', ')}): some of that stock has already been used.</p>
+          <p className="font-medium">Cannot replace {p.replaces.grns.map((g) => g.number).join(', ')}: stock already used.</p>
           <ul className="mt-1 list-disc pl-5">{p.replaces.blockers.map((b) => <li key={b}>{b}</li>)}</ul>
-          <p className="mt-1">Record the differences as stock adjustments instead, or import these items for a different date.</p>
         </Alert>
       )}
       {p.unmatched.length > 0 && (
         <Alert tone="warn">
-          <p className="font-medium">{p.unmatched.length} item(s) are not in the system yet:</p>
+          <p className="font-medium">{p.unmatched.length} item(s) not found:</p>
           <p className="mt-0.5">{p.unmatched.slice(0, 12).map((u) => u.code ? `${u.name} (${u.code})` : u.name).join(', ')}{p.unmatched.length > 12 ? ` and ${p.unmatched.length - 12} more` : ''}.</p>
-          <p className="mt-1">{p.canCreateItems ? 'Go back and tick "Create these items too", or import the item master first.' : 'Import the item master first (or ask someone with "Manage products").'}</p>
         </Alert>
       )}
       {p.newItems.length > 0 && <Alert tone="info">Items to create: {p.newItems.slice(0, 15).map((n) => `${n.product ?? ''}${n.variant ? ` ${n.variant}` : ''}`).join(', ')}{p.newItems.length > 15 ? ` and ${p.newItems.length - 15} more` : ''}.</Alert>}
-      {p.costHidden && <Alert tone="warn">Cost and value columns are left out: your account cannot see or set costs. Stock is valued at each item’s purchase rate.</Alert>}
+      {p.costHidden && <Alert tone="warn">Cost columns skipped (no cost access).</Alert>}
       <Filters value={filter} onChange={setFilter} counts={counts} />
       <Card className="overflow-hidden">
         <Table minWidth={1000}>
@@ -162,7 +160,7 @@ export function StockPreviewView({ p }: { p: StockPreview }) {
             {showValue && <><Th className="text-right">Cost</Th><Th className="text-right">Value</Th></>}<Th>Serials</Th><Th>Location</Th><Th>Notes</Th>
           </tr></THead>
           <tbody>
-            {rows.length === 0 && <EmptyRow cols={showValue ? 11 : 9}>Nothing to show here.</EmptyRow>}
+            {rows.length === 0 && <EmptyRow cols={showValue ? 11 : 9}>No rows</EmptyRow>}
             {rows.slice(0, SHOW).map((r) => (
               <Tr key={r.rowNo} className={cn('align-top', rowClass(r.status, r.issues))}>
                 <Td className="num text-xs">{r.rowNo}</Td>
@@ -179,7 +177,7 @@ export function StockPreviewView({ p }: { p: StockPreview }) {
             ))}
           </tbody>
         </Table>
-        {rows.length > SHOW && <p className="border-t border-line px-5 py-2 text-xs text-muted">Showing the first {SHOW} of {rows.length} rows.</p>}
+        {rows.length > SHOW && <p className="border-t border-line px-5 py-2 text-xs text-muted">First {SHOW} of {rows.length} rows</p>}
       </Card>
     </div>
   );

@@ -31,7 +31,7 @@ export default function PurchaseOrder() {
   const [reason, setReason] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [pdf, setPdf] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
-  if (!allowed) return <NoAccess title="Purchase order">Purchase orders need the “Create purchase orders” or “Manage stock” permission. Ask the owner.</NoAccess>;
+  if (!allowed) return <NoAccess title="Purchase order">You can’t see purchase orders.</NoAccess>;
   if (!q.data) return q.error ? <FailedScreen title="Purchase order" error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : <LoadingScreen title="Purchase order" />;
   const p = q.data;
   const buyer = can('CREATE_PURCHASE_ORDERS');
@@ -56,7 +56,7 @@ export default function PurchaseOrder() {
     const m = isCancel ? cancel : close;
     const ok = reason.trim().length >= 5;
     const save = () => m.mutate({ id: p.id, reason: reason.trim() }, {
-      onSuccess: () => { refresh(); setModeState(null); setConfirm(false); setFlash(isCancel ? `Purchase order ${p.number} cancelled.` : 'Short-closed ✓ Nothing more is expected on this PO.'); },
+      onSuccess: () => { refresh(); setModeState(null); setConfirm(false); setFlash(isCancel ? `${p.number} cancelled ✓` : 'Short-closed ✓'); },
       onError: () => setConfirm(false),
     });
     return (
@@ -64,11 +64,11 @@ export default function PurchaseOrder() {
         <>
           {m.error && <Alert>{readableError(m.error)}</Alert>}
           {confirm ? (
-            <Confirm question={isCancel ? `Cancel ${p.number}? It is kept for the record, marked cancelled. This can’t be undone.` : `Short-close ${p.number}? The ${pending} unit${pending === 1 ? '' : 's'} still due will no longer be expected. This can’t be undone.`}
+            <Confirm question={isCancel ? `Cancel ${p.number}?` : `Short-close ${p.number} (${pending} still due)?`}
               yes={isCancel ? 'Yes, cancel the PO' : 'Yes, short-close'} busy={m.isPending} onYes={save} onNo={() => setConfirm(false)} />
           ) : (
             <>
-              {!ok && <Note style={{ textAlign: 'center' }}>To save: write the reason (at least 5 letters).</Note>}
+              {!ok && <Note style={{ textAlign: 'center' }}>Missing: reason (5+ letters)</Note>}
               <Button variant="danger" title={isCancel ? 'Cancel PO' : 'Short-close PO'} disabled={!ok} onPress={() => setConfirm(true)} />
               <LinkButton tone="muted" title="Back" onPress={() => setMode(null)} />
             </>
@@ -76,32 +76,31 @@ export default function PurchaseOrder() {
         </>
       }>
         <Stack.Screen options={{ title: p.number }} />
-        <H2>{isCancel ? 'Cancel this purchase order' : 'Short-close this purchase order'}</H2>
-        <Note>{isCancel ? 'Use this when the order will not go ahead. Write why, so everyone knows.' : 'What has arrived stays in stock; the rest is no longer expected from the supplier. Write why.'}</Note>
-        <Field label={isCancel ? 'Why is it cancelled?' : 'Why is it being closed?'} value={reason} onChangeText={setReason} maxLength={300} multiline autoFocus />
+        <H2>{isCancel ? 'Cancel PO' : 'Short-close PO'}</H2>
+        <Field label="Reason" value={reason} onChangeText={setReason} maxLength={300} multiline autoFocus />
       </Screen>
     );
   }
 
   // The one next step, at the bottom.
-  const step: { hint: string; title?: string; onPress?: () => void; icon?: keyof typeof Ionicons.glyphMap } | null =
+  const step: { hint?: string; title?: string; onPress?: () => void; icon?: keyof typeof Ionicons.glyphMap } | null =
     p.status === 'DRAFT' ? (buyer
-      ? { hint: 'Next: share the PDF with the supplier, then mark it as sent.', title: 'Mark as sent', icon: 'paper-plane-outline', onPress: () => { setFlash(null); send.mutate({ id: p.id }, { onSuccess: () => { refresh(); setFlash(`Marked as sent ✓ Next: receive the goods when they arrive.`); } }); } }
-      : { hint: 'Draft: not sent to the supplier yet.' })
+      ? { title: 'Mark as sent', icon: 'paper-plane-outline', onPress: () => { setFlash(null); send.mutate({ id: p.id }, { onSuccess: () => { refresh(); setFlash('Marked as sent ✓'); } }); } }
+      : null)
       : open ? (store
-        ? { hint: `Waiting for ${pending} unit${pending === 1 ? '' : 's'}. When they arrive:`, title: 'Receive goods', icon: 'download-outline', onPress: () => router.push(`/staff/receive?supplierId=${p.supplier.id}&poId=${p.id}`) }
-        : { hint: `Waiting for ${pending} unit${pending === 1 ? '' : 's'}. The store receives them when they arrive.` })
-        : p.status === 'RECEIVED' ? { hint: 'Everything has arrived ✓ Nothing more to do.' } : null;
+        ? { hint: `${pending} unit${pending === 1 ? '' : 's'} due`, title: 'Receive goods', icon: 'download-outline', onPress: () => router.push(`/staff/receive?supplierId=${p.supplier.id}&poId=${p.id}`) }
+        : { hint: `${pending} unit${pending === 1 ? '' : 's'} due` })
+        : null;
   const more: MoreAction[] = buyer ? [
     ...(p.status === 'DRAFT' ? [{ icon: 'create-outline' as const, title: 'Edit draft', onPress: () => router.push(`/staff/purchase-orders/edit?id=${p.id}`) }] : []),
-    ...(open && anyReceived ? [{ icon: 'remove-circle-outline' as const, title: 'Short-close (no more expected)', danger: true, onPress: () => setMode('close') }] : []),
+    ...(open && anyReceived ? [{ icon: 'remove-circle-outline' as const, title: 'Short-close', danger: true, onPress: () => setMode('close') }] : []),
     ...((p.status === 'DRAFT' || p.status === 'SENT') && !anyReceived ? [{ icon: 'close-circle-outline' as const, title: 'Cancel PO', danger: true, onPress: () => setMode('cancel') }] : []),
   ] : [];
 
   return (
     <Screen footer={step && (
       <>
-        <Text style={{ fontSize: 15, fontWeight: '600', color: C.navy, textAlign: 'center' }}>{step.hint}</Text>
+        {!!step.hint && <Text style={{ fontSize: 15, fontWeight: '600', color: C.navy, textAlign: 'center' }}>{step.hint}</Text>}
         {send.error && <Alert>{readableError(send.error)}</Alert>}
         {!!(step.title && step.onPress) && <Button title={step.title} loading={send.isPending} icon={step.icon ? <Ionicons name={step.icon} size={20} color={C.white} /> : undefined} onPress={step.onPress} />}
       </>
@@ -109,10 +108,10 @@ export default function PurchaseOrder() {
       <Stack.Screen options={{ title: p.number }} />
       <Done message={flash} onShown={() => setFlash(null)} />
       {p.status === 'CANCELLED' && <Alert>Cancelled{p.cancelledAt ? ` on ${formatDateTime(p.cancelledAt)}` : ''}: {p.cancelReason}</Alert>}
-      {p.status === 'CLOSED' && <Alert tone="info">Short-closed{p.closedAt ? ` on ${formatDateTime(p.closedAt)}` : ''}: {p.closeReason}. Nothing more is expected.</Alert>}
+      {p.status === 'CLOSED' && <Alert tone="info">Short-closed{p.closedAt ? ` on ${formatDateTime(p.closedAt)}` : ''}: {p.closeReason}</Alert>}
       {forOrders.length > 0 && (
         <Card style={{ backgroundColor: C.aqua50, borderColor: C.aqua }}>
-          <P>Ordered for a customer. The team is told when these goods arrive.</P>
+          <P style={{ fontWeight: '700' }}>For customer orders</P>
           {forOrders.map((so) => can('VIEW_ORDERS') ? (
             <Pressable key={so.id} accessibilityRole="button" accessibilityLabel={`Open order ${so.number}`} onPress={() => router.push(`/staff/order/${so.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
               <Text style={{ fontSize: 15, fontWeight: '700', color: C.teal700 }}>{so.number}</Text><Note style={{ flex: 1 }}>{so.customer}</Note><Ionicons name="chevron-forward" size={16} color={C.teal700} />
@@ -139,7 +138,7 @@ export default function PurchaseOrder() {
 
       {buyer && p.status !== 'CANCELLED' && (
         <>
-          <Button variant="secondary" title="Share PDF (WhatsApp, email, print)" loading={pdf.busy} icon={<Ionicons name="document-text-outline" size={20} color={C.ink} />} onPress={() => void sharePdf()} />
+          <Button variant="secondary" title="Share PDF" loading={pdf.busy} icon={<Ionicons name="document-text-outline" size={20} color={C.ink} />} onPress={() => void sharePdf()} />
           {!!pdf.error && <Alert>{pdf.error}</Alert>}
         </>
       )}
@@ -152,7 +151,7 @@ export default function PurchaseOrder() {
           <Row style={{ gap: 6 }}>
             <Qty label="Ordered" n={l.qtyOrdered} />
             <Qty label="Received" n={l.qtyReceived} tone={l.qtyReceived >= l.qtyOrdered ? 'ok' : undefined} />
-            <Qty label="Still due" n={l.pending} tone={l.pending > 0 && open ? 'warn' : undefined} />
+            <Qty label="Due" n={l.pending} tone={l.pending > 0 && open ? 'warn' : undefined} />
           </Row>
           {p.canSeeRates && <Note>{rupees(l.rate)} each{l.discPct ? ` less ${l.discPct}%` : ''} · {rupees(l.amount)}</Note>}
           {l.salesOrder && <Note>For order {l.salesOrder.number} · {l.salesOrder.customer}</Note>}
@@ -161,16 +160,16 @@ export default function PurchaseOrder() {
 
       {p.canSeeRates && (
         <Card>
-          <Line k="Before tax" v={rupees(p.taxableTotal)} />
+          <Line k="Taxable" v={rupees(p.taxableTotal)} />
           {p.taxType === 'INTER_STATE' ? <Line k="IGST" v={rupees(p.igstTotal)} /> : <><Line k="CGST" v={rupees(p.cgstTotal)} /><Line k="SGST" v={rupees(p.sgstTotal)} /></>}
           {p.roundOff ? <Line k="Round off" v={rupees(p.roundOff)} /> : null}
           <Line k="Total" v={rupees(p.grandTotal)} strong />
         </Card>
       )}
 
-      <H2>Goods received</H2>
+      <H2>Receipts</H2>
       <Card style={{ gap: 0, paddingVertical: 4 }}>
-        {!p.grns.length && <Note style={{ paddingVertical: 10 }}>Nothing received yet.</Note>}
+        {!p.grns.length && <Note style={{ paddingVertical: 10 }}>Nothing received yet</Note>}
         {p.grns.map((g, i) => (
           <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={`Receipt ${g.number}`} onPress={() => router.push(`/staff/stock-reports/receipt/${g.id}`)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, borderTopWidth: i ? 1 : 0, borderTopColor: C.line, opacity: pressed ? 0.6 : 1 })}>
@@ -183,7 +182,7 @@ export default function PurchaseOrder() {
 
       <Card>
         <H2>Details</H2>
-        <Line k="GST" v={p.taxType === 'INTER_STATE' ? 'IGST (other state)' : 'CGST + SGST (same state)'} />
+        <Line k="GST" v={p.taxType === 'INTER_STATE' ? 'IGST' : 'CGST + SGST'} />
         <Line k="Payment terms" v={`${p.supplier.paymentTermsDays} days`} />
         {!!p.note && <Line k="Reference" v={p.note} />}
         {!!p.terms && <><Note>Terms</Note><P>{p.terms}</P></>}

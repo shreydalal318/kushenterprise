@@ -21,8 +21,8 @@ export default function Receipts() {
     <ListScreen
       top={
         <>
-          <Stack.Screen options={{ title: 'Goods received' }} />
-          <SearchBox value={search} onChange={setSearch} placeholder="Receipt no., supplier or their invoice no." />
+          <Stack.Screen options={{ title: 'Receipts' }} />
+          <SearchBox value={search} onChange={setSearch} placeholder="Search receipt, supplier or invoice" />
           {q.error && <Failed error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />}
           {!q.data && !q.error && <Loading />}
         </>
@@ -30,7 +30,7 @@ export default function Receipts() {
       footer={can('MANAGE_STOCK') && <Button title="Receive goods" icon={<Ionicons name="download-outline" size={20} color={C.white} />} onPress={() => router.push('/staff/receive')} />}
       data={rows} keyExtractor={(r) => r.id}
       refreshing={pulling} onRefresh={() => { setPulling(true); void q.refetch().finally(() => setPulling(false)); }}
-      ListEmptyComponent={q.data ? <EmptyCard title={term ? `Nothing matches “${search.trim()}”` : 'No goods received yet'} hint={term ? undefined : 'Each delivery from a supplier shows up here once it is received.'} /> : undefined}
+      ListEmptyComponent={q.data ? <EmptyCard title={term ? `Nothing matches “${search.trim()}”` : 'No receipts yet'} /> : undefined}
       renderItem={({ item: r }) => (
         <TapCard label={`Receipt ${r.number}, ${r.units} units`} onPress={() => router.push(`/staff/stock-reports/receipt/${r.id}`)}>
           <Row style={{ justifyContent: 'space-between' }}>

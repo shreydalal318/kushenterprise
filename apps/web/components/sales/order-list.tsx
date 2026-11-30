@@ -37,7 +37,7 @@ export function OrderList() {
   });
   return (
     <>
-      <PageHeader title="Orders" description="Pending orders are listed first." actions={can('CREATE_ORDERS') && <LinkButton href="/app/orders/new"><Plus className="size-4" aria-hidden /> New order</LinkButton>} />
+      <PageHeader title="Orders" actions={can('CREATE_ORDERS') && <LinkButton href="/app/orders/new"><Plus className="size-4" aria-hidden /> New order</LinkButton>} />
       <div className="mb-4 grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
         <label className="relative col-span-2"><span className="sr-only">Search</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order no. or customer" className={`${sel} w-full pl-9 lg:w-64`} /></label>

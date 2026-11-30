@@ -76,24 +76,24 @@ export function CustomerForm({ customer, presetParentId, presetType, lead, onSav
     else create.mutate({ ...base, billingAddress: { ...billing, stateCode: billing.stateCode || v.stateCode }, fromLeadId: lead?.id });
   }
 
-  const missing = [!v.name.trim() && 'the name', !v.stateCode && 'the state', !customer && !billing.line1.trim() && 'the billing address'].filter(Boolean);
+  const missing = [!v.name.trim() && 'name', !v.stateCode && 'state', !customer && !billing.line1.trim() && 'billing address'].filter(Boolean);
   return (
     <Screen footer={
       <>
-        {m.error && <Alert>{Object.keys(fe).length ? `${errorText(m.error)} (see the box marked in red)` : errorText(m.error)}</Alert>}
-        {missing.length > 0 && <Note style={{ textAlign: 'center' }}>To save, fill in {missing.join(', ')}.</Note>}
+        {m.error && <Alert>{errorText(m.error)}</Alert>}
+        {missing.length > 0 && <Note style={{ textAlign: 'center' }}>Missing: {missing.join(', ')}</Note>}
         <Button title={customer ? 'Save changes' : 'Create customer'} loading={m.isPending} disabled={missing.length > 0} onPress={submit} />
         {onBack && <LinkButton tone="muted" title="Back" onPress={onBack} disabled={m.isPending} />}
       </>
     }>
       {children}
       <Card>
-        <H2>Who they are</H2>
+        <H2>Details</H2>
         <Pills label="Type" value={v.type} options={TYPES} onChange={(type) => setV({ ...v, type })} />
         <Input label={doctor ? 'Doctor’s name' : 'Hospital / clinic name'} placeholder={doctor ? 'Dr. Meera Iyer' : ''} value={v.name} onChangeText={set('name')} error={fe.name} maxLength={160} />
         {doctor && (
-          <Picker label="Works at (optional)" value={v.parentId} onChange={set('parentId')} error={fe.parentId} hint="Lets orders be placed “for Dr. X at Hospital Y”."
-            options={[{ value: '', label: 'Independent (no hospital)' }, ...(parents.data ?? []).filter((p) => p.id !== customer?.id).map((p) => ({ value: p.id, label: p.name, hint: TYPE_LABEL[p.type] }))]} />
+          <Picker label="Works at (optional)" value={v.parentId} onChange={set('parentId')} error={fe.parentId}
+            options={[{ value: '', label: 'Independent' }, ...(parents.data ?? []).filter((p) => p.id !== customer?.id).map((p) => ({ value: p.id, label: p.name, hint: TYPE_LABEL[p.type] }))]} />
         )}
         <Input label="Contact person (optional)" value={v.contactPerson} onChangeText={set('contactPerson')} maxLength={120} />
         <Input label="Mobile (optional)" keyboardType="phone-pad" placeholder="98765 43210" value={v.mobile} onChangeText={set('mobile')} error={fe.mobile} maxLength={16} />
@@ -103,21 +103,19 @@ export function CustomerForm({ customer, presetParentId, presetType, lead, onSav
       </Card>
 
       <Card>
-        <H2>Tax and credit</H2>
-        <Note>GSTIN is optional for doctors. When given, it must match the state; the PAN is filled in from it.</Note>
+        <H2>Tax & credit</H2>
         <StatePicker value={v.stateCode} onChange={set('stateCode')} error={fe.stateCode} />
         <Input label="GSTIN (optional)" autoCapitalize="characters" value={v.gstin} onChangeText={set('gstin')} error={fe.gstin} maxLength={15} />
         <Input label="PAN (optional)" autoCapitalize="characters" value={v.pan} onChangeText={set('pan')} error={fe.pan} maxLength={10} />
         <Input label="Drug licence no. (optional)" value={v.drugLicenceNo} onChangeText={set('drugLicenceNo')} maxLength={100} />
-        <Input label="Credit limit in ₹ (optional)" keyboardType="decimal-pad" value={v.creditLimit} onChangeText={set('creditLimit')} error={fe.creditLimit} maxLength={14} />
-        <Input label="Days to pay (payment terms)" keyboardType="number-pad" value={v.paymentTermsDays} onChangeText={set('paymentTermsDays')} error={fe.paymentTermsDays} maxLength={3} />
-        <Input label="Notes for our team (optional)" multiline value={v.notes} onChangeText={set('notes')} error={fe.notes} maxLength={2000} />
+        <Input label="Credit limit ₹ (optional)" keyboardType="decimal-pad" value={v.creditLimit} onChangeText={set('creditLimit')} error={fe.creditLimit} maxLength={14} />
+        <Input label="Credit days" keyboardType="number-pad" value={v.paymentTermsDays} onChangeText={set('paymentTermsDays')} error={fe.paymentTermsDays} maxLength={3} />
+        <Input label="Notes (optional)" multiline value={v.notes} onChangeText={set('notes')} error={fe.notes} maxLength={2000} />
       </Card>
 
       {!customer && (
         <Card>
           <H2>Billing address</H2>
-          <Note>More billing and delivery addresses can be added after saving.</Note>
           <AddressFields value={{ ...billing, stateCode: billing.stateCode || v.stateCode }} onChange={setBilling} errors={subErrors(fe, 'billingAddress')} />
         </Card>
       )}

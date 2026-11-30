@@ -38,7 +38,7 @@ export default function ProductScreen() {
   // A saved copy still opens with no signal; only a product that is really gone says so.
   if (!q.data) {
     if (!q.error) return <Loading />;
-    return errorCode(q.error) === 'NOT_FOUND' ? <Screen><Notice tone="danger">This product is not sold any more.</Notice><Button variant="secondary" title="Go back" onPress={() => router.back()} /></Screen>
+    return errorCode(q.error) === 'NOT_FOUND' ? <Screen><Notice tone="danger">No longer sold</Notice><Button variant="secondary" title="Go back" onPress={() => router.back()} /></Screen>
       : <Screen><ErrorBox text={errorText(q.error)} onRetry={() => void q.refetch()} busy={q.isFetching} /></Screen>;
   }
   const p = q.data;
@@ -56,14 +56,14 @@ export default function ProductScreen() {
   };
   return (
     <Screen footer={
-      <Button title={total ? `${before ? 'Update cart' : 'Add to cart'} · ${count(total)} · ${rupees(total * p.price)}` : before ? 'Remove from cart' : many ? 'Tap + to choose how many' : 'Tap + to choose quantity'}
+      <Button title={total ? `${before ? 'Update cart' : 'Add to cart'} · ${count(total)} · ${rupees(total * p.price)}` : before ? 'Remove from cart' : 'Add to cart'}
         disabled={!total && !before} variant={!total && before ? 'danger' : 'primary'} onPress={save} />
     }>
-      <Stack.Screen options={{ title: p.isLens && many ? 'Choose powers' : 'Choose quantity' }} />
+      <Stack.Screen options={{ title: p.isLens && many ? 'Powers' : 'Product' }} />
       <Note>{[p.brand, p.category, p.code].filter(Boolean).join(' · ')}</Note>
       <H1>{p.name}</H1>
       <Text style={{ fontSize: 15, color: C.ink }}><Text style={{ fontWeight: '700', fontSize: 20 }}>{rupees(p.price)}</Text> per {p.unit} + GST {p.gstRate}%</Text>
-      <Note>MRP {rupees(p.mrp)}{p.priceSource ? ' · this is your agreed rate' : ''}</Note>
+      <Note>MRP {rupees(p.mrp)}{p.priceSource ? ' · your rate' : ''}</Note>
       {!!(p.lensType || p.material || p.aConstant) && (
         <Card>
           {p.lensType && <Line k="Type" v={LENS_TYPE_LABEL[p.lensType]} />}
@@ -73,8 +73,8 @@ export default function ProductScreen() {
           {p.preloaded != null && <Line k="Preloaded" v={p.preloaded ? 'Yes' : 'No'} />}
         </Card>
       )}
-      <H2>{!many ? 'How many?' : p.isLens ? 'Tap + under each power you need' : 'Tap + under each option you need'}</H2>
-      {many && <Row style={{ gap: 14, flexWrap: 'wrap' }}>{[['Available', C.ok], ['Limited', C.warn], ['On request (takes longer)', C.muted]].map(([l, c]) => <Row key={l} style={{ gap: 6 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c }} /><Note style={{ fontSize: 14 }}>{l}</Note></Row>)}</Row>}
+      <H2>{!many ? 'Quantity' : p.isLens ? 'Powers' : 'Options'}</H2>
+      {many && <Row style={{ gap: 14, flexWrap: 'wrap' }}>{[['Available', C.ok], ['Limited', C.warn], ['On request', C.muted]].map(([l, c]) => <Row key={l} style={{ gap: 6 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c }} /><Note style={{ fontSize: 14 }}>{l}</Note></Row>)}</Row>}
       {groups.map(([label, vs]) => (
         <View key={label || 'all'} style={{ gap: 8 }}>
           {!!label && <Text style={{ fontSize: 15, fontWeight: '700', color: C.navy }}>{label}</Text>}

@@ -21,10 +21,10 @@ export default function Categories() {
   const refresh = () => utils.settings.categories.invalidate();
   const create = trpc.settings.createCategory.useMutation({ onSuccess: (c) => { setName(''); void refresh(); setFlash(`Category “${c.name}” added ✓`); } });
   const rename = trpc.settings.renameCategory.useMutation({ onSuccess: (c) => { setEditing(null); void refresh(); setFlash(`Renamed to “${c.name}” ✓`); } });
-  const del = trpc.settings.deleteCategory.useMutation({ onSuccess: () => { setDeleting(null); void refresh(); setFlash('Category deleted.'); } });
+  const del = trpc.settings.deleteCategory.useMutation({ onSuccess: () => { setDeleting(null); void refresh(); setFlash('Category deleted ✓'); } });
   const clear = () => { setFlash(null); create.reset(); rename.reset(); del.reset(); };
   return (
-    <OwnerOnly title="Product categories">
+    <OwnerOnly title="Categories">
       <Screen footer={
         <>
           {create.error && <Alert>{errorText(create.error)}</Alert>}
@@ -33,9 +33,8 @@ export default function Categories() {
         </>
       }>
         <Done message={flash} onShown={() => setFlash(null)} />
-        <Note>Categories group the catalogue and the reports. A category with products in it can be renamed but not deleted.</Note>
         {!list.data && <Waiting q={list} />}
-        {list.data?.length === 0 && <Note>No categories yet.</Note>}
+        {list.data?.length === 0 && <Note>No categories yet</Note>}
         {list.data?.map((c) => (
           <Card key={c.id}>
             {editing?.id === c.id ? (
@@ -48,7 +47,7 @@ export default function Categories() {
                 </ButtonRow>
               </>
             ) : deleting === c.id ? (
-              <Confirm question={`Delete “${c.name}”?`} detail="This can’t be undone." yes="Yes, delete it" no="No, keep it" busy={del.isPending} error={del.error}
+              <Confirm question={`Delete “${c.name}”?`} yes="Yes, delete it" no="No, keep it" busy={del.isPending} error={del.error}
                 onYes={() => del.mutate({ id: c.id })} onNo={() => { del.reset(); setDeleting(null); }} />
             ) : (
               <>

@@ -28,7 +28,7 @@ export function StockOverview() {
 
   return (
     <>
-      <PageHeader title="Stock" description="What is on the shelf, by product. Open a product for powers, batches, expiry and serials."
+      <PageHeader title="Stock"
         actions={can('MANAGE_STOCK') && <LinkButton href="/app/stock/receive"><PackagePlus className="size-4" aria-hidden /> Receive goods</LinkButton>} />
       <StockTabs />
       <div className="mb-4 flex flex-wrap gap-2">

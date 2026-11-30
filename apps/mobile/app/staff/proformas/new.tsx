@@ -56,7 +56,7 @@ export default function NewProforma() {
         try {
           const p = await utils.products.get.fetch({ id: l.variant.product.id });
           next.push({ key: `${Date.now()}-${seq.current++}`, variantId: l.variant.id, productId: p.id, name: p.name, label: l.variant.label, hsn: p.hsnCode, gstRate: p.gstRate, qty: String(l.qty), disc: '', rate: owner ? String(l.rate) : '' });
-        } catch (e) { setMsg({ tone: 'danger', text: `Could not add an item from the order. ${errorText(e)}` }); }
+        } catch (e) { setMsg({ tone: 'danger', text: errorText(e) }); }
       }
       setLines([...next, ...ref.current]);
     })();
@@ -79,13 +79,13 @@ export default function NewProforma() {
   async function onPick(p: Picked) {
     const name = `${p.productName}${p.label ? ` ${p.label}` : ''}`;
     const same = ref.current.find((l) => l.variantId === p.variantId);
-    if (same) { setLines(ref.current.map((l) => (l === same ? { ...l, qty: String(int(l.qty) + 1) } : l))); setMsg({ tone: 'ok', text: `Added one more ${name} ✓` }); return; }
+    if (same) { setLines(ref.current.map((l) => (l === same ? { ...l, qty: String(int(l.qty) + 1) } : l))); setMsg({ tone: 'ok', text: `Added ${name} ✓` }); return; }
     try {
       const prod = await utils.products.get.fetch({ id: p.productId });
       setLines([...ref.current, { key: `${Date.now()}-${seq.current++}`, variantId: p.variantId, productId: p.productId, name: p.productName, label: p.label, hsn: prod.hsnCode, gstRate: prod.gstRate, qty: '1', disc: '', rate: '' }]);
       setMsg({ tone: 'ok', text: `Added ${name} ✓` });
     } catch (e) {
-      setMsg({ tone: 'danger', text: `Could not add ${name}. ${errorText(e)}` });
+      setMsg({ tone: 'danger', text: errorText(e) });
     }
   }
   const update = (key: string, patch: Partial<Line>) => setLines(ref.current.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -96,13 +96,13 @@ export default function NewProforma() {
   const badRate = owner && lines.some((l) => l.rate.trim() !== '' && !(amountOf(l.rate) > 0));
   const badValid = !!validUntil.trim() && (!isDay(validUntil.trim()) || validUntil.trim() < date.trim());
   const missing = [
-    !customer && 'choose the customer',
-    !lines.length && 'add an item',
-    !isDay(date.trim()) && 'write the date as YYYY-MM-DD',
-    badQty && 'each quantity must be 1 to 10000',
-    badDisc && 'each discount must be 0 to 100',
-    badRate && 'write each rate as an amount, or leave it empty',
-    badValid && 'fix the "valid until" date',
+    !customer && 'customer',
+    !lines.length && 'items',
+    !isDay(date.trim()) && 'date (YYYY-MM-DD)',
+    badQty && 'quantity 1 to 10000',
+    badDisc && 'discount 0 to 100',
+    badRate && 'rate',
+    badValid && 'valid until date',
   ].filter(Boolean);
 
   function save() {
@@ -119,22 +119,21 @@ export default function NewProforma() {
   }
 
   const title = <Stack.Screen options={{ title: 'New proforma' }} />;
-  if (!can('CREATE_PROFORMA')) return <Screen>{title}<Alert tone="warn">You can’t make proformas. Ask the owner to give you that permission.</Alert></Screen>;
+  if (!can('CREATE_PROFORMA')) return <Screen>{title}<Alert tone="warn">You can’t make proformas.</Alert></Screen>;
   if (!customers.data) return customers.error ? <Screen>{title}<Failed error={customers.error} busy={customers.isFetching} onRetry={() => void customers.refetch()} /></Screen> : <>{title}<Loading /></>;
 
   return (
     <Screen footer={
       <>
         {create.error && <Alert>{errorText(create.error)}</Alert>}
-        {missing.length > 0 && <Hint tone="muted">{`To save: ${missing.join(', ')}.`}</Hint>}
+        {missing.length > 0 && <Hint tone="muted">{`Missing: ${missing.join(', ')}`}</Hint>}
         <Button title={`Save proforma${totals ? ` · ${rupees(totals.total)}` : ''}`} loading={create.isPending || create.isSuccess} disabled={missing.length > 0} onPress={save} />
       </>
     }>
       {title}
-      <Muted>A quote at the customer’s prices. No stock is taken.</Muted>
-      {order.data && <Alert tone="info">{`From order ${order.data.number}.`}</Alert>}
+      {order.data && <Alert tone="info">{`From order ${order.data.number}`}</Alert>}
       {order.error && <Alert>{errorText(order.error)}</Alert>}
-      {company.data && !company.data.ready && <Alert tone="warn">Set the company state and GSTIN in Settings → Company (website) first. Until then GST can’t be worked out.</Alert>}
+      {company.data && !company.data.ready && <Alert tone="warn">Company state not set (Settings → Company)</Alert>}
       {company.error && <Alert>{errorText(company.error)}</Alert>}
 
       {!customer ? <CustomerPicker customers={customers.data} onPick={(cid) => { setCustomerId(cid); setShipId(null); setDoctorId(null); }} /> : (
@@ -153,13 +152,13 @@ export default function NewProforma() {
             </View>
           )}
           {ship && <Muted>{`GST: ${companyState === ship.stateCode ? 'CGST + SGST' : 'IGST'} (to ${stateByCode(ship.stateCode)?.name ?? ship.stateCode}) · payment in ${customer.paymentTermsDays} days`}</Muted>}
-          {!ship && <Alert tone="warn">This customer has no address. Add one on the website before making a proforma.</Alert>}
+          {!ship && <Alert tone="warn">Customer has no address</Alert>}
         </ChosenCustomer>
       )}
 
       {customer && (
         <Card>
-          <H2>Add items</H2>
+          <H2>Items</H2>
           <ProductPicker onPick={(p) => void onPick(p)} allSizes />
         </Card>
       )}
@@ -179,7 +178,7 @@ export default function NewProforma() {
               </Pressable>
             </Row>
             <Row style={{ justifyContent: 'space-between' }}>
-              <P>How many</P>
+              <P>Qty</P>
               <Stepper label={l.name} value={l.qty} onChange={(v) => update(l.key, { qty: v })} min={1} />
             </Row>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -189,7 +188,7 @@ export default function NewProforma() {
             </Row>
             {owner && (
               <Row style={{ justifyContent: 'space-between' }}>
-                <View style={{ flex: 1 }}><P>Rate ₹ (owner)</P><Muted>Empty = customer’s price</Muted></View>
+                <P style={{ flex: 1 }}>Rate ₹ (owner)</P>
                 <TextInput accessibilityLabel={`Rate for ${l.name}`} value={l.rate} onChangeText={(v) => update(l.key, { rate: v.replace(/[^\d.]/g, '').slice(0, 12) })} placeholder={prices.data?.[l.productId] ? String(prices.data[l.productId]!.rate) : ''} placeholderTextColor="#9aa5b1" keyboardType="decimal-pad"
                   style={[smallInput, { borderColor: l.rate.trim() && !(amountOf(l.rate) > 0) ? C.danger : C.line }]} />
               </Row>
@@ -207,17 +206,17 @@ export default function NewProforma() {
 
       {customer && (
         <Card>
-          <H2>Quote details</H2>
-          <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" maxLength={10} error={date.trim() && !isDay(date.trim()) ? 'Use a real date as YYYY-MM-DD' : null} />
-          <Field label="Valid until (YYYY-MM-DD, optional)" value={validUntil} onChangeText={setValidUntil} keyboardType="numbers-and-punctuation" maxLength={10} placeholder="Empty = usual validity from Settings"
-            error={badValid ? (isDay(validUntil.trim()) ? 'Must be on or after the date' : 'Use a real date as YYYY-MM-DD') : null} />
-          <Field label="Terms (optional)" value={terms} onChangeText={setTerms} maxLength={2000} multiline placeholder="Empty = the usual terms from Settings" style={[s.input, { minHeight: 80, textAlignVertical: 'top' }]} />
+          <H2>Details</H2>
+          <Field label="Date" placeholder="YYYY-MM-DD" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" maxLength={10} error={date.trim() && !isDay(date.trim()) ? 'Use YYYY-MM-DD' : null} />
+          <Field label="Valid until (optional)" value={validUntil} onChangeText={setValidUntil} keyboardType="numbers-and-punctuation" maxLength={10} placeholder="YYYY-MM-DD"
+            error={badValid ? (isDay(validUntil.trim()) ? 'Must be on or after the date' : 'Use YYYY-MM-DD') : null} />
+          <Field label="Terms (optional)" value={terms} onChangeText={setTerms} maxLength={2000} multiline placeholder="Default terms" style={[s.input, { minHeight: 80, textAlignVertical: 'top' }]} />
         </Card>
       )}
 
       {totals && (
         <Card>
-          <Amount k="Taxable value" v={rupees(totals.taxable)} />
+          <Amount k="Taxable" v={rupees(totals.taxable)} />
           {totals.taxLines.map((t) => <Amount key={`${t.label}-${t.rate}`} k={`${t.label} @ ${t.rate}%`} v={rupees(t.amount)} />)}
           {totals.roundOff !== 0 && <Amount k="Round off" v={rupees(totals.roundOff)} />}
           <Amount k="Total" v={rupees(totals.total)} strong />

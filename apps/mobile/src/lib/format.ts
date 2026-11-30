@@ -15,12 +15,12 @@ export const errorCode = (e: unknown) => dataOf(e)?.code;
 
 /** Text for an error: the server's own message, or a plain one when the server couldn't be reached. */
 export const errorText = (e: unknown) => {
-  if (isUnreachable(e)) return 'Can’t reach Kush Enterprise right now. Check your internet connection and try again.';
+  if (isUnreachable(e)) return 'No internet connection. Try again.';
   // Validation failures arrive with the issues as JSON in `message`; show the first one instead.
   const zod = dataOf(e)?.zodError;
   if (zod) {
     const first = zod.formErrors?.[0] ?? Object.values(zod.fieldErrors ?? {}).flat().find(Boolean);
-    return first || 'Please check what you entered and try again.';
+    return first || 'Check what you entered.';
   }
-  return messageOf(e) || 'Something went wrong. Please try again.';
+  return messageOf(e) || 'Something went wrong. Try again.';
 };

@@ -55,10 +55,10 @@ export function BankReconciliation() {
   const s = d?.summary;
   return (
     <>
-      <PageHeader title="Bank reconciliation" description="Enter the date each deposit and payment appeared on the bank statement. What the bank hasn’t shown yet explains the gap between your books and the bank." />
+      <PageHeader title="Bank reconciliation" />
       {ledgers.error && <div className="mb-4"><Alert>{errorMessage(ledgers.error)}</Alert></div>}
       {ledgers.data && list.length === 0 && (
-        <Card className="px-5 py-8 text-center text-sm text-muted">No bank account ledgers yet. Create one under Bank Accounts in the chart of accounts.</Card>
+        <Card className="px-5 py-8 text-center text-sm text-muted">No bank ledgers yet</Card>
       )}
       {list.length > 0 && (
         <div role="radiogroup" aria-label="Bank account" className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -69,7 +69,7 @@ export function BankReconciliation() {
               <span className="block text-xs text-muted">{l.bankAccountNo ? `A/c ${l.bankAccountNo}` : 'No account number'}{l.bankIfsc ? ` · ${l.bankIfsc}` : ''}</span>
               <span className="mt-1 block text-sm"><span className="text-muted">Books today </span><span className="num font-semibold">{money(l.booksBalance)}</span></span>
               <span className={cn('block text-xs', l.unreconciled ? 'text-warn' : 'text-ok')}>
-                {l.unreconciled ? `${plural(l.unreconciled, 'entry', 'entries')} waiting for a bank date` : 'Every entry has a bank date'}
+                {l.unreconciled ? `${plural(l.unreconciled, 'entry', 'entries')} unreconciled` : 'All reconciled'}
                 {l.lastReconciled ? ` · last bank date ${tallyDate(l.lastReconciled)}` : ''}
               </span>
             </button>
@@ -83,20 +83,20 @@ export function BankReconciliation() {
             <button type="button" onClick={() => setAsOf(today)} className={cn('h-9 rounded-lg border px-3 text-sm', asOf === today ? 'border-teal bg-aqua-100 font-semibold text-navy' : 'border-line bg-white text-muted hover:text-ink')}>Today</button>
             <button type="button" onClick={() => setAsOf(lastMonthEnd)} className={cn('h-9 rounded-lg border px-3 text-sm', asOf === lastMonthEnd ? 'border-teal bg-aqua-100 font-semibold text-navy' : 'border-line bg-white text-muted hover:text-ink')}>End of last month</button>
             <label className="flex items-center gap-2 text-sm text-muted">As on <input type="date" className={dateInput} value={asOf} max={today} onChange={(e) => e.target.value && setAsOf(e.target.value)} aria-label="As on date" /></label>
-            <Segmented label="Show" value={show} onChange={setShow} options={[['UNRECONCILED', 'Waiting for a bank date'], ['ALL', 'All entries'], ['RECONCILED', 'With a bank date']]} />
+            <Segmented label="Show" value={show} onChange={setShow} options={[['UNRECONCILED', 'Unreconciled'], ['ALL', 'All entries'], ['RECONCILED', 'Reconciled']]} />
           </div>
 
           <div className="grid gap-5 xl:grid-cols-[1fr_22rem]">
             <Card className="overflow-hidden">
               <CardHeader
                 title={d ? `${d.ledger.name}${d.ledger.bankAccountNo ? ` (A/c ${d.ledger.bankAccountNo})` : ''}` : 'Entries'}
-                description={`Entries up to ${tallyDate(asOf)}. Type the date shown on the bank statement; clear it if you entered it by mistake.`}
+                description={`Up to ${tallyDate(asOf)}`}
               />
               <Table minWidth={980}>
                 <THead><tr><Th>Date</Th><Th>Particulars</Th><Th>Vch type</Th><Th>Vch no.</Th><Th>Reference</Th><Th className="text-right">Deposit</Th><Th className="text-right">Withdrawal</Th><Th>Bank date</Th></tr></THead>
                 <tbody>
                   {!d && <LoadingRow cols={8} error={st.error} />}
-                  {d && d.rows.length === 0 && <EmptyRow cols={8}>{show === 'UNRECONCILED' ? 'Nothing waiting: every entry up to this date has a bank date.' : 'No entries.'}</EmptyRow>}
+                  {d && d.rows.length === 0 && <EmptyRow cols={8}>{show === 'UNRECONCILED' ? 'All reconciled' : 'No entries'}</EmptyRow>}
                   {d?.rows.map((r) => {
                     const e = edits[r.entryId];
                     const value = e ? e.to : r.bankDate;
@@ -130,7 +130,7 @@ export function BankReconciliation() {
                   Save bank dates{changed.length ? ` (${changed.length})` : ''}
                 </Button>
                 {changed.length > 0 && <Button variant="ghost" size="sm" onClick={() => { setEdits({}); save.reset(); }}>Undo changes</Button>}
-                {bad.length > 0 && <span className="text-sm text-danger">Fix the bank dates marked in red first.</span>}
+                {bad.length > 0 && <span className="text-sm text-danger">Fix the dates in red first.</span>}
                 {saved && <span className="text-sm font-medium text-ok" role="status">{saved}</span>}
               </div>
               {save.error && <div className="px-5 pb-4"><Alert>{errorMessage(save.error)}</Alert></div>}
@@ -149,7 +149,7 @@ export function BankReconciliation() {
                     <dd className="mt-1 flex flex-col gap-1">
                       <span className="flex items-baseline justify-between gap-3"><span className="text-muted">Deposits not yet credited by the bank (less)</span><span className="num whitespace-nowrap">{formatINR(s.notReflected.deposits)}</span></span>
                       <span className="flex items-baseline justify-between gap-3"><span className="text-muted">Payments not yet debited by the bank (add)</span><span className="num whitespace-nowrap">{formatINR(s.notReflected.withdrawals)}</span></span>
-                      <span className="text-xs text-muted">{plural(s.notReflected.count, 'entry', 'entries')} without a bank date on or before {tallyDate(asOf)}</span>
+                      <span className="text-xs text-muted">{plural(s.notReflected.count, 'entry', 'entries')} unreconciled</span>
                     </dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-3 bg-canvas px-5 py-3">
@@ -157,7 +157,6 @@ export function BankReconciliation() {
                   </div>
                 </dl>
               )}
-              <p className="border-t border-line px-5 py-3 text-xs text-muted">Dr = money in the bank, Cr = overdraft, as in your books. Unsaved bank dates are not counted until you save.</p>
             </Card>
           </div>
         </>

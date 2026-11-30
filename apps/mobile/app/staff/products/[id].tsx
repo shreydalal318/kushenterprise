@@ -40,7 +40,7 @@ export default function ProductDetail() {
   const word = p.isLens ? 'power' : 'size';
 
   const setOn = (on: boolean) => active.mutate({ id: p.id, isActive: on }, {
-    onSuccess: () => { void utils.products.invalidate(); void utils.inventory.invalidate(); setConfirmOff(false); setFlash(on ? 'Product is active again ✓ It can be ordered and sold.' : 'Product deactivated. It no longer shows when ordering or selling.'); },
+    onSuccess: () => { void utils.products.invalidate(); void utils.inventory.invalidate(); setConfirmOff(false); setFlash(on ? 'Product active ✓' : 'Product deactivated ✓'); },
   });
   const more: MoreAction[] = editable ? [
     ...(p.isLens ? [{ icon: 'add-circle-outline' as const, title: 'Add powers', onPress: () => router.push(`/staff/products/generate?id=${p.id}`) }] : []),
@@ -54,7 +54,7 @@ export default function ProductDetail() {
       <>
         {active.error && <Alert>{readableError(active.error)}</Alert>}
         {confirmOff
-          ? <Confirm question={`Deactivate ${p.name}? It won’t show when ordering or selling until you activate it again.`} yes="Yes, deactivate" busy={active.isPending} onYes={() => setOn(false)} onNo={() => setConfirmOff(false)} />
+          ? <Confirm question={`Deactivate ${p.name}?`} yes="Yes, deactivate" busy={active.isPending} onYes={() => setOn(false)} onNo={() => setConfirmOff(false)} />
           : <Button title="Edit product" icon={<Ionicons name="create-outline" size={20} color={C.white} />} onPress={() => router.push(`/staff/products/edit?id=${p.id}`)} />}
       </>
     )}>
@@ -75,17 +75,17 @@ export default function ProductDetail() {
           <H2>Stock</H2>
           <P style={{ fontWeight: '700' }}>{st.data ? `${total} ${p.unit}` : '…'}</P>
         </Row>
-        <View style={{ alignItems: 'flex-start' }}><LinkButton title="Stock, batches and expiry" icon={<Ionicons name="layers-outline" size={18} color={C.teal700} />} onPress={() => router.push(`/staff/stock-reports/product/${p.id}`)} /></View>
+        <View style={{ alignItems: 'flex-start' }}><LinkButton title="Batches & expiry" icon={<Ionicons name="layers-outline" size={18} color={C.teal700} />} onPress={() => router.push(`/staff/stock-reports/product/${p.id}`)} /></View>
       </Card>
 
       <Card>
-        <H2>Prices and tax</H2>
-        <Line k="Our selling rate" v={rupees(p.defaultRate)} strong />
+        <H2>Prices & tax</H2>
+        <Line k="Selling rate" v={rupees(p.defaultRate)} strong />
         <Line k="MRP" v={rupees(p.mrp)} />
         {p.purchaseCost !== undefined && <Line k="Purchase cost" v={`${rupees(p.purchaseCost)}${margin != null ? ` · ${margin}% margin` : ''}`} />}
         <Line k="HSN · GST" v={`${p.hsnCode} · ${p.gstRate}%`} />
         <Line k="Unit" v={p.unit} />
-        <Line k="Reorder level" v={p.reorderLevel == null ? 'Usual level' : String(p.reorderLevel)} />
+        <Line k="Reorder level" v={p.reorderLevel == null ? 'Default' : String(p.reorderLevel)} />
       </Card>
 
       {p.isLens && (
@@ -102,18 +102,17 @@ export default function ProductDetail() {
 
       <Card>
         <H2>Tracking</H2>
-        <P>{[p.trackBatch && 'Batch number', p.trackExpiry && 'Expiry date', p.trackSerial && 'Serial number for each unit'].filter(Boolean).join(' · ') || 'Nothing tracked'}</P>
-        <Note>{p.showOnWebsite ? 'Shown on the website catalogue (without prices).' : 'Not shown on the website.'}</Note>
+        <P>{[p.trackBatch && 'Batch number', p.trackExpiry && 'Expiry date', p.trackSerial && 'Serial number'].filter(Boolean).join(' · ') || 'Nothing tracked'}</P>
+        <Note>{p.showOnWebsite ? 'On website' : 'Not on website'}</Note>
       </Card>
 
       <Row style={{ justifyContent: 'space-between' }}>
         <H2>{p.isLens ? 'Powers' : 'Sizes'} ({p.variants.length})</H2>
         {editable && p.isLens && <LinkButton title="Add powers" icon={<Ionicons name="add" size={18} color={C.teal700} />} onPress={() => router.push(`/staff/products/generate?id=${p.id}`)} />}
       </Row>
-      <Note>Tap one to link the barcode on its box, or to change its reorder level or MRP.</Note>
-      {noCode > 0 && <Alert tone="warn">{noCode} {word}{noCode === 1 ? ' has' : 's have'} no barcode linked, so {noCode === 1 ? 'it' : 'they'} can’t be scanned yet.</Alert>}
+      {noCode > 0 && <Alert tone="warn">{`No barcode: ${noCode} ${word}${noCode === 1 ? '' : 's'}`}</Alert>}
       {p.variants.length > 12 && <SearchBox value={filter} onChange={setFilter} placeholder={p.isLens ? 'Find a power, e.g. 21.5' : 'Find a size, SKU or barcode'} />}
-      {!p.variants.length && <Card><Note style={{ textAlign: 'center' }}>{p.isLens ? 'No powers yet. Tap Add powers.' : 'No sizes.'}</Note></Card>}
+      {!p.variants.length && <Card><Note style={{ textAlign: 'center' }}>{p.isLens ? 'No powers yet' : 'No sizes'}</Note></Card>}
       {!!(term && !matching.length) && <Note>Nothing matches “{filter.trim()}”.</Note>}
       {shown.length > 0 && (
         <Card style={{ gap: 0, paddingVertical: 4 }}>

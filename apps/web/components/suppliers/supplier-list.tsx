@@ -15,7 +15,7 @@ export function SupplierList() {
   const list = trpc.suppliers.list.useQuery({ q: q || undefined, includeInactive: true });
   return (
     <>
-      <PageHeader title="Suppliers" description="Companies you buy from, and the products each one supplies."
+      <PageHeader title="Suppliers"
         actions={can('CREATE_PURCHASE_ORDERS') && <LinkButton href="/app/suppliers/new"><Plus className="size-4" aria-hidden /> New supplier</LinkButton>} />
       <label className="relative mb-4 block sm:max-w-xs">
         <span className="sr-only">Search suppliers</span>

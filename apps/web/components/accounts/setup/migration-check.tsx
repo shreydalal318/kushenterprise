@@ -43,18 +43,17 @@ export function MigrationCheck({ booksFrom, onChecked }: { booksFrom: string | n
     readSheet.mutate({ file: f }, { onSuccess: (data) => { setSheet(data); setMap(ledgerMapFor(data, null, 'tb')); } });
   }
   const problem = map ? ledgerMapProblem(map) : null;
-  const start = booksFrom ? tallyDate(booksFrom) : 'your books start date';
+  const start = booksFrom ? tallyDate(booksFrom) : 'books start date';
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-lg bg-canvas px-4 py-3 text-sm">
-        <p className="mb-1 font-semibold text-navy">Tally’s Trial Balance as on {start}</p>
-        <p>Display More Reports → Trial Balance → <span className="font-medium">Alt+F2</span> period starting {start} → <span className="font-medium">F5</span> Ledger-wise → <span className="font-medium">F12</span> Show Opening Balances: Yes → <span className="font-medium">Alt+E</span> Export → Excel (or XML). For Excel, choose the Opening Debit / Opening Credit columns.</p>
-        <p className="mt-1 text-muted">No file? Check the parties only: each customer’s and supplier’s opening against its opening bills.</p>
-      </div>
+      <details className="rounded-lg bg-canvas px-4 py-3 text-sm">
+        <summary className="cursor-pointer font-semibold text-navy">How to export</summary>
+        <p className="mt-1">Display More Reports → Trial Balance → <span className="font-medium">Alt+F2</span> from {start} → <span className="font-medium">F5</span> Ledger-wise → <span className="font-medium">F12</span> Show Opening Balances: Yes → <span className="font-medium">Alt+E</span> → Excel</p>
+      </details>
       <div className="flex flex-wrap items-center gap-3">
-        <FilePicker accept=".xlsx,.xls,.csv,.xml" label={file ? 'Choose another file' : 'Upload Tally’s Trial Balance'} busy={readSheet.isPending || (check.isPending && !!file && !sheet)} onFile={onFile} onError={setFileError} />
-        <Button variant="secondary" loading={check.isPending && !file} onClick={() => { setFile(null); setSheet(null); setMap(null); readSheet.reset(); check.mutate({}); }}>Check the parties only</Button>
+        <FilePicker accept=".xlsx,.xls,.csv,.xml" label={file ? 'Change file' : 'Upload Trial Balance'} busy={readSheet.isPending || (check.isPending && !!file && !sheet)} onFile={onFile} onError={setFileError} />
+        <Button variant="secondary" loading={check.isPending && !file} onClick={() => { setFile(null); setSheet(null); setMap(null); readSheet.reset(); check.mutate({}); }}>Check parties only</Button>
         {file && <span className="flex items-center gap-1.5 text-sm"><FileText className="size-4 text-muted" aria-hidden />{file.fileName}</span>}
       </div>
       {fileError && <Alert>{fileError}</Alert>}
@@ -79,7 +78,7 @@ function CheckResult({ r }: { r: MigrationResult }) {
     <div className="flex flex-col gap-4">
       {r.summary
         ? <Alert tone={r.totals.differences === 0 ? 'ok' : 'warn'}>{r.summary}</Alert>
-        : <Alert tone="info">Party checks only. Upload Tally’s Trial Balance to compare ledger by ledger.</Alert>}
+        : <Alert tone="info">Party checks only.</Alert>}
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-lg border border-line">
           <h3 className="border-b border-line px-4 py-2 text-sm font-semibold text-navy">Opening trial balance as on {tallyDate(r.booksFrom)}</h3>
@@ -102,10 +101,9 @@ function CheckResult({ r }: { r: MigrationResult }) {
             <div><dt className="text-xs text-muted">Tally</dt><dd className="tabular-nums font-semibold">{r.stock.tally == null ? '—' : inr(r.stock.tally)}</dd></div>
             <div><dt className="text-xs text-muted">Difference</dt><dd className={cn('tabular-nums font-semibold', r.stock.difference != null && !isZero(r.stock.difference) && 'text-danger')}>{r.stock.difference == null ? '—' : money(r.stock.difference)}</dd></div>
           </dl>
-          <p className="px-4 pb-3 text-xs text-muted">The opening stock comes from Stock. If it differs from Tally’s Stock Summary, correct the opening stock there.</p>
         </section>
       </div>
-      {r.groupRowsSkipped > 0 && <Alert tone="warn">{plural(r.groupRowsSkipped, 'group total row')} skipped. Export the Trial Balance ledger-wise (F5) to compare every ledger.</Alert>}
+      {r.groupRowsSkipped > 0 && <Alert tone="warn">{plural(r.groupRowsSkipped, 'group total row')} skipped: export ledger-wise (F5).</Alert>}
       {r.compared && <LedgerRows rows={r.rows} />}
       <PartyRows parties={r.parties} checkCount={checkParties} />
     </div>
@@ -122,16 +120,16 @@ function LedgerRows({ rows }: { rows: Row[] }) {
   return (
     <section>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h3 className="mr-2 text-sm font-semibold text-navy">Ledger by ledger</h3>
+        <h3 className="mr-2 text-sm font-semibold text-navy">Ledgers</h3>
         <Segmented label="Show" value={diffOnly} onChange={(v) => { setDiffOnly(v); setLimit(PAGE); }} options={[['DIFF', `Differences (${diffCount})`], ['ALL', `All (${rows.length})`]]} />
         <label className="relative"><span className="sr-only">Search ledgers</span><Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Ledger name" className={cn(sel, 'w-56 pl-8')} /></label>
+          <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search" className={cn(sel, 'w-56 pl-8')} /></label>
       </div>
       <div className="overflow-hidden rounded-lg border border-line">
         <Table minWidth={860}>
           <THead><tr><Th>Ledger (Tally)</Th><Th>In this app</Th><Th className="text-right">Tally</Th><Th className="text-right">This app</Th><Th className="text-right">Difference</Th><Th>Status</Th></tr></THead>
           <tbody>
-            {shown.length === 0 && <EmptyRow cols={6}>{diffOnly === 'DIFF' && !q ? 'No differences: every ledger agrees with Tally.' : 'No ledger matches.'}</EmptyRow>}
+            {shown.length === 0 && <EmptyRow cols={6}>{diffOnly === 'DIFF' && !q ? 'No differences' : 'No match'}</EmptyRow>}
             {shown.slice(0, limit).map((r, i) => (
               <Tr key={`${r.name}-${i}`}>
                 <Td className="font-medium">{r.tally == null ? <span className="text-muted">—</span> : r.name}</Td>
@@ -145,7 +143,6 @@ function LedgerRows({ rows }: { rows: Row[] }) {
           </tbody>
         </Table>
       </div>
-      <p className="mt-1 text-xs text-muted">Difference = Tally − this app (Dr positive). “Not in this app”: a Tally ledger with a balance that has no ledger here. “Not in Tally”: a ledger here with an opening that Tally doesn’t have.</p>
       {shown.length > limit && <div className="mt-2 text-center"><button type="button" className="text-sm font-semibold text-teal-700 hover:underline" onClick={() => setLimit(limit + PAGE)}>Show more</button></div>}
     </section>
   );
@@ -158,15 +155,15 @@ function PartyRows({ parties, checkCount }: { parties: PartyRow[]; checkCount: n
   return (
     <section>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h3 className="mr-2 text-sm font-semibold text-navy">Parties: opening against bills</h3>
-        <Segmented label="Show parties" value={which} onChange={(v) => { setWhich(v); setLimit(PAGE); }} options={[['LOOK', `Need a look (${parties.filter((p) => p.status !== 'OK').length})`], ['ALL', `All (${parties.length})`]]} />
+        <h3 className="mr-2 text-sm font-semibold text-navy">Parties</h3>
+        <Segmented label="Show parties" value={which} onChange={(v) => { setWhich(v); setLimit(PAGE); }} options={[['LOOK', `To check (${parties.filter((p) => p.status !== 'OK').length})`], ['ALL', `All (${parties.length})`]]} />
         {checkCount > 0 && <span className="text-sm text-danger">{plural(checkCount, 'party', 'parties')} to check</span>}
       </div>
       <div className="overflow-hidden rounded-lg border border-line">
         <Table minWidth={820}>
           <THead><tr><Th>Party</Th><Th className="text-right">Opening</Th><Th className="text-right">Opening bills</Th><Th className="text-right">On account</Th><Th>Status</Th></tr></THead>
           <tbody>
-            {shown.length === 0 && <EmptyRow cols={5}>{parties.length ? 'Every party’s bills add up to its opening.' : 'No customer or supplier has an opening balance or opening bills yet.'}</EmptyRow>}
+            {shown.length === 0 && <EmptyRow cols={5}>{parties.length ? 'All add up' : 'No parties yet'}</EmptyRow>}
             {shown.slice(0, limit).map((p) => (
               <Tr key={p.ledgerId}>
                 <Td><span className="font-medium">{p.name}</span><span className="block text-xs text-muted">{[p.code, p.kind === 'CUSTOMER' ? 'Customer' : 'Supplier'].filter(Boolean).join(' · ')}</span></Td>
@@ -179,7 +176,6 @@ function PartyRows({ parties, checkCount }: { parties: PartyRow[]; checkCount: n
           </tbody>
         </Table>
       </div>
-      <p className="mt-1 text-xs text-muted">Check: the bills are more than the opening, or on the other side. On account: part of the opening is not against a bill (an advance or unadjusted amount). No bills: an opening with no pending bills.</p>
       {shown.length > limit && <div className="mt-2 text-center"><button type="button" className="text-sm font-semibold text-teal-700 hover:underline" onClick={() => setLimit(limit + PAGE)}>Show more</button></div>}
     </section>
   );

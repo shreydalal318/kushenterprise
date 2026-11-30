@@ -94,16 +94,16 @@ export function NewPurchaseBill() {
   return (
     <div className="flex flex-col gap-5">
       <Link href={BILLS} className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> Purchase bills</Link>
-      <PageHeader title="New purchase bill" description="Enter the supplier’s bill as it reads. Goods: pick the GRN they came on. Expenses (courier, rent, repairs): a direct bill." />
+      <PageHeader title="New purchase bill" />
       <div role="tablist" className="flex w-fit rounded-lg bg-white p-0.5 ring-1 ring-line">
-        {([['grn', 'From goods received (GRN)', PackageCheck], ['direct', 'Direct bill (expenses)', Receipt]] as const).map(([k, l, Icon]) => (
+        {([['grn', 'From GRN', PackageCheck], ['direct', 'Direct bill', Receipt]] as const).map(([k, l, Icon]) => (
           <button key={k} role="tab" aria-selected={mode === k} onClick={() => switchMode(k)} className={cn('flex h-9 items-center gap-2 rounded-md px-3 text-sm', mode === k ? 'bg-aqua-100 font-semibold text-navy' : 'text-muted')}><Icon className="size-4" aria-hidden />{l}</button>
         ))}
       </div>
 
       {mode === 'grn' && !grnId && <GrnPicker onPick={(id) => { setGrnId(id); loadedFor.current = ''; }} />}
       {mode === 'grn' && grnId && draft.error && <Alert>{errorMessage(draft.error)} <button className="ml-2 underline" onClick={() => setGrnId('')}>Choose another GRN</button></Alert>}
-      {mode === 'grn' && grnId && !draft.data && !draft.error && <p className="text-sm text-muted">Loading the goods receipt…</p>}
+      {mode === 'grn' && grnId && !draft.data && !draft.error && <p className="text-sm text-muted">Loading…</p>}
       {mode === 'grn' && draft.data?.billed && (
         <Alert tone="warn">{draft.data.grn.number} is already billed on <Link className="font-semibold underline" href={`${BILLS}/${draft.data.billed.id}`}>{draft.data.billed.number}</Link> (bill {draft.data.billed.billNo}). <button className="ml-2 underline" onClick={() => setGrnId('')}>Choose another GRN</button></Alert>
       )}
@@ -112,7 +112,7 @@ export function NewPurchaseBill() {
         <>
           <Card>
             <CardHeader title="Bill details"
-              description={mode === 'grn' && draft.data ? <>Goods received on <span className="font-mono">{draft.data.grn.number}</span> ({tallyDate(draft.data.grn.date)}){draft.data.grn.po ? ` against ${draft.data.grn.po.number}` : ''} · <button className="text-teal-700 underline" onClick={() => setGrnId('')}>change</button></> : 'Courier, rent, repairs, equipment: each line goes to its own ledger with input GST.'} />
+              description={mode === 'grn' && draft.data ? <><span className="font-mono">{draft.data.grn.number}</span> ({tallyDate(draft.data.grn.date)}){draft.data.grn.po ? ` · ${draft.data.grn.po.number}` : ''} · <button className="text-teal-700 underline" onClick={() => setGrnId('')}>change</button></> : undefined} />
             <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {mode === 'grn' && draft.data
                 ? <TextField label="Supplier" value={`${draft.data.supplier.name} (${draft.data.supplier.code})`} readOnly disabled />
@@ -124,13 +124,13 @@ export function NewPurchaseBill() {
                 )}
               <TextField label="Supplier’s bill no." value={billNo} onChange={(e) => setBillNo(e.target.value)} error={fe.billNo} maxLength={60} />
               <TextField label="Bill date" type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} error={fe.billDate} />
-              <TextField label="Due on" type="date" value={dueDate} onChange={(e) => { setDueDate(e.target.value); setDueTouched(true); }} error={fe.dueDate} hint={terms != null ? `Supplier’s terms: ${terms} days` : undefined} />
+              <TextField label="Due on" type="date" value={dueDate} onChange={(e) => { setDueDate(e.target.value); setDueTouched(true); }} error={fe.dueDate} hint={terms != null ? `Terms: ${terms} days` : undefined} />
             </CardBody>
-            {taxType && <p className="px-5 pb-4 text-sm text-muted">{taxType === 'INTER_STATE' ? 'Supplier is in another state: IGST.' : 'Supplier is in our state: CGST + SGST.'}</p>}
+            {taxType && <p className="px-5 pb-4 text-sm text-muted">{taxType === 'INTER_STATE' ? 'IGST' : 'CGST + SGST'}</p>}
           </Card>
 
           <Card className="overflow-hidden">
-            <CardHeader title={mode === 'grn' ? 'Items received' : 'Lines'} description={mode === 'grn' ? 'Filled in from the GRN. Correct a rate or discount if the supplier’s bill differs.' : undefined}
+            <CardHeader title={mode === 'grn' ? 'Items received' : 'Lines'}
               actions={mode === 'direct' ? <Button variant="secondary" size="sm" onClick={() => setLines((ls) => [...ls, blankLine()])}><Plus className="size-4" aria-hidden /> Add line</Button> : undefined} />
             {mode === 'grn' ? <GrnLines lines={lines} amounts={gst?.lines.map((l) => l.amount) ?? []} update={update} /> : <DirectLines lines={lines} amounts={gst?.lines.map((l) => l.amount) ?? []} valid={valid} update={update} remove={(k) => setLines((ls) => ls.filter((l) => l.key !== k))} />}
           </Card>
@@ -143,9 +143,9 @@ export function NewPurchaseBill() {
                 {taxType === 'INTER_STATE' ? <Row k="IGST" v={rupees(gst?.igst ?? 0)} /> : <><Row k="CGST" v={rupees(gst?.cgst ?? 0)} /><Row k="SGST" v={rupees(gst?.sgst ?? 0)} /></>}
                 <Row k="Round off" v={rupees(roundOff)} tone={tooFar ? 'danger' : undefined} />
                 <div className="border-t border-line pt-2"><Row k="Bill total" v={rupees(total)} strong /></div>
-                <TextField label="Total on the supplier’s bill (optional)" type="number" step="0.01" min={0} value={billTotal} onChange={(e) => setBillTotal(e.target.value)} error={fe.billTotal}
-                  hint={Number.isNaN(typed) ? `We make it ${rupees(gst?.total ?? 0)}. Enter the printed total to check it.` : tooFar ? undefined : roundOff === 0 ? 'Matches items + GST exactly.' : `Matches: the ${rupees(Math.abs(roundOff))} difference goes to Round Off.`} />
-                {tooFar && <Alert>The supplier’s total is {rupees(Math.abs(roundOff))} away from items + GST ({rupees(exact)}). Check the rates, discounts and GST before saving.</Alert>}
+                <TextField label="Supplier bill total (optional)" type="number" step="0.01" min={0} value={billTotal} onChange={(e) => setBillTotal(e.target.value)} error={fe.billTotal}
+                  hint={Number.isNaN(typed) || tooFar ? undefined : 'Matches'} />
+                {tooFar && <Alert>Off by {rupees(Math.abs(roundOff))} from items + GST ({rupees(exact)}).</Alert>}
               </CardBody>
             </Card>
           </div>
@@ -171,13 +171,13 @@ function GrnPicker({ onPick }: { onPick: (id: string) => void }) {
   const grns = trpc.accounts.purchaseBills.unbilledGrns.useQuery({ q: q.trim() || undefined });
   return (
     <Card className="overflow-hidden">
-      <CardHeader title="Which goods receipt is this bill for?" description="Goods received that have no bill yet, oldest first."
-        actions={<label className="relative"><span className="sr-only">Search</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="GRN, invoice no. or supplier" className={`${sel} w-64 pl-9`} /></label>} />
+      <CardHeader title="Unbilled GRNs"
+        actions={<label className="relative"><span className="sr-only">Search</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className={`${sel} w-64 pl-9`} /></label>} />
       <Table minWidth={720}>
         <THead><tr><Th>GRN</Th><Th>Supplier</Th><Th>Supplier invoice</Th><Th className="text-right">Units</Th><Th className="text-right">Value</Th><Th /></tr></THead>
         <tbody>
           {!grns.data && <LoadingRow cols={6} error={grns.error} />}
-          {grns.data?.length === 0 && <EmptyRow cols={6}>{q ? 'No GRN matches.' : 'Every GRN has its bill. For courier, rent or repairs use a direct bill.'}</EmptyRow>}
+          {grns.data?.length === 0 && <EmptyRow cols={6}>{q ? 'No match' : 'No unbilled GRNs'}</EmptyRow>}
           {grns.data?.map((g) => (
             <Tr key={g.id} className="hover:bg-aqua-50/60">
               <Td><span className="font-mono text-sm font-medium">{g.number}</span><div className="text-xs text-muted">{tallyDate(g.date)}</div></Td>
@@ -260,7 +260,7 @@ function NewLedgerDialog({ onClose, onCreated }: { onClose: () => void; onCreate
   const create = trpc.accounts.ledgers.create.useMutation({ onSuccess: async (l) => { await utils.accounts.ledgers.list.invalidate(); onCreated(l.id); } });
   const fe = fieldErrors(create.error);
   return (
-    <Dialog open onClose={onClose} title="New ledger" size="sm" description="For what this bill is for, e.g. Courier Charges, Office Rent, Repairs & Maintenance."
+    <Dialog open onClose={onClose} title="New ledger" size="sm"
       footer={<><Button variant="secondary" onClick={onClose}>Back</Button><Button loading={create.isPending} onClick={() => create.mutate({ name, group, openingBalance: 0 })}>Create ledger</Button></>}>
       <div className="flex flex-col gap-4">
         <TextField label="Ledger name" value={name} onChange={(e) => setName(e.target.value)} error={fe.name} maxLength={100} autoFocus />

@@ -16,7 +16,7 @@ export default function StockValue() {
   const [search, setSearch] = useState('');
   const [pulling, setPulling] = useState(false);
   const q = trpc.inventory.valuation.useQuery(undefined, { enabled: owner });
-  if (!owner) return <NoAccess title="Stock value">Only the owner can see what the stock is worth.</NoAccess>;
+  if (!owner) return <NoAccess title="Stock value">Owner only.</NoAccess>;
   const d = q.data;
   const term = search.trim().toLowerCase();
   const rows = (d?.products ?? []).filter((p) => !term || `${p.name} ${p.code} ${p.category}`.toLowerCase().includes(term));
@@ -25,7 +25,7 @@ export default function StockValue() {
       top={
         <>
           <Stack.Screen options={{ title: 'Stock value' }} />
-          <SearchBox value={search} onChange={setSearch} placeholder="Find product or category" />
+          <SearchBox value={search} onChange={setSearch} placeholder="Search product or category" />
           {q.error && <Failed error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />}
         </>
       }
@@ -35,10 +35,9 @@ export default function StockValue() {
           {d && (
             <>
               <Stats>
-                <Stat label="Total stock value" value={rupees(d.total)} sub={`at cost, on ${formatDate(d.asOn)}`} />
+                <Stat label="Total" value={rupees(d.total)} sub={`at cost · ${formatDate(d.asOn)}`} />
                 {d.categories.map((c) => <Stat key={c.category} label={c.category} value={rupees(c.value)} sub={`${c.qty} units`} />)}
               </Stats>
-              <Note>Cost is the price paid for each batch, or the product’s cost if that is missing.</Note>
             </>
           )}
         </View>
@@ -54,7 +53,7 @@ export default function StockValue() {
               <View style={{ flex: 1 }}><P style={{ fontWeight: '700' }} numberOfLines={2}>{p.name}</P><Note>{p.code} · {p.category}</Note></View>
               <P style={{ fontWeight: '700', color: C.navy }}>{rupees(p.value)}</P>
             </Row>
-            <Note>{p.qty} units · {rupees(p.atDefaultRate)} at our selling rate{margin != null ? ` · margin ${margin.toFixed(1)}%` : ''}</Note>
+            <Note>{p.qty} units · {rupees(p.atDefaultRate)} at selling rate{margin != null ? ` · margin ${margin.toFixed(1)}%` : ''}</Note>
           </TapCard>
         );
       }}

@@ -18,7 +18,7 @@ export function toRangeInput(r: PowerRange) {
 
 export function rangePreview(r: PowerRange): { count: number; text: string } | { error: string } {
   const input = toRangeInput(r);
-  if (!input) return { error: 'Write the first and last power' };
+  if (!input) return { error: 'Enter first and last power' };
   if ([input.from, input.to, ...input.cylinders, ...input.addPowers].some((n) => !Number.isFinite(n))) return { error: 'Powers must be numbers, like 21.5' };
   try {
     const combos = expandPowerRange(input);
@@ -37,13 +37,12 @@ export function PowerRangeFields({ value, onChange, lensType }: { value: PowerRa
         <View style={{ flex: 1 }}><Field label="First power (D)" keyboardType="numbers-and-punctuation" value={value.from} onChangeText={(v) => set('from')(decimalText(v, true))} maxLength={6} /></View>
         <View style={{ flex: 1 }}><Field label="Last power (D)" keyboardType="numbers-and-punctuation" value={value.to} onChangeText={(v) => set('to')(decimalText(v, true))} maxLength={6} /></View>
       </View>
-      <Note>Gap between powers</Note>
+      <Note>Step</Note>
       <Pills options={[['0.25', '0.25 D'], ['0.5', '0.50 D'], ['1', '1.00 D']]} value={value.step} onChange={set('step')} />
       {lensType === 'TORIC' && <Field label="Cylinder powers (D)" placeholder="e.g. 1.5, 2.25, 3" keyboardType="numbers-and-punctuation" value={value.cylinders} onChangeText={set('cylinders')} />}
-      {lensType === 'TORIC' && <Note>One power is made for every power × cylinder.</Note>}
       {lensType === 'MULTIFOCAL' && <Field label="Add powers (D), optional" placeholder="e.g. 3.25, 3.75" keyboardType="numbers-and-punctuation" value={value.addPowers} onChangeText={set('addPowers')} />}
       <Text accessibilityRole="text" style={{ fontSize: 15, lineHeight: 21, color: 'error' in p ? C.danger : C.ink }}>
-        {'error' in p ? p.error : `Makes ${p.count} power${p.count === 1 ? '' : 's'}: ${p.text}. Powers already there are skipped.`}
+        {'error' in p ? p.error : `${p.count} power${p.count === 1 ? '' : 's'}: ${p.text}`}
       </Text>
     </View>
   );

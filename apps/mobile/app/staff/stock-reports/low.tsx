@@ -16,7 +16,7 @@ export default function LowStock() {
   const [search, setSearch] = useState('');
   const q = trpc.inventory.lowStock.useQuery({ includeNeverStocked: all }, { enabled: can('MANAGE_STOCK'), placeholderData: (p) => p });
   const [pulling, setPulling] = useState(false);
-  if (!can('MANAGE_STOCK')) return <NoAccess title="Low stock">Low stock needs the “Manage stock” permission. Ask the owner.</NoAccess>;
+  if (!can('MANAGE_STOCK')) return <NoAccess title="Low stock">You can’t see low stock.</NoAccess>;
   const term = search.trim().toLowerCase();
   const rows = (q.data ?? []).filter((r) => !term || `${r.productName} ${r.code} ${r.label ?? ''} ${r.sku} ${r.supplier?.name ?? ''}`.toLowerCase().includes(term));
   return (
@@ -24,19 +24,19 @@ export default function LowStock() {
       top={
         <>
           <Stack.Screen options={{ title: 'Low stock' }} />
-          <SearchBox value={search} onChange={setSearch} placeholder="Find product, power or supplier" />
-          <Check label="Also show lens powers we have never stocked" value={all} onChange={setAll} />
-          {q.data && <Note>{q.data.length} item{q.data.length === 1 ? '' : 's'} at or below the reorder level.</Note>}
+          <SearchBox value={search} onChange={setSearch} placeholder="Search product, power or supplier" />
+          <Check label="Show never stocked" value={all} onChange={setAll} />
+          {q.data && <Note>{q.data.length} item{q.data.length === 1 ? '' : 's'}</Note>}
           {q.error && <Failed error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} />}
           {!q.data && !q.error && <Loading />}
         </>
       }
       footer={buyer && !!q.data?.length && (
-        <Button title="Make a purchase order" icon={<Ionicons name="cart-outline" size={20} color={C.white} />} onPress={() => router.push('/staff/purchase-orders/new?suggest=1')} />
+        <Button title="New purchase order" icon={<Ionicons name="cart-outline" size={20} color={C.white} />} onPress={() => router.push('/staff/purchase-orders/new?suggest=1')} />
       )}
       data={rows} keyExtractor={(r) => r.variantId}
       refreshing={pulling} onRefresh={() => { setPulling(true); void q.refetch().finally(() => setPulling(false)); }}
-      ListEmptyComponent={q.data ? <EmptyCard icon="checkmark-done-circle-outline" title={term ? `Nothing matches “${search.trim()}”` : 'Nothing is low'} hint={term ? undefined : 'Every item is above its reorder level.'} /> : undefined}
+      ListEmptyComponent={q.data ? <EmptyCard icon="checkmark-done-circle-outline" title={term ? `Nothing matches “${search.trim()}”` : 'Nothing is low'} /> : undefined}
       renderItem={({ item: r }) => (
         // The supplier link sits under the card, not inside it: one tap target never holds another.
         <View style={{ gap: 2 }}>
@@ -51,7 +51,7 @@ export default function LowStock() {
               <Note>on hand</Note>
             </View>
           </Row>
-          <Note>Reorder at {r.reorderLevel} · suggested order {r.suggestedOrder}</Note>
+          <Note>Reorder at {r.reorderLevel} · order {r.suggestedOrder}</Note>
           {r.supplier && <Note>Usually from {r.supplier.name}</Note>}
         </TapCard>
         {r.supplier && buyer && <View style={{ alignItems: 'flex-start', paddingLeft: 6 }}><LinkButton title={`Order from ${r.supplier.name}`} onPress={() => router.push(`/staff/purchase-orders/new?supplier=${r.supplier!.id}&suggest=1`)} /></View>}

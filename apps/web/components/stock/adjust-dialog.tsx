@@ -58,7 +58,7 @@ export function AdjustDialog({ variant, batchId: presetBatch, productName, track
         </div>
         <SelectField label="Batch" value={batchId} onChange={(e) => { setBatchId(e.target.value); setPicked([]); }} error={fe.batchId}>
           {variant.batches.map((b) => <option key={`${b.batchId}-${b.location.id}`} value={b.batchId}>{b.batchNo} · {b.qty} on hand{b.expiryDate ? ` · exp ${formatDate(b.expiryDate)}` : ''}{b.expired ? ' (expired)' : ''}</option>)}
-          {dir === 'add' && <option value="__new">+ A batch not listed</option>}
+          {dir === 'add' && <option value="__new">+ New batch</option>}
         </SelectField>
         {useNewBatch && (
           <div className="grid grid-cols-2 gap-3">
@@ -75,7 +75,7 @@ export function AdjustDialog({ variant, batchId: presetBatch, productName, track
         </div>
         {trackSerial && dir === 'remove' && batch && (
           <fieldset>
-            <legend className="mb-1 text-sm font-medium">Which units? ({picked.length} of {n})</legend>
+            <legend className="mb-1 text-sm font-medium">Serial numbers ({picked.length} of {n})</legend>
             <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
               {batch.serials.map((s) => (
                 <label key={s} className={cn('cursor-pointer rounded-full border px-3 py-1 font-mono text-xs', picked.includes(s) ? 'border-teal bg-aqua-100' : 'border-line')}>
@@ -86,7 +86,7 @@ export function AdjustDialog({ variant, batchId: presetBatch, productName, track
           </fieldset>
         )}
         {trackSerial && dir === 'add' && <TextAreaField label={`Serial numbers (${serials.length} of ${n})`} className="font-mono uppercase" value={serialText} onChange={(e) => setSerialText(e.target.value)} />}
-        <TextAreaField label="Note" placeholder="What happened? (kept in the stock ledger)" value={note} onChange={(e) => setNote(e.target.value)} />
+        <TextAreaField label="Note" placeholder="What happened?" value={note} onChange={(e) => setNote(e.target.value)} />
         {adjust.error && !Object.keys(fe).length && <Alert>{errorMessage(adjust.error)}</Alert>}
       </div>
     </Dialog>

@@ -9,9 +9,9 @@ export default function CustomerTabs() {
   return (
     <Tabs screenOptions={{ tabBarActiveTintColor: C.teal700, tabBarLabelStyle: { fontSize: 13, fontWeight: '600' }, headerTintColor: C.navy, headerTitleStyle: { fontWeight: '700' }, sceneStyle: { backgroundColor: C.canvas } }}>
       <Tabs.Screen name="index" options={{ title: 'Order', headerShown: false, tabBarIcon: icon('storefront-outline') }} />
-      <Tabs.Screen name="cart" options={{ title: 'Cart', headerTitle: 'Your cart', tabBarIcon: icon('cart-outline'), tabBarBadge: cart.count || undefined }} />
-      <Tabs.Screen name="orders" options={{ title: 'Orders', headerTitle: 'Your orders', tabBarIcon: icon('cube-outline') }} />
-      <Tabs.Screen name="account" options={{ title: 'Account', headerTitle: 'Your account', tabBarIcon: icon('wallet-outline') }} />
+      <Tabs.Screen name="cart" options={{ title: 'Cart', tabBarIcon: icon('cart-outline'), tabBarBadge: cart.count || undefined }} />
+      <Tabs.Screen name="orders" options={{ title: 'Orders', tabBarIcon: icon('cube-outline') }} />
+      <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: icon('wallet-outline') }} />
     </Tabs>
   );
 }

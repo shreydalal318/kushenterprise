@@ -27,7 +27,7 @@ export default function SupplierDetail() {
   const [flash, setFlash] = useFlash(`supplier:${id}`);
   const [confirmOff, setConfirmOff] = useState(false);
   const [allProducts, setAllProducts] = useState(false);
-  if (!allowed) return <NoAccess title="Supplier">Suppliers need the “Create purchase orders”, “Manage stock” or “View prices” permission. Ask the owner.</NoAccess>;
+  if (!allowed) return <NoAccess title="Supplier">You can’t see suppliers.</NoAccess>;
   if (!q.data) return q.error ? <FailedScreen title="Supplier" error={q.error} busy={q.isFetching} onRetry={() => void q.refetch()} /> : <LoadingScreen title="Supplier" />;
   const s = q.data;
   const grns = (receipts.data ?? []).filter((r) => r.supplier?.id === s.id).slice(0, 5);
@@ -35,11 +35,11 @@ export default function SupplierDetail() {
   const openPos = (pos.data ?? []).filter((p) => p.status === 'SENT' || p.status === 'PARTIALLY_RECEIVED').length;
   const products = allProducts ? s.products : s.products.slice(0, 10);
   const setOn = (on: boolean) => active.mutate({ id: s.id, isActive: on }, {
-    onSuccess: () => { void utils.suppliers.invalidate(); setConfirmOff(false); setFlash(on ? 'Supplier is active again ✓' : 'Supplier deactivated. They no longer show when making a purchase order.'); },
+    onSuccess: () => { void utils.suppliers.invalidate(); setConfirmOff(false); setFlash(on ? 'Supplier active ✓' : 'Supplier deactivated ✓'); },
   });
   const more: MoreAction[] = buyer ? [
     { icon: 'create-outline', title: 'Edit details', onPress: () => router.push(`/staff/suppliers/edit?id=${s.id}`) },
-    { icon: 'cube-outline', title: 'Edit products they supply', onPress: () => router.push(`/staff/suppliers/products?id=${s.id}`) },
+    { icon: 'cube-outline', title: 'Edit products', onPress: () => router.push(`/staff/suppliers/products?id=${s.id}`) },
     s.isActive
       ? { icon: 'close-circle-outline', title: 'Deactivate supplier', danger: true, onPress: () => { active.reset(); setFlash(null); setConfirmOff(true); } }
       : { icon: 'checkmark-circle-outline', title: 'Activate supplier', onPress: () => setOn(true) },
@@ -51,7 +51,7 @@ export default function SupplierDetail() {
       <>
         {active.error && <Alert>{readableError(active.error)}</Alert>}
         {confirmOff
-          ? <Confirm question={`Deactivate ${s.name}? You can’t make purchase orders to them until you activate them again.`} yes="Yes, deactivate" busy={active.isPending} onYes={() => setOn(false)} onNo={() => setConfirmOff(false)} />
+          ? <Confirm question={`Deactivate ${s.name}?`} yes="Yes, deactivate" busy={active.isPending} onYes={() => setOn(false)} onNo={() => setConfirmOff(false)} />
           : s.isActive && <Button title="New purchase order" icon={<Ionicons name="cart-outline" size={20} color={C.white} />} onPress={() => router.push(`/staff/purchase-orders/new?supplier=${s.id}`)} />}
       </>
     )}>
@@ -84,7 +84,7 @@ export default function SupplierDetail() {
           </Row>
           <Card style={{ gap: 0, paddingVertical: 4 }}>
             {!pos.data && (pos.error ? <Alert>{readableError(pos.error)}</Alert> : <Loading />)}
-            {pos.data?.length === 0 && <Note style={{ paddingVertical: 10 }}>No purchase orders yet.</Note>}
+            {pos.data?.length === 0 && <Note style={{ paddingVertical: 10 }}>No purchase orders yet</Note>}
             {recentPos.map((p, i) => (
               <ListRow key={p.id} first={!i} label={`Purchase order ${p.number}`} onPress={() => router.push(`/staff/purchase-orders/${p.id}`)}>
                 <View style={{ flex: 1 }}>
@@ -97,10 +97,10 @@ export default function SupplierDetail() {
         </>
       )}
 
-      <H2>Goods received</H2>
+      <H2>Receipts</H2>
       <Card style={{ gap: 0, paddingVertical: 4 }}>
         {!receipts.data && (receipts.error ? <Alert>{readableError(receipts.error)}</Alert> : <Loading />)}
-        {receipts.data && !grns.length && <Note style={{ paddingVertical: 10 }}>Nothing received from them recently.</Note>}
+        {receipts.data && !grns.length && <Note style={{ paddingVertical: 10 }}>No receipts yet</Note>}
         {grns.map((g, i) => (
           <ListRow key={g.id} first={!i} label={`Receipt ${g.number}`} onPress={() => router.push(`/staff/stock-reports/receipt/${g.id}`)}>
             <View style={{ flex: 1 }}>
@@ -112,11 +112,11 @@ export default function SupplierDetail() {
       </Card>
 
       <Row style={{ justifyContent: 'space-between' }}>
-        <H2>Products they supply ({s.products.length})</H2>
+        <H2>Products ({s.products.length})</H2>
         {buyer && <LinkButton title="Edit" onPress={() => router.push(`/staff/suppliers/products?id=${s.id}`)} />}
       </Row>
       <Card style={{ gap: 0, paddingVertical: 4 }}>
-        {!s.products.length && <Note style={{ paddingVertical: 10 }}>No products linked yet. Linked products are suggested on purchase orders with the last price paid.</Note>}
+        {!s.products.length && <Note style={{ paddingVertical: 10 }}>No products yet</Note>}
         {products.map((p, i) => (
           <ListRow key={p.productId} first={!i} label={p.product.name} onPress={() => router.push(`/staff/products/${p.productId}`)}>
             <View style={{ flex: 1 }}>

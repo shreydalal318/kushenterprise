@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { getSessionUser, homeFor } from '@/lib/session';
 import { ForcedChange } from './forced-change';
 
-export const metadata: Metadata = { title: 'Set a new password' };
+export const metadata: Metadata = { title: 'New password' };
 
 export default async function ChangePasswordPage() {
   const user = await getSessionUser();
@@ -14,8 +14,7 @@ export default async function ChangePasswordPage() {
       <div className="w-full max-w-sm rounded-[var(--radius-card)] border border-line bg-white p-6 shadow-sm">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/logo-primary.png" alt="Kush Enterprise" className="mb-6 h-8 w-auto" />
-        <h1 className="text-lg font-semibold text-navy">Set your own password</h1>
-        <p className="mb-5 mt-1 text-sm text-muted">Hi {user.name.split(' ')[0]}, your account was set up with a temporary password. Choose a new one to continue.</p>
+        <h1 className="mb-5 text-lg font-semibold text-navy">New password</h1>
         <ForcedChange home={user.role === 'CUSTOMER' ? '/portal' : '/app'} />
       </div>
     </main>

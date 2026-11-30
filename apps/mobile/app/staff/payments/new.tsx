@@ -63,11 +63,11 @@ export default function RecordPayment() {
     }
   }
   const missing = [
-    !customer && 'choose the customer',
-    !(amt > 0) && 'write the amount received',
-    !isDay(date.trim()) && 'write the date as YYYY-MM-DD',
-    how === 'pick' && badLine && 'fix an amount applied to an invoice',
-    how === 'pick' && amt > 0 && allocated > amt + 0.001 && 'apply no more than the amount received',
+    !customer && 'customer',
+    !(amt > 0) && 'amount',
+    !isDay(date.trim()) && 'date (YYYY-MM-DD)',
+    how === 'pick' && badLine && 'invoice amount',
+    how === 'pick' && amt > 0 && allocated > amt + 0.001 && 'applied more than received',
   ].filter(Boolean);
 
   function toggle(invId: string, due: number) {
@@ -94,20 +94,20 @@ export default function RecordPayment() {
   }
 
   const title = <Stack.Screen options={{ title: 'Record payment' }} />;
-  if (!can('RECORD_PAYMENTS')) return <Screen>{title}<Alert tone="warn">You can’t record payments. Ask the owner to give you that permission.</Alert></Screen>;
+  if (!can('RECORD_PAYMENTS')) return <Screen>{title}<Alert tone="warn">You can’t record payments.</Alert></Screen>;
   if (done) return (
     <>
       {title}
       <SuccessScreen title="Payment recorded"
         lines={[
-          `${rupees(done.amount)} received from ${done.customer.replace(/[.s]+$/, '')}`,
+          `${rupees(done.amount)} · ${done.customer}`,
           `Receipt ${done.number}`,
-          done.allocated > 0 ? `${rupees(done.allocated)} applied to invoices` : 'Not applied to any invoice',
-          done.onAccount > 0 && `${rupees(done.onAccount)} kept on the customer’s account`,
+          done.allocated > 0 && `${rupees(done.allocated)} applied`,
+          done.onAccount > 0 && `${rupees(done.onAccount)} on account`,
         ]}
         footer={<>
           <Button title="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/staff/payments'))} />
-          <LinkButton title="Record another payment" onPress={another} />
+          <LinkButton title="Record another" onPress={another} />
         </>} />
     </>
   );
@@ -117,7 +117,7 @@ export default function RecordPayment() {
     <Screen footer={
       <>
         {record.error && <Alert>{errorText(record.error)}</Alert>}
-        {missing.length > 0 && <Hint tone="muted">{`To save: ${missing.join(', ')}.`}</Hint>}
+        {missing.length > 0 && <Hint tone="muted">{`Missing: ${missing.join(', ')}`}</Hint>}
         <Button title={`Save receipt${amt > 0 ? ` · ${rupees(amt)}` : ''}`} loading={record.isPending} disabled={missing.length > 0} onPress={save} />
       </>
     }>
@@ -137,15 +137,15 @@ export default function RecordPayment() {
       )}
 
       <Card>
-        <H2>Money received</H2>
+        <H2>Payment</H2>
         <View style={{ gap: 4 }}>
           <Text style={s.label}>Amount (₹)</Text>
           <TextInput accessibilityLabel="Amount received in rupees" value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d.]/g, '').slice(0, 13))} keyboardType="decimal-pad" placeholder="0"
             placeholderTextColor="#9aa5b1" style={[s.input, { fontSize: 22, fontWeight: '700' }, amount.trim() !== '' && Number.isNaN(amt) && { borderColor: C.danger }]} />
-          {amount.trim() !== '' && Number.isNaN(amt) && <Text style={{ color: C.danger, fontSize: 15 }}>Write the amount like 1500 or 1500.50</Text>}
+          {amount.trim() !== '' && Number.isNaN(amt) && <Text style={{ color: C.danger, fontSize: 15 }}>Invalid amount</Text>}
         </View>
-        <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" maxLength={10} error={date.trim() && !isDay(date.trim()) ? 'Use a real date as YYYY-MM-DD' : null} />
-        <Text style={s.label}>How was it paid?</Text>
+        <Field label="Date" placeholder="YYYY-MM-DD" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" maxLength={10} error={date.trim() && !isDay(date.trim()) ? 'Use YYYY-MM-DD' : null} />
+        <Text style={s.label}>Payment mode</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {PAYMENT_MODES.map((m) => <Pick key={m} label={PAYMENT_MODE_LABEL[m]} selected={mode === m} onPress={() => setMode(m)} />)}
         </View>
@@ -155,24 +155,22 @@ export default function RecordPayment() {
 
       {customer && (
         <Card>
-          <H2>Which invoices does it pay?</H2>
-          <Tabs big value={how} onChange={setHow} options={[['auto', 'Oldest first'], ['pick', 'I’ll choose']]} />
-          {!ledger.data ? null : !open.length ? <Muted>No unpaid invoices. The money stays on the customer’s account.</Muted> : how === 'auto' ? (
+          <H2>Invoices</H2>
+          <Tabs big value={how} onChange={setHow} options={[['auto', 'Oldest first'], ['pick', 'Choose']]} />
+          {!ledger.data ? null : !open.length ? <Muted>No unpaid invoices</Muted> : how === 'auto' ? (
             <>
-              <Muted>The money pays the oldest unpaid invoices first. Anything left stays on the customer’s account.</Muted>
-              {preview.map((p) => <Row key={p.number} style={{ justifyContent: 'space-between' }}><P>{p.number}</P><P style={{ fontWeight: '600' }}>{`${rupees(p.take)}${p.full ? ' (paid in full)' : ' (part)'}`}</P></Row>)}
-              {amt > 0 && preview.length > 0 && round2(amt - preview.reduce((t, p) => t + p.take, 0)) > 0 && <Muted>{`${rupees(round2(amt - preview.reduce((t, p) => t + p.take, 0)))} stays on account.`}</Muted>}
+              {preview.map((p) => <Row key={p.number} style={{ justifyContent: 'space-between' }}><P>{p.number}</P><P style={{ fontWeight: '600' }}>{`${rupees(p.take)}${p.full ? ' (full)' : ' (part)'}`}</P></Row>)}
+              {amt > 0 && preview.length > 0 && round2(amt - preview.reduce((t, p) => t + p.take, 0)) > 0 && <Muted>{`${rupees(round2(amt - preview.reduce((t, p) => t + p.take, 0)))} on account`}</Muted>}
             </>
           ) : (
             <>
-              <Muted>Tick the invoices this money pays. You can change how much goes to each.</Muted>
               {open.map((i) => {
                 const on = alloc[i.id] !== undefined;
                 const v = amountOf(alloc[i.id] ?? '');
                 const bad = on && (Number.isNaN(v) || v > i.due + 0.001);
                 return (
                   <View key={i.id} style={{ gap: 6, padding: 10, borderRadius: R.md, borderWidth: 1, borderColor: on ? C.teal700 : C.line, backgroundColor: on ? C.aqua50 : C.white }}>
-                    <Tick label={`${i.number} · ${formatDate(i.date)}`} hint={`${rupees(i.due)} to receive${i.status === 'OVERDUE' ? ' · overdue' : ''}`} checked={on} onPress={() => toggle(i.id, i.due)} />
+                    <Tick label={`${i.number} · ${formatDate(i.date)}`} hint={`${rupees(i.due)} due${i.status === 'OVERDUE' ? ' · overdue' : ''}`} checked={on} onPress={() => toggle(i.id, i.due)} />
                     {i.status !== 'UNPAID' && <PayBadge status={i.status} />}
                     {on && (
                       <Row style={{ justifyContent: 'space-between' }}>
@@ -181,12 +179,12 @@ export default function RecordPayment() {
                           style={{ height: 44, minWidth: 120, paddingHorizontal: 10, fontSize: 16, textAlign: 'right', color: C.ink, borderWidth: 1, borderRadius: R.sm, borderColor: bad ? C.danger : C.line, backgroundColor: C.white }} />
                       </Row>
                     )}
-                    {bad && <Text style={{ color: C.danger, fontSize: 15 }}>{`At most ${rupees(i.due)}`}</Text>}
+                    {bad && <Text style={{ color: C.danger, fontSize: 15 }}>{`Max ${rupees(i.due)}`}</Text>}
                   </View>
                 );
               })}
               <P style={{ color: amt > 0 && allocated > amt + 0.001 ? C.danger : C.ink, fontWeight: '600' }}>
-                {`Applied ${rupees(allocated)} of ${rupees(amt > 0 ? amt : 0)}${amt > 0 && amt - allocated > 0.001 ? `; ${rupees(round2(amt - allocated))} stays on account` : ''}.`}
+                {`Applied ${rupees(allocated)} of ${rupees(amt > 0 ? amt : 0)}${amt > 0 && amt - allocated > 0.001 ? ` · ${rupees(round2(amt - allocated))} on account` : ''}`}
               </P>
             </>
           )}

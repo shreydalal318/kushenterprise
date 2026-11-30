@@ -49,8 +49,8 @@ export default function CustomerPrices() {
   async function excel() {
     setXls({ busy: true, error: null });
     setFlash(null);
-    try { await shareFile(`/api/pricing/export?customerId=${d.customer.id}`, `Prices-${d.customer.code}.xlsx`, 'xlsx'); setXls({ busy: false, error: null }); setFlash(`Excel file of ${d.customer.name}’s prices is ready ✓`); }
-    catch (e) { setXls({ busy: false, error: `Could not get the Excel file. ${errorText(e)}` }); }
+    try { await shareFile(`/api/pricing/export?customerId=${d.customer.id}`, `Prices-${d.customer.code}.xlsx`, 'xlsx'); setXls({ busy: false, error: null }); setFlash('Excel ready ✓'); }
+    catch (e) { setXls({ busy: false, error: errorText(e) }); }
   }
 
   const top = (
@@ -59,7 +59,7 @@ export default function CustomerPrices() {
       <Done message={flash} onShown={() => setFlash(null)} />
       <Heading>{d.customer.name}</Heading>
       <Note>{`Price list: ${d.customer.priceList ? `${d.customer.priceList.name}${d.customer.priceList.isActive ? '' : ' (not in use)'}` : 'none'} · prices as on ${formatDate(d.onDate)}`}</Note>
-      <Tabs big value={tab} onChange={setTab} options={[['prices', 'Prices'], ['history', 'Changes']]} />
+      <Tabs big value={tab} onChange={setTab} options={[['prices', 'Prices'], ['history', 'History']]} />
     </View>
   );
 
@@ -70,19 +70,17 @@ export default function CustomerPrices() {
         ListHeaderComponent={
           <View style={{ gap: 8 }}>
             {top}
-            <SearchBox value={search} onChange={setSearch} placeholder="Find a product" />
-            <Check label="Only products with a special or list price" value={onlySpecial} onChange={setOnlySpecial} />
+            <SearchBox value={search} onChange={setSearch} placeholder="Search product" />
+            <Check label="Special prices only" value={onlySpecial} onChange={setOnlySpecial} />
             {sheet.isFetching && <Loading />}
             {sheet.error && <Failed error={sheet.error} busy={sheet.isFetching} onRetry={() => void sheet.refetch()} />}
-            {owner && <Note>Tap a product to set or remove its special price.</Note>}
-            {owner && d.rows.length > 1 && <Action icon="layers-outline" title={`Change all ${d.rows.length} products shown at once`} onPress={() => { setFlash(null); setBulk(true); }} />}
+            {owner && d.rows.length > 1 && <Action icon="layers-outline" title={`Change all (${d.rows.length})`} onPress={() => { setFlash(null); setBulk(true); }} />}
           </View>
         }
-        ListEmptyComponent={<Card><Note style={{ textAlign: 'center' }}>{term ? `No product matches “${term}”.` : onlySpecial ? 'No special or list prices: they pay the normal rate for everything.' : 'No products yet.'}</Note></Card>}
+        ListEmptyComponent={<Card><Note style={{ textAlign: 'center' }}>{term ? `No product matches “${term}”.` : onlySpecial ? 'No special prices' : 'No products yet.'}</Note></Card>}
         ListFooterComponent={
           <Card>
             <H2>Excel</H2>
-            <Note>Download these prices as an Excel sheet to share or check. To import prices from Excel, use the website.</Note>
             <SmallButton icon="download-outline" title="Download Excel" busy={xls.busy} onPress={() => void excel()} />
             {!!xls.error && <Alert>{xls.error}</Alert>}
           </Card>
@@ -97,7 +95,7 @@ function PriceCard({ r, onPress }: { r: Row; onPress?: () => void }) {
   const body = (pressed: boolean) => (
     <Card style={[!r.isActive ? { opacity: 0.6 } : null, pressed ? { backgroundColor: C.aqua50 } : null]}>
       <Text style={{ fontSize: 16, fontWeight: '700', color: C.navy }}>{r.name}</Text>
-      <Note>{`${r.code} · ${r.category}${r.isActive ? '' : ' · not sold now'}`}</Note>
+      <Note>{`${r.code} · ${r.category}${r.isActive ? '' : ' · inactive'}`}</Note>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <Text style={{ fontSize: 18, fontWeight: '700', color: C.ink }}>{`They pay ${rupees(r.effective.rate)}`}</Text>
         <Tag label={word} tone={tone} />
@@ -106,9 +104,8 @@ function PriceCard({ r, onPress }: { r: Row; onPress?: () => void }) {
       <Line k="Normal rate" v={rupees(r.defaultRate)} />
       {r.listRate && <Line k="Price list rate" v={`${rupees(r.listRate.rate)}${r.listRate.validFrom || r.listRate.validTo ? ` (${validity(r.listRate.validFrom, r.listRate.validTo)})` : ''}`} />}
       {r.override && <Line k="Special price" v={`${rupees(r.override.rate)}${r.override.validFrom || r.override.validTo ? ` (${validity(r.override.validFrom, r.override.validTo)})` : ''}`} strong />}
-      {r.effective.diff !== 0 && <Line k="Compared with normal" v={`${pct(Math.abs(r.effective.diffPct))} ${r.effective.diff > 0 ? 'cheaper' : 'dearer'}`} tone={r.effective.diff > 0 ? C.ok : C.danger} />}
-      {r.marginPct !== undefined && <Line k="Our margin" v={pct(r.marginPct)} tone={(r.marginPct ?? 0) < 10 ? C.warn : undefined} />}
-      {onPress && <Note style={{ color: C.teal700, fontWeight: '700' }}>Tap to change</Note>}
+      {r.effective.diff !== 0 && <Line k="Vs normal" v={`${pct(Math.abs(r.effective.diffPct))} ${r.effective.diff > 0 ? 'cheaper' : 'dearer'}`} tone={r.effective.diff > 0 ? C.ok : C.danger} />}
+      {r.marginPct !== undefined && <Line k="Margin" v={pct(r.marginPct)} tone={(r.marginPct ?? 0) < 10 ? C.warn : undefined} />}
     </Card>
   );
   if (!onPress) return body(false);
@@ -126,24 +123,24 @@ function PriceEditor({ row, sheet, onBack, onDone }: { row: Row; sheet: Sheet; o
   const save = trpc.pricing.setCustomerPrices.useMutation({ onSuccess: refresh });
   const n = toNumber(rate);
   const problems = [
-    n == null && 'write the special price',
-    n != null && n <= 0 && 'the price must be above zero',
-    (!dayOk(from) || !dayOk(to)) && 'fix the dates',
-    dayOk(from) && dayOk(to) && from.trim() && to.trim() && from.trim() > to.trim() && 'the “from” date must be on or before the “to” date',
+    n == null && 'special price',
+    n != null && n <= 0 && 'price must be above 0',
+    (!dayOk(from) || !dayOk(to)) && 'dates',
+    dayOk(from) && dayOk(to) && from.trim() && to.trim() && from.trim() > to.trim() && 'start date after end date',
   ].filter(Boolean);
   const fe = fieldErrors(save.error);
   const send = (r: number | null) => save.mutate({
     customerId: sheet.customer.id, source: 'ui',
     rows: [{ productId: row.productId, rate: r, validFrom: r == null ? null : from.trim() || null, validTo: r == null ? null : to.trim() || null, note: row.override?.note ?? null }],
-  }, { onSuccess: () => onDone(r == null ? `Special price for ${row.name} removed.` : `Special price saved ✓ ${sheet.customer.name} pays ${rupees(r)} for ${row.name}${from.trim() || to.trim() ? ` (${validity(from.trim() || null, to.trim() || null)})` : ''}.`) });
+  }, { onSuccess: () => onDone(r == null ? 'Special price removed ✓' : `Special price saved ✓ ${rupees(r)}`) });
   return (
     <Screen footer={confirm ? (
-      <Confirm question="Remove this special price?" detail="They go back to paying the price list rate or the normal rate." yes="Yes, remove it" no="No, keep it"
+      <Confirm question="Remove this special price?" yes="Yes, remove it" no="No, keep it"
         busy={save.isPending} error={save.error} onYes={() => send(null)} onNo={() => { save.reset(); setConfirm(false); }} />
     ) : (
       <>
         {save.error && <Alert>{errorText(save.error)}</Alert>}
-        {problems.length > 0 && <Note style={{ textAlign: 'center' }}>{`To save: ${problems.join(', ')}.`}</Note>}
+        {problems.length > 0 && <Note style={{ textAlign: 'center' }}>{`Fix: ${problems.join(', ')}`}</Note>}
         <Button title="Save special price" loading={save.isPending} disabled={problems.length > 0} onPress={() => send(n)} />
         <LinkButton tone="muted" title="Back" onPress={onBack} disabled={save.isPending} />
       </>
@@ -155,19 +152,19 @@ function PriceEditor({ row, sheet, onBack, onDone }: { row: Row; sheet: Sheet; o
         <Line k="MRP" v={rupees(row.mrp)} />
         <Line k="Normal rate" v={rupees(row.defaultRate)} />
         {row.listRate && <Line k="Price list rate" v={rupees(row.listRate.rate)} />}
-        {row.purchaseCost !== undefined && <Line k="Our cost" v={rupees(row.purchaseCost)} />}
-        <Line k="They pay now" v={rupees(row.effective.rate)} strong />
+        {row.purchaseCost !== undefined && <Line k="Cost" v={rupees(row.purchaseCost)} />}
+        <Line k="Current price" v={rupees(row.effective.rate)} strong />
       </Card>
       <Card>
         <H2>Special price</H2>
-        <Input label="Special price in ₹ (before GST)" keyboardType="decimal-pad" value={rate} onChangeText={setRate} error={fe['rows.0.rate']} maxLength={12} autoFocus={!row.override} />
-        {n != null && n > row.mrp && <Alert tone="warn">This is above the MRP ({rupees(row.mrp)}).</Alert>}
-        {n != null && row.purchaseCost !== undefined && n < row.purchaseCost && <Alert tone="warn">This is below our cost ({rupees(row.purchaseCost)}).</Alert>}
-        <DateInput label="Starts on (optional)" value={from} onChange={setFrom} hint="Leave empty to start now." />
-        <DateInput label="Ends on (optional)" value={to} onChange={setTo} hint="Leave empty to keep it with no end." />
+        <Input label="Special price ₹ (before GST)" keyboardType="decimal-pad" value={rate} onChangeText={setRate} error={fe['rows.0.rate']} maxLength={12} autoFocus={!row.override} />
+        {n != null && n > row.mrp && <Alert tone="warn">Above MRP ({rupees(row.mrp)})</Alert>}
+        {n != null && row.purchaseCost !== undefined && n < row.purchaseCost && <Alert tone="warn">Below cost ({rupees(row.purchaseCost)})</Alert>}
+        <DateInput label="Starts on (optional)" value={from} onChange={setFrom} />
+        <DateInput label="Ends on (optional)" value={to} onChange={setTo} />
         {!!(fe['rows.0.validTo']) && <Alert>{fe['rows.0.validTo']}</Alert>}
       </Card>
-      {row.override && <Card style={{ paddingVertical: 4, gap: 0 }}><Action icon="trash-outline" title="Remove the special price" danger onPress={() => setConfirm(true)} /></Card>}
+      {row.override && <Card style={{ paddingVertical: 4, gap: 0 }}><Action icon="trash-outline" title="Remove special price" danger onPress={() => setConfirm(true)} /></Card>}
     </Screen>
   );
 }
@@ -183,38 +180,36 @@ function BulkEditor({ rows, sheet, filtered, onBack, onDone }: { rows: Row[]; sh
   const bulk = trpc.pricing.bulkAdjust.useMutation({ onSuccess: () => Promise.all([utils.pricing.customerSheet.invalidate(), utils.pricing.history.invalidate(), utils.customers.get.invalidate({ id: sheet.customer.id })]) });
   const n = toNumber(value);
   const problems = [
-    mode === 'PERCENT_OFF_DEFAULT' && (n == null || n < -100 || n >= 100) && 'write a percentage below 100',
-    mode === 'FIXED' && (n == null || n <= 0) && 'write a price above zero',
-    mode !== 'CLEAR' && (!dayOk(from) || !dayOk(to)) && 'fix the dates',
+    mode === 'PERCENT_OFF_DEFAULT' && (n == null || n < -100 || n >= 100) && 'percentage below 100',
+    mode === 'FIXED' && (n == null || n <= 0) && 'price above 0',
+    mode !== 'CLEAR' && (!dayOk(from) || !dayOk(to)) && 'dates',
   ].filter(Boolean);
   const count = `${rows.length} product${rows.length === 1 ? '' : 's'}`;
   const run = () => bulk.mutate({
     customerId: sheet.customer.id, productIds: rows.map((r) => r.productId), mode, value: mode === 'CLEAR' ? undefined : n ?? undefined,
     validFrom: mode === 'CLEAR' ? null : from.trim() || null, validTo: mode === 'CLEAR' ? null : to.trim() || null,
-  }, { onSuccess: () => onDone(mode === 'CLEAR' ? `Special prices removed for ${count}.` : `Special prices saved for ${count} ✓`) });
+  }, { onSuccess: () => onDone(mode === 'CLEAR' ? `Special prices removed ✓ ${count}` : `Special prices saved ✓ ${count}`) });
   return (
     <Screen footer={confirm ? (
       <Confirm question={mode === 'CLEAR' ? `Remove the special prices on ${count}?` : `Change the special price on ${count}?`}
-        detail={mode === 'CLEAR' ? 'They go back to the price list rate or the normal rate.' : 'Any special price these products already have is replaced.'}
         yes={mode === 'CLEAR' ? 'Yes, remove them' : 'Yes, change them'} no="No, go back" busy={bulk.isPending} error={bulk.error} onYes={run} onNo={() => { bulk.reset(); setConfirm(false); }} />
     ) : (
       <>
-        {problems.length > 0 && <Note style={{ textAlign: 'center' }}>{`To continue: ${problems.join(', ')}.`}</Note>}
+        {problems.length > 0 && <Note style={{ textAlign: 'center' }}>{`Fix: ${problems.join(', ')}`}</Note>}
         <Button title={`Change ${count}`} disabled={problems.length > 0} onPress={() => setConfirm(true)} />
         <LinkButton tone="muted" title="Back" onPress={onBack} />
       </>
     )}>
-      <Stack.Screen options={{ title: 'Change many prices' }} />
-      <Heading>{`Change ${count} at once`}</Heading>
-      <Note>{`For ${sheet.customer.name}. ${filtered ? 'Only the products in your search are changed.' : 'Every product is changed. Search first to change only some.'}`}</Note>
+      <Stack.Screen options={{ title: 'Bulk change' }} />
+      <Heading>{`Bulk change (${count})`}</Heading>
+      <Note>{`${sheet.customer.name} · ${filtered ? 'search results' : 'all products'}`}</Note>
       <Card>
-        <Pills label="What to do" value={mode} onChange={setMode} options={[['PERCENT_OFF_DEFAULT', '% off the normal rate'], ['FIXED', 'Same price for all'], ['CLEAR', 'Remove special prices']]} />
+        <Pills label="Action" value={mode} onChange={setMode} options={[['PERCENT_OFF_DEFAULT', '% off normal rate'], ['FIXED', 'Same price for all'], ['CLEAR', 'Remove special prices']]} />
         {mode !== 'CLEAR' && (
           <>
-            <Input label={mode === 'FIXED' ? 'Price in ₹' : 'Discount in %'} keyboardType="decimal-pad" value={value} onChangeText={setValue} maxLength={10}
-              hint={mode === 'PERCENT_OFF_DEFAULT' ? 'Rounded to the nearest rupee.' : undefined} />
-            <DateInput label="Starts on (optional)" value={from} onChange={setFrom} hint="Leave empty to start now." />
-            <DateInput label="Ends on (optional)" value={to} onChange={setTo} hint="Leave empty to keep it with no end." />
+            <Input label={mode === 'FIXED' ? 'Price ₹' : 'Discount %'} keyboardType="decimal-pad" value={value} onChangeText={setValue} maxLength={10} />
+            <DateInput label="Starts on (optional)" value={from} onChange={setFrom} />
+            <DateInput label="Ends on (optional)" value={to} onChange={setTo} />
           </>
         )}
       </Card>

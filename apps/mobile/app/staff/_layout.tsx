@@ -16,8 +16,8 @@ export default function StaffLayout() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="order/[id]" options={{ title: 'Order' }} />
       <Stack.Screen name="new-order" options={{ title: 'New order' }} />
-      <Stack.Screen name="invoice" options={{ title: 'Make invoice' }} />
-      <Stack.Screen name="scan" options={{ title: 'Barcode lookup' }} />
+      <Stack.Screen name="invoice" options={{ title: 'New invoice' }} />
+      <Stack.Screen name="scan" options={{ title: 'Scan' }} />
       <Stack.Screen name="receive" options={{ title: 'Receive goods' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
     </Stack>

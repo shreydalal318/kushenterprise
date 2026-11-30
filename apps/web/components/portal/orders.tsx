@@ -25,7 +25,7 @@ export function MyOrders() {
       {/* Phones: one card per order. */}
       <ul className="flex flex-col gap-2 sm:hidden" aria-busy={!q.data}>
         {q.error ? <li><Alert>{errorMessage(q.error)}</Alert></li> : !q.data && Array.from({ length: 3 }, (_, i) => <li key={i} className="h-20 animate-pulse rounded-xl border border-line bg-white" aria-hidden />)}
-        {q.data?.length === 0 && <li><Card className="py-10 text-center text-sm text-muted">No orders here.</Card></li>}
+        {q.data?.length === 0 && <li><Card className="py-10 text-center text-sm text-muted">No orders</Card></li>}
         {q.data?.map((o) => (
           <li key={o.id}>
             <Link href={`/portal/orders/${o.id}`} className="block rounded-xl border border-line bg-white px-4 py-3 active:bg-aqua-50">
@@ -42,7 +42,7 @@ export function MyOrders() {
         <Table minWidth={620}>
           <THead><tr><Th>Order</Th><Th>Status</Th><Th className="text-right">Units</Th><Th className="text-right">Value</Th><Th>For</Th></tr></THead>
           <tbody>
-            {!q.data && <LoadingRow cols={5} error={q.error} />}{q.data?.length === 0 && <EmptyRow cols={5}>No orders here.</EmptyRow>}
+            {!q.data && <LoadingRow cols={5} error={q.error} />}{q.data?.length === 0 && <EmptyRow cols={5}>No orders</EmptyRow>}
             {q.data?.map((o) => (
               <Tr key={o.id}>
                 <Td><Link href={`/portal/orders/${o.id}`} className="font-mono text-sm font-medium text-navy hover:underline">{o.number}</Link><div className="text-xs text-muted">{formatDateTime(o.createdAt)}</div></Td>
@@ -68,9 +68,9 @@ export function MyOrder({ id, isNew }: { id: string; isNew: boolean }) {
     <div className="flex flex-col gap-5">
       <Link href="/portal/orders" className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> My orders</Link>
       <PageHeader title={o.number} description={<span className="flex flex-wrap items-center gap-2">Placed {formatDateTime(o.createdAt)}{o.forDoctor ? ` · for ${o.forDoctor}` : ''} <CustomerOrderBadge status={o.status} /></span>} />
-      {isNew && <Alert tone="ok">Thank you, your order is placed. We will let you know when it is invoiced, dispatched and delivered.</Alert>}
+      {isNew && <Alert tone="ok">Thank you, your order is placed.</Alert>}
       {o.status === 'CANCELLED' && <Alert>This order was cancelled{o.events.find((e) => e.status === 'CANCELLED')?.note ? `: ${o.events.find((e) => e.status === 'CANCELLED')!.note}` : '.'}</Alert>}
-      {o.status === 'ON_HOLD' && <Alert tone="warn">On hold{o.events.filter((e) => e.status === 'ON_HOLD').at(-1)?.note ? `: ${o.events.filter((e) => e.status === 'ON_HOLD').at(-1)!.note}` : '.'} We will contact you.</Alert>}
+      {o.status === 'ON_HOLD' && <Alert tone="warn">On hold{o.events.filter((e) => e.status === 'ON_HOLD').at(-1)?.note ? `: ${o.events.filter((e) => e.status === 'ON_HOLD').at(-1)!.note}` : ''}</Alert>}
       <Card>
         <CardHeader title="Status" />
         <CardBody>
@@ -89,7 +89,7 @@ export function MyOrder({ id, isNew }: { id: string; isNew: boolean }) {
           {o.dispatches.map((d, i) => (
             <div key={i} className="flex items-start gap-2">
               <Truck className="mt-0.5 size-4 text-teal-700" aria-hidden />
-              <p>{d.method === 'OWN_DELIVERY' ? `Out for delivery${d.person ? ` with ${d.person}` : ''}` : d.method === 'PICKUP' ? 'Ready for pickup at our store' : `Sent${d.courier ? ` via ${d.courier}` : ''}${d.docketNo ? ` · ${d.method === 'TRANSPORT' ? 'LR' : 'docket'} ${d.docketNo}` : ''}`}
+              <p>{d.method === 'OWN_DELIVERY' ? `Out for delivery${d.person ? ` with ${d.person}` : ''}` : d.method === 'PICKUP' ? 'Ready for pickup' : `Sent${d.courier ? ` via ${d.courier}` : ''}${d.docketNo ? ` · ${d.method === 'TRANSPORT' ? 'LR' : 'docket'} ${d.docketNo}` : ''}`}
                 {d.date ? ` · ${formatDate(d.date)}` : ''}
                 {d.method === 'OWN_DELIVERY' && d.personMobile && !d.deliveredAt && <> · <a className="text-teal-700 hover:underline" href={`tel:${d.personMobile}`}>{d.personMobile}</a></>}
                 {d.deliveredAt && <span className="block text-xs text-muted">Delivered {formatDateTime(d.deliveredAt)}{d.receivedBy ? `, received by ${d.receivedBy}` : ''}</span>}
@@ -99,7 +99,7 @@ export function MyOrder({ id, isNew }: { id: string; isNew: boolean }) {
         </CardBody></Card>
       )}
       <Card className="overflow-hidden">
-        <CardHeader title="Items" description={backorder > 0 && o.invoices.length > 0 && o.status !== 'CANCELLED' ? `${backorder} unit(s) not billed yet (back-order)` : undefined} />
+        <CardHeader title="Items" description={backorder > 0 && o.invoices.length > 0 && o.status !== 'CANCELLED' ? `${backorder} unit(s) on back-order` : undefined} />
         {/* Phones: one row per item. */}
         <ul className="divide-y divide-line sm:hidden">
           {o.lines.map((l) => (
@@ -116,14 +116,14 @@ export function MyOrder({ id, isNew }: { id: string; isNew: boolean }) {
       </Card>
       <div className="grid gap-5 md:grid-cols-2">
         <Card><CardHeader title="Invoices" /><CardBody className="flex flex-col gap-2 text-sm">
-          {o.invoices.length === 0 && <p className="text-muted">Your tax invoice appears here as soon as it is made.</p>}
+          {o.invoices.length === 0 && <p className="text-muted">No invoice yet</p>}
           {o.invoices.map((i) => <a key={i.id} href={`/api/documents/invoice/${i.id}`} target="_blank" rel="noreferrer" className="font-mono text-teal-700 hover:underline">{i.number} · {rupees(i.total)}</a>)}
         </CardBody></Card>
         <Card><CardHeader title="Details" /><CardBody className="flex flex-col gap-1 text-sm">
           {o.shipTo && <p><span className="text-muted">Deliver to:</span> {o.shipTo.name}, {o.shipTo.addressLines.join(', ')}</p>}
           {o.patientName && <p><span className="text-muted">Patient:</span> {o.patientName}</p>}
           {o.surgeryDate && <p><span className="text-muted">Surgery:</span> {formatDate(o.surgeryDate)}</p>}
-          {o.note && <p><span className="text-muted">Your note:</span> {o.note}</p>}
+          {o.note && <p><span className="text-muted">Note:</span> {o.note}</p>}
         </CardBody></Card>
       </div>
       <ReorderButton orderId={o.id} />
@@ -134,5 +134,5 @@ export function MyOrder({ id, isNew }: { id: string; isNew: boolean }) {
 function ReorderButton({ orderId }: { orderId: string }) {
   const utils = trpc.useUtils();
   const cart = useCart();
-  return <div className="flex justify-end"><Button variant="secondary" onClick={async () => { cart.add(await utils.portal.reorderLines.fetch({ orderId })); window.location.href = '/portal/cart'; }}><RotateCcw className="size-4" aria-hidden /> Order the same again</Button></div>;
+  return <div className="flex justify-end"><Button variant="secondary" onClick={async () => { cart.add(await utils.portal.reorderLines.fetch({ orderId })); window.location.href = '/portal/cart'; }}><RotateCcw className="size-4" aria-hidden /> Order again</Button></div>;
 }

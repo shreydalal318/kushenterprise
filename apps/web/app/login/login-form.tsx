@@ -102,7 +102,7 @@ function OtpForm({ onDone }: { onDone: (u: { role: string; mustChangePassword: b
   }
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); verify.mutate({ mobile: sentTo, code, client: 'web' }); }}>
-      <p className="text-sm text-muted">If <span className="font-medium text-ink">{sentTo}</span> is registered, a 6-digit code is on its way.</p>
+      <p className="text-sm text-muted">Code sent to <span className="font-medium text-ink">{sentTo}</span></p>
       <TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} error={verErr.code} required autoFocus className="tracking-[0.4em]" />
       {verify.error && !verErr.code && <Alert>{errorMessage(verify.error)}</Alert>}
       <Button type="submit" size="lg" loading={verify.isPending}>Verify &amp; sign in</Button>

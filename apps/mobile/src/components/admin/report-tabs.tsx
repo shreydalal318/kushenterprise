@@ -11,7 +11,7 @@ import { trpc } from '@/lib/trpc';
 import { Bars, Columns, Grid, Line, Note, Pills, SmallButton, Stat, Tag, Waiting, type Icon } from './bits';
 import { shareFile, type FileKind } from './files';
 import { pct } from './labels';
-import { rangeText, type Range } from './range';
+import { type Range } from './range';
 import { Done } from '@/components/done';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -40,9 +40,9 @@ function TopBars({ rows, first = 8 }: { rows: { key: string; label: string; sub?
 }
 
 const WAITING: { label: string; statuses: string[]; icon: Icon }[] = [
-  { label: 'New (to invoice)', statuses: ['PLACED', 'CONFIRMED'], icon: 'receipt-outline' },
-  { label: 'Invoiced (to dispatch)', statuses: ['PACKED'], icon: 'cube-outline' },
-  { label: 'Dispatched', statuses: ['DISPATCHED'], icon: 'bicycle-outline' },
+  { label: 'To invoice', statuses: ['PLACED', 'CONFIRMED'], icon: 'receipt-outline' },
+  { label: 'To dispatch', statuses: ['PACKED'], icon: 'cube-outline' },
+  { label: 'On the way', statuses: ['DISPATCHED'], icon: 'bicycle-outline' },
   { label: 'On hold', statuses: ['ON_HOLD'], icon: 'pause-circle-outline' },
 ];
 
@@ -68,7 +68,7 @@ export function TodayTab() {
   const notAssigned = unassigned.data?.filter((o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED').length;
   if (!q.data) return <Waiting q={q} />;
   const d = q.data.owner;
-  if (!d) return <Alert tone="warn">The business numbers need the “View analytics” permission.</Alert>;
+  if (!d) return <Alert tone="warn">You can’t see reports.</Alert>;
   const t = d.tiles;
   const change = t.prevMonthToDate.sales ? Math.round(((t.month.sales - t.prevMonthToDate.sales) / Math.abs(t.prevMonthToDate.sales)) * 100) : null;
   const cur = d.trend.current.reduce((s, p) => s + p.sales, 0);
@@ -81,41 +81,40 @@ export function TodayTab() {
       <Grid>
         <Stat label="Sales today" value={rupees(t.today.sales)} sub={`${t.today.invoices} invoice${t.today.invoices === 1 ? '' : 's'} · ${t.today.orders} order${t.today.orders === 1 ? '' : 's'}`} />
         <Stat label="This week" value={rupees(t.week.sales)} sub={`Received ${rupees(t.week.received)}`} />
-        <Stat label="This month" value={rupees(t.month.sales)} sub={change == null ? undefined : `${change >= 0 ? '▲' : '▼'} ${Math.abs(change)}% vs last month (same days)`} subTone={change == null ? undefined : change >= 0 ? C.ok : C.danger} />
-        <Stat label="Money owed to us" value={rupees(d.outstanding)} sub={d.overdue > 0 ? `${rupees(d.overdue)} overdue` : 'Nothing overdue'} subTone={d.overdue > 0 ? C.danger : undefined} />
+        <Stat label="This month" value={rupees(t.month.sales)} sub={change == null ? undefined : `${change >= 0 ? '▲' : '▼'} ${Math.abs(change)}% vs last month`} subTone={change == null ? undefined : change >= 0 ? C.ok : C.danger} />
+        <Stat label="Receivables" value={rupees(d.outstanding)} sub={d.overdue > 0 ? `${rupees(d.overdue)} overdue` : 'Nothing overdue'} subTone={d.overdue > 0 ? C.danger : undefined} />
       </Grid>
-      <Note>Sales are before GST, less returns.</Note>
 
       <Card style={{ gap: 0 }}>
-        <H2>Orders waiting</H2>
+        <H2>Pending orders</H2>
         {WAITING.map((w) => <CountRow key={w.label} icon={w.icon} label={w.label} count={w.statuses.reduce((s, x) => s + (d.pendingOrders[x] ?? 0), 0)} onPress={openOrders} />)}
         {notAssigned != null && <CountRow icon="person-add-outline" label="Not assigned" count={notAssigned} warn={notAssigned > 0} onPress={openOrders} />}
       </Card>
 
       <Card>
-        <H2>Sales, last 30 days</H2>
-        <Line k="Last 30 days" v={rupees(cur)} strong />
-        <Line k="The 30 days before" v={rupees(prev)} />
+        <H2>Last 30 days</H2>
+        <Line k="Sales" v={rupees(cur)} strong />
+        <Line k="Previous 30 days" v={rupees(prev)} />
       </Card>
 
       <Card>
         <H2>Stock</H2>
-        {d.stock.value != null && <Line k="Stock value at cost" v={rupees(d.stock.value)} strong />}
+        {d.stock.value != null && <Line k="Stock value" v={rupees(d.stock.value)} strong />}
         <Line k="Low stock" v={`${d.stock.lowCount} item${d.stock.lowCount === 1 ? '' : 's'}`} tone={d.stock.lowCount ? C.warn : undefined} />
         <Line k="Out of stock" v={`${d.stock.outCount} item${d.stock.outCount === 1 ? '' : 's'}`} tone={d.stock.outCount ? C.danger : undefined} />
-        <Line k={`Expiring within ${d.stock.expiryWindowDays} days`} v={`${d.stock.expiringUnits} unit${d.stock.expiringUnits === 1 ? '' : 's'}${d.stock.expiringValue != null ? ` · ${rupees(d.stock.expiringValue)}` : ''}`} />
-        {d.stock.expiredUnits > 0 && <Alert tone="danger">{`${d.stock.expiredUnits} expired unit${d.stock.expiredUnits === 1 ? ' is' : 's are'} still on the shelf.`}</Alert>}
-        <LinkButton title="Open stock reports" onPress={() => router.push('/staff/stock-reports')} />
+        <Line k="Expiring soon" v={`${d.stock.expiringUnits} unit${d.stock.expiringUnits === 1 ? '' : 's'}${d.stock.expiringValue != null ? ` · ${rupees(d.stock.expiringValue)}` : ''}`} />
+        {d.stock.expiredUnits > 0 && <Alert tone="danger">{`${d.stock.expiredUnits} expired`}</Alert>}
+        <LinkButton title="Stock reports" onPress={() => router.push('/staff/stock-reports')} />
       </Card>
 
       <Card>
-        <H2>Money owed, by how old it is</H2>
+        <H2>Ageing</H2>
         {AGEING_BUCKETS.map((b) => <Line key={b} k={`${b} days`} v={rupees(d.ageing[b] ?? 0)} tone={b === '90+' && (d.ageing[b] ?? 0) > 0 ? C.danger : undefined} />)}
       </Card>
 
       <Card style={{ gap: 0 }}>
-        <H2>Most overdue</H2>
-        {!d.topOverdue.length && <Note>Nobody is overdue.</Note>}
+        <H2>Overdue</H2>
+        {!d.topOverdue.length && <Note>Nothing overdue</Note>}
         {d.topOverdue.map((c) => (
           <CountRow key={c.customerId} icon="alert-circle-outline" label={c.name} count={rupees(c.overdue)} warn
             onPress={seeStatement ? () => router.push(`/staff/customers/${c.customerId}/statement`) : undefined} />
@@ -140,7 +139,7 @@ export function SalesTab({ r }: { r: Range }) {
       <Grid>
         <Stat label="Sales" value={rupees(d.total)} />
         <Stat label="Units sold" value={d.units.toLocaleString('en-IN')} />
-        <Stat label="Customers who bought" value={String(d.customers.length)} />
+        <Stat label="Customers" value={String(d.customers.length)} />
         {d.margin ? <Stat label="Gross margin" value={rupees(d.margin.margin)} sub={`${d.margin.pct}% of sales`} /> : <Stat label="Products sold" value={String(d.products.length)} />}
       </Grid>
       <Card>
@@ -151,7 +150,7 @@ export function SalesTab({ r }: { r: Range }) {
       <Card><H2>Top customers</H2><TopBars rows={bars(d.customers as SalesRow[])} /></Card>
       <Card><H2>By category</H2><TopBars rows={bars(d.categories as SalesRow[])} /></Card>
       <Card><H2>By brand</H2><TopBars rows={bars(d.brands as SalesRow[])} /></Card>
-      <Card><H2>By employee (who made the invoice)</H2><TopBars rows={bars(d.employees as SalesRow[])} /></Card>
+      <Card><H2>By employee</H2><TopBars rows={bars(d.employees as SalesRow[])} /></Card>
     </View>
   );
 }
@@ -162,7 +161,7 @@ export function MarginTab({ r }: { r: Range }) {
   const [by, setBy] = useState<'products' | 'customers'>('products');
   const [all, setAll] = useState(false);
   if (!q.data) return <Waiting q={q} />;
-  if (!q.data.margin) return <Alert tone="info">Margins need the “View prices / margins” permission.</Alert>;
+  if (!q.data.margin) return <Alert tone="info">You can’t see margins.</Alert>;
   const m = q.data.margin;
   const rows = q.data[by] as SalesRow[];
   const shown = all ? rows : rows.slice(0, 30);
@@ -173,7 +172,6 @@ export function MarginTab({ r }: { r: Range }) {
         <Stat label="Gross margin" value={rupees(m.margin)} sub={`${m.pct}% of sales`} subTone={m.pct < 10 ? C.warn : C.ok} />
         <Stat label="Sales" value={rupees(q.data.total)} sub={`Cost ${rupees(m.cost)}`} />
       </Grid>
-      <Note>Selling price before GST, minus the purchase cost of the batch that was sold.</Note>
       <Pills value={by} onChange={(v) => { setBy(v); setAll(false); }} options={[['products', 'By product'], ['customers', 'By customer']]} />
       {!rows.length && <Card><Note>No sales in this period.</Note></Card>}
       {shown.map((x) => (
@@ -217,7 +215,6 @@ export function GstTab({ r }: { r: Range }) {
       {q.isFetching && <Note>Updating…</Note>}
       <Card>
         <H2>GSTR-1 summary</H2>
-        <Note>From the tax saved on each invoice and credit note, so it always matches the documents.</Note>
         <View style={sep}><Text style={{ fontSize: 15, fontWeight: '700' }}>{`B2B: ${g.b2b.invoices} invoice${g.b2b.invoices === 1 ? '' : 's'} to buyers with a GSTIN`}</Text><TaxLines t={g.b2b.totals} /></View>
         <View style={sep}><Text style={{ fontSize: 15, fontWeight: '700' }}>B2C: buyers without a GSTIN</Text><TaxLines t={g.b2c.totals} /></View>
         <View style={sep}><Text style={{ fontSize: 15, fontWeight: '700' }}>{`Less: credit notes (${g.creditNotes.rows.length})`}</Text><TaxLines t={g.creditNotes.totals} /></View>
@@ -240,7 +237,6 @@ export function GstTab({ r }: { r: Range }) {
         {!g.b2c.rows.length && <Note>None.</Note>}
         {g.b2c.rows.map((b) => <View key={`${b.placeOfSupply}-${b.rate}`} style={sep}><Text style={{ fontSize: 15, fontWeight: '700' }}>{`${b.placeOfSupply} · ${b.rate}%`}</Text><TaxLines t={b} /></View>)}
       </Card>
-      <Note>The GST Excel (B2B, B2C, credit notes, HSN) is under Downloads.</Note>
     </View>
   );
 }
@@ -277,14 +273,13 @@ export function FilesTab({ r }: { r: Range }) {
   ];
   async function get(x: Download) {
     setBusy(x.key); setDone(null); setError(null);
-    try { await shareFile(x.path, x.filename, x.kind); setDone(`${x.title} for ${x.path.includes('from=') ? rangeText(r) : 'today'} is ready ✓`); }
-    catch (e) { setError(`Could not get ${x.title}. ${errorText(e)}`); }
+    try { await shareFile(x.path, x.filename, x.kind); setDone(`${x.title} ready ✓`); }
+    catch (e) { setError(errorText(e)); }
     finally { setBusy(null); }
   }
   const item = (x: Download) => (
     <View key={x.key} style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }}>
       <Text style={{ fontSize: 16, fontWeight: '700', color: C.navy }}>{x.title}</Text>
-      <Note>{x.desc}</Note>
       <SmallButton icon="share-outline" title={x.kind === 'xlsx' ? 'Get Excel' : x.kind === 'xml' ? 'Get XML' : 'Get JSON'} label={`Get ${x.title}`} busy={busy === x.key} disabled={!!busy && busy !== x.key} onPress={() => void get(x)} />
     </View>
   );
@@ -293,8 +288,8 @@ export function FilesTab({ r }: { r: Range }) {
     <View style={{ gap: 12 }}>
       <Done message={done} onShown={() => setDone(null)} />
       {!!error && <Alert>{error}</Alert>}
-      <Card><H2>Excel reports</H2><Note>Dated reports use the period chosen above. The file opens your share menu: WhatsApp, email, Drive or Files.</Note>{excel.map(item)}</Card>
-      <Card><H2>Tally and GST e-filing</H2><Note>For the period chosen above. Ledger names are set in Settings → Tally and e-filing.</Note>{tally.map(item)}</Card>
+      <Card><H2>Excel reports</H2>{excel.map(item)}</Card>
+      <Card><H2>Tally & e-filing</H2>{tally.map(item)}</Card>
       <Card>
         <H2>Sales register</H2>
         {!reg.data ? <Waiting q={reg} /> : (

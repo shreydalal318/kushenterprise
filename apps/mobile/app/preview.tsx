@@ -38,7 +38,7 @@ export default function Preview() {
           : <DocView url={url} token={token} onError={setFailed} />}
       <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.white }}>
         {!!share.error && <Alert>{share.error}</Alert>}
-        <Button title="Share PDF (WhatsApp, print, save)" icon={<Ionicons name="share-outline" size={20} color={C.white} />} loading={share.busy} onPress={() => void sharePdf()} />
+        <Button title="Share PDF" icon={<Ionicons name="share-outline" size={20} color={C.white} />} loading={share.busy} onPress={() => void sharePdf()} />
       </View>
     </View>
   );

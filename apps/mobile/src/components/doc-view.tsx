@@ -8,7 +8,7 @@ export function DocView({ url, token, onError }: { url: string; token: string | 
   useEffect(() => {
     let live = true;
     void fetch(url, { headers: token ? { authorization: `Bearer ${token}` } : {}, credentials: 'include' })
-      .then(async (r) => { if (!r.ok) throw new Error(r.status === 404 ? 'This document was not found, or you can’t see it.' : 'Could not open the preview.'); return r.text(); })
+      .then(async (r) => { if (!r.ok) throw new Error(r.status === 404 ? 'Document not found.' : 'Could not open the preview.'); return r.text(); })
       .then((t) => { if (live) setHtml(t); })
       .catch((e: Error) => { if (live) onError(e.message); });
     return () => { live = false; };

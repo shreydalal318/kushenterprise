@@ -30,7 +30,7 @@ export function CustomerDetail({ id }: { id: string }) {
       <PageHeader
         title={c.name}
         description={<span className="flex flex-wrap items-center gap-2"><span>{c.code}</span><Badge tone="teal">{TYPE_LABEL[c.type]}</Badge>{c.parent && <>at <Link className="text-teal-700 hover:underline" href={`/app/customers/${c.parent.id}`}>{c.parent.name}</Link></>}{!c.isActive && <Badge tone="danger">Inactive</Badge>}</span>}
-        actions={<Button variant={c.isActive ? 'danger' : 'secondary'} loading={active.isPending} onClick={() => { if (!c.isActive || confirm(`Deactivate ${c.name}? Their logins will be disabled.`)) active.mutate({ id, isActive: !c.isActive }); }}>{c.isActive ? 'Deactivate' : 'Activate'}</Button>}
+        actions={<Button variant={c.isActive ? 'danger' : 'secondary'} loading={active.isPending} onClick={() => { if (!c.isActive || confirm(`Deactivate ${c.name}?`)) active.mutate({ id, isActive: !c.isActive }); }}>{c.isActive ? 'Deactivate' : 'Activate'}</Button>}
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <div className="flex min-w-0 flex-col gap-6">
@@ -99,7 +99,7 @@ function PricingCard({ c }: { c: Customer }) {
   const assign = trpc.customers.setPriceList.useMutation({ onSuccess: () => utils.customers.get.invalidate({ id: c.id }) });
   return (
     <Card>
-      <CardHeader title="Pricing" description="Special price → price list → default rate." />
+      <CardHeader title="Pricing" />
       <CardBody className="flex flex-col gap-3 text-sm">
         {isOwner ? (
           <SelectField label="Price list" value={c.priceListId ?? ''} onChange={(e) => assign.mutate({ customerId: c.id, priceListId: e.target.value || null })}>
@@ -109,9 +109,9 @@ function PricingCard({ c }: { c: Customer }) {
         ) : (
           <p>Price list: <strong>{c.priceList?.name ?? 'None (default rates)'}</strong></p>
         )}
-        <p className="text-muted">{c._count.customPrices} special price(s) set for this customer.</p>
+        <p className="text-muted">{c._count.customPrices} special price(s)</p>
         {can('VIEW_PRICES_MARGINS') && <LinkButton variant="secondary" href={`/app/pricing?customer=${c.id}`}>Open in pricing workbench</LinkButton>}
-        <LinkButton variant="secondary" href={`/app/ledger/${c.id}`}>Account statement (ledger)</LinkButton>
+        <LinkButton variant="secondary" href={`/app/ledger/${c.id}`}>Ledger</LinkButton>
         {assign.error && <p className="text-danger">{errorMessage(assign.error)}</p>}
       </CardBody>
     </Card>
@@ -121,9 +121,9 @@ function PricingCard({ c }: { c: Customer }) {
 function DoctorsCard({ c }: { c: Customer }) {
   return (
     <Card>
-      <CardHeader title={`Doctors (${c.doctors.length})`} description="Orders can be placed for a doctor at this account." actions={<LinkButton variant="secondary" href={`/app/customers/new?parentId=${c.id}&type=DOCTOR`} className="h-8 px-3"><Plus className="size-4" aria-hidden /> Add</LinkButton>} />
+      <CardHeader title={`Doctors (${c.doctors.length})`} actions={<LinkButton variant="secondary" href={`/app/customers/new?parentId=${c.id}&type=DOCTOR`} className="h-8 px-3"><Plus className="size-4" aria-hidden /> Add</LinkButton>} />
       <CardBody>
-        {c.doctors.length === 0 ? <p className="text-sm text-muted">No doctors linked.</p> : (
+        {c.doctors.length === 0 ? <p className="text-sm text-muted">No doctors</p> : (
           <ul className="divide-y divide-line text-sm">
             {c.doctors.map((d) => <li key={d.id} className="flex justify-between py-2"><Link href={`/app/customers/${d.id}`} className="text-teal-700 hover:underline">{d.name}</Link><span className="text-muted">{d.mobile ?? ''}</span></li>)}
           </ul>
@@ -144,7 +144,7 @@ function LoginsCard({ c }: { c: Customer }) {
   const fe = fieldErrors(create.error);
   return (
     <Card>
-      <CardHeader title="App & portal logins" description="Customers sign in with a one-time code sent to this mobile." actions={c.isActive && <Button size="sm" variant="secondary" onClick={() => setOpen(true)}><Plus className="size-4" aria-hidden /> Add</Button>} />
+      <CardHeader title="Logins" actions={c.isActive && <Button size="sm" variant="secondary" onClick={() => setOpen(true)}><Plus className="size-4" aria-hidden /> Add</Button>} />
       <CardBody className="flex flex-col gap-2">
         {c.logins.length === 0 && <p className="text-sm text-muted">No logins yet.</p>}
         <ul className="divide-y divide-line">
@@ -162,7 +162,7 @@ function LoginsCard({ c }: { c: Customer }) {
         {invite.isSuccess && <Alert tone="ok">Sign-in instructions sent{invite.data.channel === 'console' ? ' (development: printed to the server log)' : ''}.</Alert>}
         {(invite.error || toggle.error) && <Alert>{errorMessage(invite.error ?? toggle.error)}</Alert>}
       </CardBody>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Add a login" size="sm"
+      <Dialog open={open} onClose={() => setOpen(false)} title="Add login" size="sm"
         footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button loading={create.isPending} onClick={() => create.mutate({ customerId: c.id, ...v })}>Create login</Button></>}>
         <div className="flex flex-col gap-4">
           <TextField label="Person's name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} error={fe.name} />

@@ -35,7 +35,7 @@ export default function Statement() {
     catch (e) { const t = errorText(e); setPdf({ busy: null, error: /pdf/i.test(t) ? t : `Could not open the PDF. ${t}` }); }
   }
 
-  const title = <Stack.Screen options={{ title: 'Ledger Account' }} />;
+  const title = <Stack.Screen options={{ title: 'Statement' }} />;
   if (!allowed) return <Screen>{title}<NotAllowed what="see customer statements" /></Screen>;
   if (!q.data) return <Screen>{title}<Waiting q={q} /></Screen>;
   const d = q.data;
@@ -48,7 +48,7 @@ export default function Statement() {
       <>
         {!!pdf.error && <Alert>{pdf.error}</Alert>}
         <Button title="View ledger" onPress={() => router.push(previewHref('statement', d.customer.id, d.customer.name, query || undefined))} />
-        <Button variant="secondary" title="Share ledger PDF" loading={pdf.busy === 'statement'} disabled={!!pdf.busy && pdf.busy !== 'statement'}
+        <Button variant="secondary" title="Share PDF" loading={pdf.busy === 'statement'} disabled={!!pdf.busy && pdf.busy !== 'statement'}
           onPress={() => void share('statement', documentUrls('statement', d.customer.id, query || undefined).pdf, `Ledger-${d.customer.code}.pdf`)} />
       </>
     }>
@@ -59,14 +59,13 @@ export default function Statement() {
       </View>
 
       <Card>
-        <Note>{advance ? 'We hold an advance of' : 'They owe us'}</Note>
+        <Note>{advance ? 'Advance' : 'Due'}</Note>
         <Text style={{ fontSize: 30, fontWeight: '700', color: advance || d.outstanding === 0 ? C.ok : C.navy }}>{rupees(Math.abs(d.outstanding))}</Text>
-        {d.overdue > 0 && <Text style={{ fontSize: 16, fontWeight: '700', color: C.danger }}>{`${rupees(d.overdue)} is overdue`}</Text>}
-        {d.onAccount > 0 && <Note>{`${rupees(d.onAccount)} received but not yet matched to an invoice`}</Note>}
-        {d.outstanding === 0 && <Note>Nothing to collect.</Note>}
+        {d.overdue > 0 && <Text style={{ fontSize: 16, fontWeight: '700', color: C.danger }}>{`${rupees(d.overdue)} overdue`}</Text>}
+        {d.onAccount > 0 && <Note>{`${rupees(d.onAccount)} on account`}</Note>}
       </Card>
 
-      <Section>How old the unpaid money is</Section>
+      <Section>Ageing</Section>
       <Grid>{AGEING_BUCKETS.map((b) => <Stat key={b} label={`${b} days`} value={rupees(d.ageing[b])} />)}</Grid>
 
       {d.openInvoices.length > 0 && (
@@ -83,7 +82,7 @@ export default function Statement() {
               <Line k="Due on" v={`${tallyDate(i.dueDate)}${-daysUntil(i.dueDate, d.today) > 0 ? ` · overdue by ${-daysUntil(i.dueDate, d.today)} days` : ''}`} tone={i.status === 'OVERDUE' ? C.danger : undefined} />
               <Line k="Opening amount" v={`${rupees(i.total)} Dr`} />
               <Line k="Pending amount" v={`${rupees(i.due)} Dr`} strong />
-              {i.isOpening ? <Note>Opening balance bill brought over from Tally (no PDF)</Note> : <SmallButton icon="eye-outline" title="View" label={`View invoice ${i.number}`} onPress={() => router.push(previewHref('invoice', i.id, i.number))} />}
+              {i.isOpening ? <Note>Opening balance bill</Note> : <SmallButton icon="eye-outline" title="View" label={`View invoice ${i.number}`} onPress={() => router.push(previewHref('invoice', i.id, i.number))} />}
             </View>
           ))}
         </Card>
@@ -92,7 +91,7 @@ export default function Statement() {
       <Card>
         {/* Tally's ledger: To (debit) / By (credit), voucher type and number, balance Dr / Cr. */}
         <H2>Ledger</H2>
-        <Pills value={period} onChange={(p) => { setPeriod(p); setAll(false); }} options={[['all', 'All time'], ['fy', 'This financial year'], ['custom', 'Choose dates']]} />
+        <Pills value={period} onChange={(p) => { setPeriod(p); setAll(false); }} options={[['all', 'All time'], ['fy', 'This FY'], ['custom', 'Custom']]} />
         {period === 'custom' && (
           <>
             <DateInput label="From (optional)" value={from} onChange={setFrom} />
@@ -103,11 +102,11 @@ export default function Statement() {
         <Line k={`Opening Balance${range.from ? ` (${tallyDate(range.from)})` : ''}`} v={drCr(d.opening)} strong />
         {d.rows.length > rows.length && (
           <>
-            <Note>{`Showing the latest ${LATEST} of ${d.rows.length} entries.`}</Note>
-            <LinkButton title="Show all entries" onPress={() => setAll(true)} />
+            <Note>{`Latest ${LATEST} of ${d.rows.length}`}</Note>
+            <LinkButton title="Show all" onPress={() => setAll(true)} />
           </>
         )}
-        {!d.rows.length && <Note>No entries in this period.</Note>}
+        {!d.rows.length && <Note>No entries</Note>}
         {rows.map((e) => {
           const kind = e.type === 'INVOICE' || e.type === 'CANCELLED_INVOICE' ? 'invoice' as const : e.type === 'CREDIT_NOTE' ? 'credit-note' as const : null;
           const t = tallyLedgerLine(e.type, e.mode, e.other);
@@ -128,7 +127,7 @@ export default function Statement() {
         })}
         <View style={sep}><Line k="Closing Balance" v={drCr(d.closing)} strong /></View>
       </Card>
-      {can('RECORD_PAYMENTS') && <Button variant="secondary" title="Record money received" onPress={() => router.push(`/staff/payments/new?customerId=${id}`)} />}
+      {can('RECORD_PAYMENTS') && <Button variant="secondary" title="Record payment" onPress={() => router.push(`/staff/payments/new?customerId=${id}`)} />}
     </Screen>
   );
 }

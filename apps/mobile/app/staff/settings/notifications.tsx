@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { Check, Note } from '@/components/admin/bits';
+import { Check } from '@/components/admin/bits';
 import { SaveBar, useForm, WithSettings, type Settings } from '@/components/admin/settings-bits';
 import { Alert, Card, H2, Screen } from '@/components/ui';
 import { trpc } from '@/lib/trpc';
 import { Done } from '@/components/done';
 
 const CHANNELS = [
-  ['inApp', 'In the app and website', 'The bell inbox on the website and in the apps'],
-  ['push', 'Phone notifications', 'Pop-ups on phones with the app'],
-  ['sms', 'SMS', 'Needs a DLT-registered SMS provider'],
-  ['whatsapp', 'WhatsApp', 'Needs the WhatsApp Cloud API set up on the server'],
-  ['email', 'Email', 'Needs an email (SMTP) server set up'],
+  ['inApp', 'In-app'],
+  ['push', 'Phone notifications'],
+  ['sms', 'SMS'],
+  ['whatsapp', 'WhatsApp'],
+  ['email', 'Email'],
 ] as const;
 
 export default function NotificationSettings() {
@@ -28,18 +28,16 @@ function NotificationsForm({ s }: { s: Settings }) {
   return (
     <Screen footer={<SaveBar error={save.error} saving={save.isPending} dirty={f.dirty} onSave={() => save.mutate(v)} />}>
       <Done message={flash} onShown={() => setFlash(null)} />
-      <Note>In-app and phone notifications work now. SMS, WhatsApp and email start once their accounts are set up on the server.</Note>
       <Card style={{ gap: 0 }}>
-        <H2>Ways to send</H2>
-        {CHANNELS.map(([k, label, hint]) => <Check key={k} label={label} hint={hint} value={v.channels[k]} onChange={(x) => set('channels', { ...v.channels, [k]: x })} />)}
+        <H2>Channels</H2>
+        {CHANNELS.map(([k, label]) => <Check key={k} label={label} value={v.channels[k]} onChange={(x) => set('channels', { ...v.channels, [k]: x })} />)}
       </Card>
       <Card style={{ gap: 0 }}>
-        <H2>When to send</H2>
-        <Check label="Tell customers when their order moves on" value={v.orderStatusToCustomer} onChange={(x) => set('orderStatusToCustomer', x)} />
-        <Check label="Tell the owner about low stock" value={v.lowStockToOwner} onChange={(x) => set('lowStockToOwner', x)} />
-        <Check label="Tell the owner about stock that will expire" value={v.expiryToOwner} onChange={(x) => set('expiryToOwner', x)} />
+        <H2>Events</H2>
+        <Check label="Order updates to customers" value={v.orderStatusToCustomer} onChange={(x) => set('orderStatusToCustomer', x)} />
+        <Check label="Low stock to owner" value={v.lowStockToOwner} onChange={(x) => set('lowStockToOwner', x)} />
+        <Check label="Expiry to owner" value={v.expiryToOwner} onChange={(x) => set('expiryToOwner', x)} />
       </Card>
-      <Note>Passwords and keys for SMS, WhatsApp and email are kept on the server, never here.</Note>
     </Screen>
   );
 }

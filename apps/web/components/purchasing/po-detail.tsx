@@ -34,7 +34,7 @@ export function PoDetail({ id, isNew }: { id: string; isNew: boolean }) {
   const forOrders = [...new Map(p.lines.flatMap((l) => (l.salesOrder ? [[l.salesOrder.id, l.salesOrder] as const] : []))).values()];
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/app/purchase-orders" className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> All purchase orders</Link>
+      <Link href="/app/purchase-orders" className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> Purchase orders</Link>
       <PageHeader title={p.number}
         description={<span className="flex flex-wrap items-center gap-2">{p.supplier.name} · {formatDate(p.date)}{p.expectedDate ? ` · expected ${formatDate(p.expectedDate)}` : ''} <PoBadge status={p.status} /></span>}
         actions={<div className="flex flex-wrap gap-2">
@@ -45,11 +45,11 @@ export function PoDetail({ id, isNew }: { id: string; isNew: boolean }) {
           {open && anyReceived && buyer && <Button variant="secondary" onClick={() => setReasonFor('close')}><XCircle className="size-4" aria-hidden /> Short-close</Button>}
           {(p.status === 'DRAFT' || p.status === 'SENT') && !anyReceived && buyer && <Button variant="danger" onClick={() => setReasonFor('cancel')}><Ban className="size-4" aria-hidden /> Cancel PO</Button>}
         </div>} />
-      {forOrders.length > 0 && <Alert tone="info">Raised for customer order {forOrders.map((so, i) => <span key={so.id}>{i ? ', ' : ''}<Link className="font-medium underline" href={`/app/orders/${so.id}`}>{so.number}</Link> ({so.customer})</span>)}. The team is alerted when these goods are received.</Alert>}
-      {isNew && <Alert tone="ok">Saved as a draft. Check the PDF, then mark it as sent once it has gone to the supplier.</Alert>}
+      {forOrders.length > 0 && <Alert tone="info">Raised for customer order {forOrders.map((so, i) => <span key={so.id}>{i ? ', ' : ''}<Link className="font-medium underline" href={`/app/orders/${so.id}`}>{so.number}</Link> ({so.customer})</span>)}</Alert>}
+      {isNew && <Alert tone="ok">Saved as draft.</Alert>}
       {send.error && <Alert>{errorMessage(send.error)}</Alert>}
       {p.status === 'CANCELLED' && <Alert>Cancelled{p.cancelledAt ? ` on ${formatDateTime(p.cancelledAt)}` : ''}: {p.cancelReason}</Alert>}
-      {p.status === 'CLOSED' && <Alert tone="info">Short-closed{p.closedAt ? ` on ${formatDateTime(p.closedAt)}` : ''}: {p.closeReason}. Nothing more is expected on this PO.</Alert>}
+      {p.status === 'CLOSED' && <Alert tone="info">Short-closed{p.closedAt ? ` on ${formatDateTime(p.closedAt)}` : ''}: {p.closeReason}</Alert>}
 
       <Card className="overflow-hidden">
         <CardHeader title="Items" description={open ? `${pending} unit(s) still to come` : undefined} />
@@ -83,7 +83,7 @@ export function PoDetail({ id, isNew }: { id: string; isNew: boolean }) {
         {buyer ? <DocViewer kind="purchase-order" id={p.id} /> : <div />}
         <div className="flex flex-col gap-5">
           <Card className="overflow-hidden">
-            <CardHeader title="Goods received" />
+            <CardHeader title="Receipts" />
             <Table minWidth={300}>
               <tbody>
                 {p.grns.length === 0 && <EmptyRow cols={3}>Nothing received yet.</EmptyRow>}
@@ -117,7 +117,6 @@ function ReasonDialog({ id, kind, onClose }: { id: string; kind: 'cancel' | 'clo
   const fe = fieldErrors(m.error);
   return (
     <Dialog open onClose={onClose} title={kind === 'cancel' ? 'Cancel purchase order' : 'Short-close purchase order'} size="sm"
-      description={kind === 'cancel' ? 'The PO is kept for the record, marked cancelled.' : 'What has arrived stays booked; the rest is no longer expected.'}
       footer={<><Button variant="secondary" onClick={onClose}>Back</Button><Button variant={kind === 'cancel' ? 'danger' : 'primary'} loading={m.isPending} onClick={() => m.mutate({ id, reason })}>{kind === 'cancel' ? 'Cancel PO' : 'Short-close'}</Button></>}>
       <TextAreaField label="Reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} error={fe.reason} />
       {m.error && !fe.reason && <Alert>{errorMessage(m.error)}</Alert>}

@@ -22,7 +22,7 @@ export function VariantSearch({ onPick, action = 'Choose', placeholder = 'Name, 
       <SearchBox value={q} onChange={setQ} placeholder={placeholder} label="Find a product" />
       {res.error && <Failed error={res.error} busy={res.isFetching} onRetry={() => void res.refetch()} />}
       {!!term && !res.data && !res.error && <Loading />}
-      {!!term && res.data && !rows.length && <Note>Nothing matches “{term}”. Try part of the name or code, or a power such as 21.5.</Note>}
+      {!!term && res.data && !rows.length && <Note>Nothing matches “{term}”</Note>}
       {rows.map((r) => (
         <Pressable key={r.variantId} accessibilityRole="button" accessibilityLabel={`${action} ${r.productName} ${r.label ?? ''}`} onPress={() => onPick(r)}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, padding: 10, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.aqua50 : C.white })}>
@@ -34,7 +34,7 @@ export function VariantSearch({ onPick, action = 'Choose', placeholder = 'Name, 
           <Ionicons name="chevron-forward" size={18} color={C.teal700} />
         </Pressable>
       ))}
-      {res.data?.more && !!term && <Note>More items match. Add a word or the power to narrow the list.</Note>}
+      {res.data?.more && !!term && <Note>More results: type more</Note>}
     </View>
   );
 }

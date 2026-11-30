@@ -20,7 +20,7 @@ export function CashBankBook({ kind: startKind, from, to }: { kind?: string; fro
   const d = q.data;
   return (
     <>
-      <PageHeader title={kind === 'CASH' ? 'Cash Book' : kind === 'BANK' ? 'Bank Book' : 'Cash / Bank Book'} description="Receipts are debits (money in), payments are credits (money out). Open an account to see every entry." />
+      <PageHeader title={kind === 'CASH' ? 'Cash Book' : kind === 'BANK' ? 'Bank Book' : 'Cash / Bank Book'} />
       <BooksTabs />
       <RangeBar value={range} onChange={setRange}>
         <div role="tablist" className="flex rounded-lg bg-white p-0.5 ring-1 ring-line">
@@ -34,7 +34,7 @@ export function CashBankBook({ kind: startKind, from, to }: { kind?: string; fro
           <THead><tr><Th>Account</Th><Th className="text-right">Opening Balance</Th><Th className="text-right">Receipts (Dr)</Th><Th className="text-right">Payments (Cr)</Th><Th className="text-right">Closing Balance</Th></tr></THead>
           <tbody>
             {!d && <LoadingRow cols={5} error={q.error} />}
-            {d && d.rows.length === 0 && <EmptyRow cols={5}>No cash or bank ledgers.</EmptyRow>}
+            {d && d.rows.length === 0 && <EmptyRow cols={5}>No ledgers</EmptyRow>}
             {d?.rows.map((r) => (
               <Tr key={r.id}>
                 <Td><Link href={`${LEDGERS}/${r.id}${qs(range)}`} className="font-medium text-ink hover:text-teal-700 hover:underline">{r.name}</Link> <Badge>{r.kind === 'CASH' ? 'Cash' : 'Bank'}</Badge></Td>
@@ -64,14 +64,14 @@ export function Register({ kind, from, to }: { kind: 'sales' | 'purchase'; from?
   const href = (id: string) => (kind === 'sales' ? `/app/invoices/${id}` : `/app/accounts/purchases/${id}`);
   return (
     <>
-      <PageHeader title={title} description={kind === 'sales' ? 'Tax invoices, before and after GST. Cancelled invoices are listed with no amount.' : 'Suppliers’ bills entered in the books, by bill date.'}
+      <PageHeader title={title}
         actions={<div className="flex flex-wrap gap-2"><Link href={`/app/accounts/reports/${kind === 'sales' ? 'purchase' : 'sales'}-register`} className="inline-flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-aqua-50">{kind === 'sales' ? 'Purchase' : 'Sales'} Register</Link><PrintExcel excel={excelUrl(`books-${kind}-register`, range)} /></div>} />
       <BooksTabs />
       <RangeBar value={range} onChange={(r) => { setRange(r); setMonth(null); }} />
       {q.error && <Alert>{errorMessage(q.error)}</Alert>}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,26rem)_1fr]">
         <Card className="h-fit overflow-hidden">
-          <CardHeader title="Month-wise" description="Click a month to see its vouchers." />
+          <CardHeader title="Month-wise" />
           <Table minWidth={360}>
             <THead><tr><Th>Month</Th><Th className="text-right">Vouchers</Th><Th className="text-right">Taxable</Th><Th className="text-right">Total</Th></tr></THead>
             <tbody>
@@ -86,12 +86,12 @@ export function Register({ kind, from, to }: { kind: 'sales' | 'purchase'; from?
           </Table>
         </Card>
         <Card className="overflow-hidden">
-          <CardHeader title={month ? d?.months.find((m) => m.month === month)?.label ?? 'Vouchers' : 'All vouchers in the period'} actions={month && <button type="button" onClick={() => setMonth(null)} className="text-sm text-teal-700 hover:underline">Show all</button>} />
+          <CardHeader title={month ? d?.months.find((m) => m.month === month)?.label ?? 'Vouchers' : 'All vouchers'} actions={month && <button type="button" onClick={() => setMonth(null)} className="text-sm text-teal-700 hover:underline">Show all</button>} />
           <Table minWidth={900}>
             <THead><tr><Th>Date</Th><Th>Particulars</Th><Th>Vch No.</Th><Th className="text-right">Taxable</Th><Th className="text-right">CGST</Th><Th className="text-right">SGST</Th><Th className="text-right">IGST</Th><Th className="text-right">Total</Th></tr></THead>
             <tbody>
               {!d && <LoadingRow cols={8} error={q.error} />}
-              {d && d.rows.length === 0 && <EmptyRow cols={8}>No vouchers.</EmptyRow>}
+              {d && d.rows.length === 0 && <EmptyRow cols={8}>No vouchers</EmptyRow>}
               {d?.rows.map((r) => (
                 <Tr key={r.id} className={r.cancelled ? 'text-muted' : ''}>
                   <Td className="whitespace-nowrap">{tallyDate(r.date)}</Td>
@@ -119,7 +119,7 @@ export function Gstr3b({ month: startMonth }: { month?: string }) {
   );
   return (
     <>
-      <PageHeader title="GSTR-3B" description="Summary for the month from the books. Opening bills brought over from Tally and cancelled documents are left out."
+      <PageHeader title="GSTR-3B"
         actions={g && <PrintExcel excel={excelUrl('books-gstr3b', { from: g.from, to: g.to })} />} />
       <BooksTabs />
       <div className="mb-4 flex items-center gap-2"><label className="flex items-center gap-2 text-sm text-muted">Month <input type="month" aria-label="Month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={sel} /></label></div>
@@ -129,9 +129,9 @@ export function Gstr3b({ month: startMonth }: { month?: string }) {
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {([['IGST', 'igst'], ['CGST', 'cgst'], ['SGST', 'sgst']] as const).map(([l, k]) => (
-              <Card key={k} className="px-4 py-3"><p className="text-xs text-muted">{l} {g.net[k] >= 0 ? 'payable' : 'credit carried forward'}</p><p className={cn('text-xl font-semibold tabular-nums', g.net[k] > 0 ? 'text-navy' : 'text-ok')}>₹{formatINR(Math.abs(g.net[k]))}</p></Card>
+              <Card key={k} className="px-4 py-3"><p className="text-xs text-muted">{l} {g.net[k] >= 0 ? 'payable' : 'credit c/f'}</p><p className={cn('text-xl font-semibold tabular-nums', g.net[k] > 0 ? 'text-navy' : 'text-ok')}>₹{formatINR(Math.abs(g.net[k]))}</p></Card>
             ))}
-            <Card className="px-4 py-3"><p className="text-xs text-muted">Total tax payable</p><p className="text-xl font-semibold tabular-nums text-navy">₹{formatINR(g.payable.total)}</p>{g.creditCarried.total > 0 && <p className="text-xs text-muted">₹{formatINR(g.creditCarried.total)} credit carried forward</p>}</Card>
+            <Card className="px-4 py-3"><p className="text-xs text-muted">Total tax payable</p><p className="text-xl font-semibold tabular-nums text-navy">₹{formatINR(g.payable.total)}</p>{g.creditCarried.total > 0 && <p className="text-xs text-muted">₹{formatINR(g.creditCarried.total)} credit c/f</p>}</Card>
           </div>
           <Card className="overflow-hidden">
             <CardHeader title={`${tallyDate(g.from)} to ${tallyDate(g.to)}`} description={`${g.counts.invoices} invoice(s), ${g.counts.creditNotes} credit note(s), ${g.counts.bills} bill(s), ${g.counts.debitNotes} debit note(s)`} />
@@ -150,7 +150,6 @@ export function Gstr3b({ month: startMonth }: { month?: string }) {
               </tbody>
             </Table>
           </Card>
-          <p className="text-sm text-muted">Net tax is shown head by head. When filing, the portal sets off IGST credit against CGST and SGST first; check the challan there.</p>
         </div>
       )}
     </>

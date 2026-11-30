@@ -74,11 +74,11 @@ export function PricingWorkbench() {
 
   return (
     <>
-      <PageHeader title="Pricing" description="Each customer pays: their special price → their price list → the default rate. Customers only ever see their own price." />
+      <PageHeader title="Pricing" />
       <PricingTabs active="customer" />
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <SelectField label="Customer" wrapperClassName="w-full sm:w-96" value={customerId} onChange={(e) => router.replace(e.target.value ? `/app/pricing?customer=${e.target.value}` : '/app/pricing')}>
-          <option value="">Choose a doctor, hospital or clinic…</option>
+          <option value="">Choose a customer…</option>
           {customers.data?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.code}){c.priceList ? ` · ${c.priceList.name}` : ''}</option>)}
         </SelectField>
         {sheet.data && (
@@ -90,7 +90,7 @@ export function PricingWorkbench() {
       </div>
 
       {!customerId ? (
-        <Card><p className="px-5 py-12 text-center text-sm text-muted">Choose a customer to see every product at their price.</p></Card>
+        <Card><p className="px-5 py-12 text-center text-sm text-muted">Choose a customer</p></Card>
       ) : (
         <Card className="overflow-hidden">
           <CardHeader
@@ -125,7 +125,7 @@ export function PricingWorkbench() {
                   </div>
                 )}
               </div>
-              {save.error && <div className="px-5 pt-3"><Alert>{Object.keys(fe).length ? 'Check the highlighted rows (rate above zero, dates in order).' : errorMessage(save.error)}</Alert></div>}
+              {save.error && <div className="px-5 pt-3"><Alert>{Object.keys(fe).length ? 'Check the highlighted rows.' : errorMessage(save.error)}</Alert></div>}
               <Table minWidth={1040}>
                 <THead>
                   <tr>
@@ -191,11 +191,11 @@ function BulkDialog({ customerId, productIds, onClose, onDone }: { customerId: s
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={bulk.isPending} onClick={() => bulk.mutate({ customerId, productIds, mode, value: mode === 'CLEAR' ? undefined : Number(value), validFrom: validFrom || null, validTo: validTo || null })}>Apply</Button></>}>
       <div className="flex flex-col gap-4">
         <SelectField label="Change" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
-          <option value="PERCENT_OFF_DEFAULT">Set special price = default rate minus %</option>
-          <option value="FIXED">Set the same special price for all</option>
+          <option value="PERCENT_OFF_DEFAULT">% off default rate</option>
+          <option value="FIXED">Same price for all</option>
           <option value="CLEAR">Remove special prices</option>
         </SelectField>
-        {mode !== 'CLEAR' && <TextField label={mode === 'FIXED' ? 'Rate (₹)' : 'Discount (%)'} type="number" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} error={fe.value} hint={mode === 'PERCENT_OFF_DEFAULT' ? 'Rounded to the nearest rupee' : undefined} />}
+        {mode !== 'CLEAR' && <TextField label={mode === 'FIXED' ? 'Rate (₹)' : 'Discount (%)'} type="number" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} error={fe.value} />}
         {mode !== 'CLEAR' && (
           <div className="grid grid-cols-2 gap-3">
             <TextField label="Valid from (optional)" type="date" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} />

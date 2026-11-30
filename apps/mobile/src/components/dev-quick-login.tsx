@@ -23,7 +23,6 @@ export function DevQuickLogin({ onDone }: { onDone: (r: { token: string | null }
   return (
     <View style={{ gap: 8, padding: 12, borderRadius: R.lg, borderWidth: 1, borderColor: '#fcd34d', backgroundColor: C.warn50 }}>
       <Text style={{ fontWeight: '600', color: C.warn }}>Quick login (demo)</Text>
-      <Small>Tap anyone to see the app as them. No password or OTP needed.</Small>
       {users.data.map((u) => {
         const k = kind(u);
         return (

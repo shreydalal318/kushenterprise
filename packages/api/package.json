@@ -14,6 +14,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "seed:demo-activity": "tsx scripts/seed-demo-activity.ts",
+    "seed:demo-books": "tsx scripts/seed-demo-books.ts",
     "accounts:sync": "tsx scripts/sync-accounts.ts"
   },
   "dependencies": {

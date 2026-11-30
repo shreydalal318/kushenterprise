@@ -36,7 +36,7 @@ export function SupplierPaymentDetail({ id, saved }: { id: string; saved: boolea
           {p.onAccount > 0 && can('MANAGE_ACCOUNTS') && <Button onClick={() => setApplying(true)}><Link2 className="size-4" aria-hidden /> Apply to bills</Button>}
           {isOwner && <Button variant="danger" onClick={() => setDeleting(true)}><Trash2 className="size-4" aria-hidden /> Delete payment</Button>}
         </div>} />
-      {saved && <Alert tone="ok">Payment saved and posted as Payment voucher {p.number}.{p.onAccount > 0 ? ` ${rupees(p.onAccount)} is kept on account as an advance.` : ''}</Alert>}
+      {saved && <Alert tone="ok">Payment saved as voucher {p.number}.{p.onAccount > 0 ? ` ${rupees(p.onAccount)} on account.` : ''}</Alert>}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card className="px-4 py-3"><p className="text-xs text-muted">Paid</p><p className="text-xl font-semibold">{rupees(p.amount)}</p></Card>
@@ -46,11 +46,11 @@ export function SupplierPaymentDetail({ id, saved }: { id: string; saved: boolea
       </div>
 
       <Card className="overflow-hidden">
-        <CardHeader title="Bills settled" description="Bill-wise details (Agst Ref)." />
+        <CardHeader title="Bills settled" />
         <Table minWidth={700}>
           <THead><tr><Th>Date</Th><Th>Ref. No.</Th><Th className="text-right">Bill amount</Th><Th className="text-right">Paid by this</Th><Th className="text-right">Still pending</Th><Th>Status</Th></tr></THead>
           <tbody>
-            {p.bills.length === 0 && <EmptyRow cols={6}>Not applied to any bill: the whole amount is on account.</EmptyRow>}
+            {p.bills.length === 0 && <EmptyRow cols={6}>No bills settled</EmptyRow>}
             {p.bills.map((b) => (
               <Tr key={b.billId}>
                 <Td className="whitespace-nowrap">{tallyDate(b.billDate)}</Td>
@@ -74,7 +74,7 @@ export function SupplierPaymentDetail({ id, saved }: { id: string; saved: boolea
 
       {applying && <ApplyDialog paymentId={p.id} supplierId={p.supplier.id} left={p.onAccount} onClose={() => setApplying(false)} />}
       {deleting && (
-        <ReasonDialog title={`Delete payment ${p.number}`} description={`The ${rupees(p.amount)} comes off ${p.supplier.name}’s account: the bills it paid are due again and its Payment voucher is removed. This is kept in the activity log.`}
+        <ReasonDialog title={`Delete payment ${p.number}?`} description="The bills it paid become due again."
           action="Delete payment" busy={remove.isPending} error={remove.error} onClose={() => { setDeleting(false); remove.reset(); }}
           onConfirm={(reason) => remove.mutate({ id: p.id, reason })} />
       )}
@@ -91,7 +91,7 @@ function ApplyDialog({ paymentId, supplierId, left, onClose }: { paymentId: stri
   const picked = Object.entries(alloc).filter(([, a]) => Number(a) > 0);
   const total = round2(picked.reduce((t, [, a]) => t + Number(a), 0));
   return (
-    <Dialog open onClose={onClose} title="Apply the advance to bills" size="lg" description={`${rupees(left)} of this payment is on account.`}
+    <Dialog open onClose={onClose} title="Apply advance" size="lg" description={`${rupees(left)} on account`}
       footer={<>
         <Button variant="secondary" onClick={onClose}>Back</Button>
         <Button variant="secondary" loading={allocate.isPending} onClick={() => allocate.mutate({ paymentId, autoAllocate: true })}>Oldest bills first</Button>
@@ -101,7 +101,7 @@ function ApplyDialog({ paymentId, supplierId, left, onClose }: { paymentId: stri
         <THead><tr><Th>Date</Th><Th>Ref. No.</Th><Th>Due on</Th><Th className="text-right">Pending</Th><Th className="w-36 text-right">Apply (₹)</Th></tr></THead>
         <tbody>
           {!bills.data && <LoadingRow cols={5} error={bills.error} />}
-          {bills.data?.length === 0 && <EmptyRow cols={5}>No unpaid bills from this supplier yet. The money stays on account.</EmptyRow>}
+          {bills.data?.length === 0 && <EmptyRow cols={5}>No unpaid bills</EmptyRow>}
           {bills.data?.map((b) => (
             <Tr key={b.id}>
               <Td>{tallyDate(b.billDate)}</Td><Td className="text-sm">{b.billNo}</Td><Td className={cn('text-sm', b.overdueDays > 0 && 'text-danger')}>{tallyDate(b.dueDate)}</Td><Td className="num">{rupees(b.due)}</Td>

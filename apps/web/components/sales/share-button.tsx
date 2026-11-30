@@ -22,7 +22,7 @@ export function ShareButton({ kind, id, label = 'Share' }: { kind: Kind; id: str
     <>
       <Button variant="secondary" onClick={() => { setOpen(true); setCopied(false); m.mutate({ kind, id }); }}><Share2 className="size-4" aria-hidden /> {label}</Button>
       {open && (
-        <Dialog open onClose={() => setOpen(false)} title={d?.title ?? 'Share'} description="Anyone with this link can open this one PDF for 15 days." size="sm"
+        <Dialog open onClose={() => setOpen(false)} title={d?.title ?? 'Share'} description="Link valid for 15 days." size="sm"
           footer={<Button variant="secondary" onClick={() => setOpen(false)}>Done</Button>}>
           {m.error && <Alert>{errorMessage(m.error)}</Alert>}
           {!d && !m.error && <p className="text-sm text-muted">Creating link…</p>}
@@ -34,7 +34,7 @@ export function ShareButton({ kind, id, label = 'Share' }: { kind: Kind; id: str
               </div>
               <a href={wa} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#1f7a4d] px-4 font-semibold text-white hover:brightness-110"><MessageCircle className="size-4" aria-hidden /> WhatsApp{d.contact?.mobile ? ` ${d.contact.mobile}` : ''}</a>
               <a href={mail} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line px-4 font-semibold text-navy hover:bg-aqua-50"><Mail className="size-4" aria-hidden /> Email{d.contact?.email ? ` ${d.contact.email}` : ''}</a>
-              {!d.contact?.mobile && <p className="text-xs text-muted">No mobile number saved for {d.contact?.name ?? 'this contact'}: WhatsApp will ask you to pick a chat.</p>}
+              {!d.contact?.mobile && <p className="text-xs text-muted">No mobile number saved</p>}
             </div>
           )}
         </Dialog>

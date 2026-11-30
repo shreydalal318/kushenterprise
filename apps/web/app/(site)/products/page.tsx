@@ -19,7 +19,6 @@ export default async function Products({ searchParams }: { searchParams: Promise
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="text-3xl font-semibold text-navy">Products</h1>
-      <p className="mt-2 text-muted">Prices are shown to registered customers after they log in.</p>
       <form method="get" className="mt-6 flex flex-wrap gap-2" role="search">
         <label className="relative"><span className="sr-only">Search products</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
           <input name="q" defaultValue={sp.q} placeholder="Search name, brand or code" className={`${sel} w-64 pl-9`} /></label>
@@ -31,7 +30,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
         {(sp.q || sp.category || sp.brand || sp.type || sp.power) && <Link href="/products" className="inline-flex h-11 items-center px-2 text-sm text-teal-700 hover:underline">Clear</Link>}
       </form>
       <p className="mt-6 text-sm text-muted">{rows.length} product{rows.length === 1 ? '' : 's'}</p>
-      {rows.length === 0 && <div className="mt-4 rounded-2xl border border-line p-10 text-center text-muted">Nothing matches. Try clearing a filter, or <Link href="/contact" className="text-teal-700 hover:underline">ask us</Link>.</div>}
+      {rows.length === 0 && <div className="mt-4 rounded-2xl border border-line p-10 text-center text-muted">No match · <Link href="/contact" className="text-teal-700 hover:underline">Contact us</Link></div>}
       <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((p) => (
           <li key={p.id}>
