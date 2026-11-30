@@ -151,18 +151,38 @@ export async function stockHealth(db: Db, today = istDateString()) {
 }
 
 /** Staff home: what needs doing, counts only (no money). */
-export async function staffHome(db: Db, userId: string) {
+/**
+ * Every staff member's Home: what they have to deliver first, then (for those who see orders) today's
+ * orders, what is waiting to be invoiced or dispatched, surgeries coming up, and stock health.
+ */
+export async function staffHome(db: Db, userId: string, opts: { seesOrders?: boolean } = {}) {
   const today = istDateString();
+  const open = ['PLACED', 'CONFIRMED', 'PACKED', 'DISPATCHED', 'ON_HOLD'] as const;
   // The counter's two steps: make the tax invoice (placed or confirmed), then dispatch (packed = invoiced).
-  const [mine, toInvoice, toDispatch, stock] = await Promise.all([
-    db.salesOrder.findMany({ where: { assignedToId: userId, status: { in: ['PLACED', 'CONFIRMED', 'PACKED', 'ON_HOLD'] } }, orderBy: { createdAt: 'asc' }, take: 20, include: { customer: { select: { name: true } }, lines: { select: { qty: true } } } }),
+  const [mine, toInvoice, toDispatch, stock, orderNumbers] = await Promise.all([
+    db.salesOrder.findMany({ where: { assignedToId: userId, status: { in: ['PLACED', 'CONFIRMED', 'PACKED', 'ON_HOLD'] } }, orderBy: [{ surgeryDate: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }], take: 30, include: { customer: { select: { name: true } }, lines: { select: { qty: true } } } }),
     db.salesOrder.count({ where: { status: { in: ['PLACED', 'CONFIRMED'] } } }),
     db.salesOrder.count({ where: { status: 'PACKED' } }),
     stockHealth(db, today),
+    opts.seesOrders ? Promise.all([
+      db.salesOrder.count({ where: { createdAt: { gte: new Date(`${today}T00:00:00+05:30`), lte: new Date(`${today}T23:59:59.999+05:30`) }, status: { not: 'CANCELLED' } } }),
+      db.salesOrder.count({ where: { status: 'DISPATCHED' } }),
+      db.salesOrder.count({ where: { status: 'ON_HOLD' } }),
+      db.salesOrder.count({ where: { status: { in: [...open] }, assignedToId: null } }),
+      db.salesOrder.findMany({
+        where: { status: { in: [...open] }, surgeryDate: { lte: dayToDate(addDays(today, 3))! } },
+        orderBy: { surgeryDate: 'asc' }, take: 10,
+        include: { customer: { select: { name: true } }, assignedTo: { select: { name: true } } },
+      }),
+    ]) : null,
   ]);
   return {
     myOrders: mine.map((o) => ({ id: o.id, number: o.number, status: o.status, customer: o.customer.name, units: o.lines.reduce((t, l) => t + l.qty, 0), surgeryDate: isoDay(o.surgeryDate), createdAt: o.createdAt })),
     toInvoice, toDispatch, lowCount: stock.lowCount, outCount: stock.outCount, expiringUnits: stock.expiringUnits, expiredUnits: stock.expiredUnits, expiryWindowDays: stock.expiryWindowDays,
+    orders: orderNumbers ? {
+      today: orderNumbers[0], onTheWay: orderNumbers[1], onHold: orderNumbers[2], notAssigned: orderNumbers[3],
+      surgerySoon: orderNumbers[4].map((o) => ({ id: o.id, number: o.number, status: o.status, customer: o.customer.name, surgeryDate: isoDay(o.surgeryDate)!, assignedTo: o.assignedTo?.name ?? null })),
+    } : null,
   };
 }
 

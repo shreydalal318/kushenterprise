@@ -9,7 +9,7 @@ export function appRoute(link: string | null | undefined, customer: boolean, can
     if (m) return `/customer/order/${m[1]}`;
     return /\/portal\/(invoices|account)/.test(link) ? '/customer/account' : null;
   }
-  // Delivery staff without order access have their deliveries as the first tab; everyone else gets the board.
+  // Staff without order access see what they deliver on Home (the first tab); everyone else gets the board.
   if (/\/app\/deliveries/.test(link)) return canViewOrders ? '/staff/deliveries' : '/staff';
   const m = link.match(/\/app\/orders\/([^/?#]+)/);
   if (m) return canViewOrders ? `/staff/order/${m[1]}` : '/staff';

@@ -9,9 +9,12 @@ const analytics = permissionProcedure('VIEW_ANALYTICS');
 
 export const analyticsRouter = router({
   /** Owner / analytics users get the business dashboard; everyone else their work list. */
-  home: staffProcedure.query(async ({ ctx }) => (can(ctx.user, 'VIEW_ANALYTICS')
-    ? { kind: 'owner' as const, owner: await ownerDashboard(ctx.db, { showCost: can(ctx.user, 'VIEW_PRICES_MARGINS') }), staff: await staffHome(ctx.db, ctx.user.id) }
-    : { kind: 'staff' as const, owner: null, staff: await staffHome(ctx.db, ctx.user.id) })),
+  home: staffProcedure.query(async ({ ctx }) => {
+    const staff = await staffHome(ctx.db, ctx.user.id, { seesOrders: can(ctx.user, 'VIEW_ORDERS') });
+    return can(ctx.user, 'VIEW_ANALYTICS')
+      ? { kind: 'owner' as const, owner: await ownerDashboard(ctx.db, { showCost: can(ctx.user, 'VIEW_PRICES_MARGINS') }), staff }
+      : { kind: 'staff' as const, owner: null, staff };
+  }),
   /** Margins (cost vs selling price) only for users who may see costs. */
   sales: analytics.input(rangeInput).query(({ ctx, input }) => salesAnalytics(ctx.db, input, { showMargin: can(ctx.user, 'VIEW_PRICES_MARGINS') })),
   salesRegister: analytics.input(rangeInput).query(({ ctx, input }) => salesRegister(ctx.db, input)),
