@@ -31,7 +31,7 @@ function Line({ icon, label, value, warn, onPress }: { icon: Icon; label: string
 
 /**
  * The owner's first screen: today's orders and sales, what is pending (surgery soon first), stock and
- * money, at a glance. Every number opens the list behind it; Orders is the next tab.
+ * money, at a glance. Every number opens the list behind it; Orders (with New order) is the next tab.
  */
 export function OwnerHome() {
   const { me } = useAuth();
@@ -124,9 +124,6 @@ export function OwnerHome() {
         )}
         <Button variant="secondary" title="All sales & reports" icon={<Ionicons name="bar-chart-outline" size={18} color={C.ink} />} onPress={() => router.push('/staff/reports')} />
       </ScrollView>
-      <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.white }}>
-        <Button title="New order" icon={<Ionicons name="add" size={22} color={C.white} />} onPress={() => router.push('/staff/new-order')} />
-      </View>
     </View>
   );
 }
