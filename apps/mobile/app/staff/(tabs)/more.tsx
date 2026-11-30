@@ -35,7 +35,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     { label: 'Suppliers', hint: 'Who we buy from', icon: 'business-outline', to: '/staff/suppliers', anyOf: ['CREATE_PURCHASE_ORDERS', 'MANAGE_STOCK', 'VIEW_PRICES_MARGINS'] },
   ] },
   { title: 'Reports', items: [
-    { label: 'Sales & reports', hint: 'Sales, margins, GST and Excel reports', icon: 'bar-chart-outline', to: '/staff/reports', anyOf: ['VIEW_ANALYTICS'] },
+    { label: 'Business numbers', hint: 'Sales, money owed, orders, stock (full reports on the website)', icon: 'bar-chart-outline', to: '/staff/reports', anyOf: ['VIEW_ANALYTICS'] },
   ] },
   { title: 'Admin', items: [
     { label: 'Employees', hint: 'Staff logins and what each person can do', icon: 'person-add-outline', to: '/staff/employees', ownerOnly: true },

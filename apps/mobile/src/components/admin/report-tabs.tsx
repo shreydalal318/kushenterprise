@@ -94,7 +94,6 @@ export function TodayTab() {
 
       <Card>
         <H2>Sales, last 30 days</H2>
-        <Columns points={d.trend.current.map((p) => ({ label: dayLabel(p.date), value: p.sales }))} />
         <Line k="Last 30 days" v={rupees(cur)} strong />
         <Line k="The 30 days before" v={rupees(prev)} />
       </Card>
@@ -111,7 +110,7 @@ export function TodayTab() {
 
       <Card>
         <H2>Money owed, by how old it is</H2>
-        <Bars rows={AGEING_BUCKETS.map((b) => ({ key: b, label: `${b} days`, value: d.ageing[b] ?? 0 }))} empty="Nobody owes us anything." />
+        {AGEING_BUCKETS.map((b) => <Line key={b} k={`${b} days`} v={rupees(d.ageing[b] ?? 0)} tone={b === '90+' && (d.ageing[b] ?? 0) > 0 ? C.danger : undefined} />)}
       </Card>
 
       <Card style={{ gap: 0 }}>
