@@ -87,7 +87,8 @@ export function PowerGridView({ id }: { id: string }) {
   const total = active.reduce((t, v) => t + v.qty, 0);
   const expiring = active.filter((v) => v.expiringQty > 0).length;
   const expired = active.filter((v) => v.expiredQty > 0).length;
-  const toOrder = active.filter((v) => v.toOrder > 0);
+  const short = active.filter((v) => v.tone === 'low' || v.tone === 'out');
+  const toOrder = short.filter((v) => v.toOrder > 0);
   const selected = active.find((v) => v.id === sel) ?? null;
   const editLevels = can('MANAGE_PRODUCTS');
   const store = can('MANAGE_STOCK');
@@ -159,24 +160,25 @@ export function PowerGridView({ id }: { id: string }) {
 
       {active.length > 0 && (
         <Card className="overflow-hidden">
-          <CardHeader title={toOrder.length ? `To reorder: ${toOrder.length} power${toOrder.length === 1 ? '' : 's'}` : 'Nothing to reorder'}
-            description={toOrder.length ? 'Brings each power back to twice its reorder level. Copy the list to send to the supplier on WhatsApp, or make a purchase order.' : 'Every power we keep is above its reorder level.'}
+          <CardHeader title={toOrder.length ? `To reorder: ${toOrder.length} power${toOrder.length === 1 ? '' : 's'}` : short.length ? 'Nothing more to order' : 'Nothing to reorder'}
+            description={toOrder.length ? 'Brings each power back to twice its reorder level, less what is already on order. Copy the list to send to the supplier on WhatsApp, or make a purchase order.' : short.length ? 'The low powers below are already on order from the supplier.' : 'Every power we keep is above its reorder level.'}
             actions={toOrder.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" size="sm" onClick={() => void copyList()}><ClipboardCopy className="size-4" aria-hidden /> {copied ? 'Copied ✓' : 'Copy list'}</Button>
                 {can('CREATE_PURCHASE_ORDERS') && <LinkButton href={`/app/purchase-orders/new?suggest=1&product=${product.id}`}>Create purchase order</LinkButton>}
               </div>
             )} />
-          {toOrder.length > 0 && (
-            <Table minWidth={520}>
-              <THead><tr><Th>Power</Th><Th className="text-right">In stock</Th><Th className="text-right">Reorder at</Th><Th className="text-right">Order</Th></tr></THead>
+          {short.length > 0 && (
+            <Table minWidth={560}>
+              <THead><tr><Th>Power</Th><Th className="text-right">In stock</Th><Th className="text-right">Reorder at</Th><Th className="text-right">On order</Th><Th className="text-right">Order</Th></tr></THead>
               <tbody>
-                {toOrder.map((v) => (
+                {short.map((v) => (
                   <Tr key={v.id}>
                     <Td className="font-medium tabular-nums">{v.label ?? powerText(v)}</Td>
                     <Td className={cn('num font-semibold', v.qty === 0 ? 'text-danger' : 'text-warn')}>{v.qty}</Td>
                     <Td className="num text-muted">{v.reorderLevel}</Td>
-                    <Td className="num font-semibold">{v.toOrder}</Td>
+                    <Td className="num text-muted">{v.onOrder || '—'}</Td>
+                    <Td className="num font-semibold">{v.toOrder || '—'}</Td>
                   </Tr>
                 ))}
               </tbody>
@@ -219,7 +221,7 @@ function PowerDetail({ product, v, canEdit, store, onAdjust, onClose }: {
   return (
     <Card className="overflow-hidden">
       <CardHeader title={`${v.label ?? powerText(v)}: ${v.qty} ${product.unit} in stock`}
-        description={<>{TONE[v.tone].label} · reorder at {v.reorderLevel}{v.ownReorderLevel == null ? ' (the product’s level)' : ''}{v.nearestExpiry ? ` · first expiry ${formatDate(v.nearestExpiry)}` : ''}</>}
+        description={<>{TONE[v.tone].label} · reorder at {v.reorderLevel}{v.ownReorderLevel == null ? ' (the product’s level)' : ''}{v.onOrder ? ` · ${v.onOrder} on order` : ''}{v.nearestExpiry ? ` · first expiry ${formatDate(v.nearestExpiry)}` : ''}</>}
         actions={(
           <div className="flex flex-wrap items-center gap-3 text-sm">
             {store && <Link className="text-teal-700 hover:underline" href={`/app/stock/ledger/${v.id}`}>Stock history</Link>}

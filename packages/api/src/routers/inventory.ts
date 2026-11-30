@@ -82,6 +82,11 @@ export const inventoryRouter = router({
     });
     const everStocked = new Set((await ctx.db.stockMovement.groupBy({ by: ['variantId'], where: { variantId: { in: p.variants.map((v) => v.id) } } })).map((r) => r.variantId));
     const soon = addDays(today, window);
+    // Already ordered from suppliers and not yet received: taken off what the power grid says to order (as on a new PO).
+    const onOrder = new Map<string, number>();
+    for (const l of await ctx.db.purchaseOrderLine.findMany({ where: { variantId: { in: p.variants.map((v) => v.id) }, po: { status: { in: ['DRAFT', 'SENT', 'PARTIALLY_RECEIVED'] } } }, select: { variantId: true, qtyOrdered: true, qtyReceived: true } })) {
+      onOrder.set(l.variantId, (onOrder.get(l.variantId) ?? 0) + Math.max(0, l.qtyOrdered - l.qtyReceived));
+    }
     return {
       product: {
         id: p.id, code: p.code, name: p.name, unit: p.unit, isLens: p.isLens, category: p.category.name, trackSerial: p.trackSerial, trackBatch: p.trackBatch, trackExpiry: p.trackExpiry,
@@ -106,7 +111,8 @@ export const inventoryRouter = router({
           id: v.id, sku: v.sku, label: v.label, barcode: v.barcode, gtin: v.gtin, aliasCount: v._count.aliases, isActive: v.isActive,
           powerSph: numOrNull(v.powerSph), cylinder: numOrNull(v.cylinder), addPower: numOrNull(v.addPower),
           qty, reorderLevel, ownReorderLevel: v.reorderLevel, nearestExpiry, expiringQty, expiredQty, tone,
-          toOrder: tone === 'out' || tone === 'low' ? suggestedOrder(qty, reorderLevel) : 0,
+          onOrder: onOrder.get(v.id) ?? 0,
+          toOrder: tone === 'out' || tone === 'low' ? Math.max(suggestedOrder(qty, reorderLevel) - (onOrder.get(v.id) ?? 0), 0) : 0,
           status: stockStatus({ qty, reorderLevel, nearestExpiry }, today, window), batches: bs,
         };
       }),

@@ -239,6 +239,10 @@ describe('power grid', () => {
     grid = await api.inventory.productStock({ productId: p.id });
     expect(tone(19)).toMatchObject({ ownReorderLevel: 2, tone: 'out', toOrder: 4 });
     expect(tone(20)).toMatchObject({ reorderLevel: 6, tone: 'low', toOrder: 7 });
+    // What is already on an open purchase order is taken off (same as the PO suggestions).
+    await api.purchaseOrders.create({ supplierId, date: today, lines: [{ variantId: at(19), qty: 3, rate: 1500, discPct: 0 }] });
+    grid = await api.inventory.productStock({ productId: p.id });
+    expect(tone(19)).toMatchObject({ tone: 'out', onOrder: 3, toOrder: 1 });
     await expect(api.products.setPowerLevels({ productId: p.id, from: 21, to: 20, level: 1 })).rejects.toThrow(/To/);
     // Back to the product's level.
     await api.products.setPowerLevels({ productId: p.id, level: null });
