@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isInForce, percentOff, resolvePrice } from '../src/pricing';
-import { expandPowerRange, formatPower, variantLabel, variantSku } from '../src/lens';
+import { expandPowerRange, formatPower, powerGrid, powerTone, suggestedOrder, variantLabel, variantSku } from '../src/lens';
 
 describe('price precedence', () => {
   const list = { rate: 2900, validFrom: null, validTo: null };
@@ -51,5 +51,38 @@ describe('lens powers', () => {
     expect(expandPowerRange({ from: 18, to: 20, step: 1, cylinders: [1.5, 2.25, 3] })).toHaveLength(9);
     expect(() => expandPowerRange({ from: 20, to: 10, step: 0.5 })).toThrow(/greater/);
     expect(() => expandPowerRange({ from: -30, to: 30, step: 0.25, cylinders: [1, 2, 3] })).toThrow(/limit/);
+  });
+});
+
+describe('power grid', () => {
+  it('colours a power by stock against its reorder level', () => {
+    expect(powerTone({ qty: 6, level: 2, ownLevel: null, everStocked: true })).toBe('ok');
+    expect(powerTone({ qty: 2, level: 2, ownLevel: null, everStocked: true })).toBe('low');
+    expect(powerTone({ qty: 0, level: 2, ownLevel: null, everStocked: true })).toBe('out');
+    // never stocked and no level of its own: simply not carried
+    expect(powerTone({ qty: 0, level: 5, ownLevel: null, everStocked: false })).toBe('none');
+    // a level set on the power means "keep it", even before the first box arrives
+    expect(powerTone({ qty: 0, level: 3, ownLevel: 3, everStocked: false })).toBe('out');
+    // level 0 = not kept any more
+    expect(powerTone({ qty: 0, level: 0, ownLevel: 0, everStocked: true })).toBe('none');
+    expect(powerTone({ qty: 1, level: 0, ownLevel: 0, everStocked: true })).toBe('ok');
+    expect(suggestedOrder(1, 2)).toBe(3);
+    expect(suggestedOrder(5, 2)).toBe(1);
+  });
+
+  it('lays monofocal powers in one column, low to high', () => {
+    const g = powerGrid([{ powerSph: 21.5, cylinder: null, addPower: null }, { powerSph: -10, cylinder: null, addPower: null }, { powerSph: 0, cylinder: null, addPower: null }]);
+    expect(g.columns).toHaveLength(1);
+    expect(g.rows.map((r) => r.label)).toEqual(['-10.00 D', '0.00 D', '+21.50 D']);
+    expect(g.rows[2]!.cells[0]!.powerSph).toBe(21.5);
+  });
+
+  it('lays toric powers as sphere rows by cylinder columns, with gaps', () => {
+    const g = powerGrid([
+      { powerSph: 20, cylinder: 2.25, addPower: null }, { powerSph: 20, cylinder: 1.5, addPower: null }, { powerSph: 21, cylinder: 1.5, addPower: null },
+    ]);
+    expect(g.columns.map((c) => c.label)).toEqual(['Cyl +1.50', 'Cyl +2.25']);
+    expect(g.rows.map((r) => r.label)).toEqual(['+20.00 D', '+21.00 D']);
+    expect(g.rows[1]!.cells[1]).toBeNull();
   });
 });

@@ -16,6 +16,8 @@ const cityOf = (p: Party) => { const last = p.addressLines.at(-1) ?? ''; return 
 const UNITS: Record<string, string> = { pcs: 'PCS', nos: 'NOS', box: 'BOX', bottle: 'BTL', btl: 'BTL', set: 'SET', pack: 'PAC', kit: 'KIT', vial: 'VIA', ml: 'MLT', ltr: 'LTR', kg: 'KGS', gm: 'GMS', pair: 'PRS' };
 const uqc = (u: string) => UNITS[u.toLowerCase()] ?? 'OTH';
 const clip = (s: string | undefined | null, n: number) => (s ?? '').slice(0, n) || undefined;
+/** Opening balance bills (isOpening) were raised in Tally before the books began: never e-invoiced or e-way billed from here. */
+export const OPENING_BILL_NOT_GST_DOC = 'This is an opening balance bill brought over from Tally; e-invoice and e-way bill do not apply to it';
 
 function party(p: Party, role: 'Seller' | 'Buyer', issues: string[]) {
   if (placeholder(p.gstin)) issues.push(`${role} GSTIN is missing${role === 'Seller' ? ' (Settings → Company)' : ''}`);
@@ -31,6 +33,7 @@ export async function einvoiceJson(db: Db, kind: 'invoice' | 'credit-note', id: 
     ? await db.invoice.findUnique({ where: { id }, include: { lines: { orderBy: { sl: 'asc' } } } })
     : await db.creditNote.findUnique({ where: { id }, include: { lines: { orderBy: { sl: 'asc' } }, invoice: { select: { number: true, date: true } } } });
   if (!doc) throw new TRPCError({ code: 'NOT_FOUND' });
+  if ('isOpening' in doc && doc.isOpening) throw new TRPCError({ code: 'BAD_REQUEST', message: OPENING_BILL_NOT_GST_DOC });
   const issues: string[] = [];
   if ('status' in doc && doc.status === 'CANCELLED') issues.push('The invoice is cancelled');
   if (doc.number.length > 16) issues.push(`Document number ${doc.number} is longer than 16 characters`);
@@ -72,6 +75,7 @@ export interface EwayTransport { transMode: 1 | 2 | 3 | 4; distanceKm: number; t
 export async function ewayJson(db: Db, invoiceId: string, t: EwayTransport) {
   const i = await db.invoice.findUnique({ where: { id: invoiceId }, include: { lines: { orderBy: { sl: 'asc' } } } });
   if (!i) throw new TRPCError({ code: 'NOT_FOUND' });
+  if (i.isOpening) throw new TRPCError({ code: 'BAD_REQUEST', message: OPENING_BILL_NOT_GST_DOC });
   const issues: string[] = [];
   if (i.status === 'CANCELLED') issues.push('The invoice is cancelled');
   const seller = i.supplierSnapshot as unknown as Party;

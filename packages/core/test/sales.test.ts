@@ -44,4 +44,10 @@ describe('Tally ledger lines', () => {
     expect(drCr(9773)).toBe('9,773.00 Dr');
     expect(drCr(-1200.5)).toBe('1,200.50 Cr');
   });
+
+  it('prints journals and other vouchers with the other ledger', () => {
+    expect(tallyLedgerLine('JOURNAL', null, { ledger: 'Discount Allowed', debit: false, vchType: 'Journal' })).toEqual({ particulars: 'By Discount Allowed', vchType: 'Journal' });
+    expect(tallyLedgerLine('JOURNAL', null, { ledger: 'HDFC Bank', debit: true, vchType: 'Payment' })).toEqual({ particulars: 'To HDFC Bank', vchType: 'Payment' });
+    expect(tallyLedgerLine('JOURNAL')).toEqual({ particulars: 'Journal', vchType: 'Journal' });
+  });
 });

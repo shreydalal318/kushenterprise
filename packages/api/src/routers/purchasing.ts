@@ -83,7 +83,7 @@ export const purchaseOrdersRouter = router({
   close: buyer.input(poReasonInput).mutation(({ ctx, input }) => ctx.db.$transaction((tx) => setPoStatus(tx, input.id, 'CLOSE', input.reason, ctx.user, ctx.ip))),
 
   /** Items at/below reorder level, less what is already on order, with the last purchase rate. */
-  suggestions: buyer.input(z.object({ supplierId: z.string().nullable().optional() }).optional()).query(({ ctx, input }) => reorderSuggestions(ctx.db, input?.supplierId)),
+  suggestions: buyer.input(z.object({ supplierId: z.string().nullable().optional(), productId: z.string().nullable().optional() }).optional()).query(({ ctx, input }) => reorderSuggestions(ctx.db, input?.supplierId, input?.productId)),
 
   /** Last purchase rate per variant for the PO editor. */
   rates: buyer.input(z.object({ supplierId: z.string().nullable(), variantIds: z.array(z.string()).max(500) })).query(async ({ ctx, input }) =>

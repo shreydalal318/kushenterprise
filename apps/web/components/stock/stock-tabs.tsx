@@ -10,6 +10,7 @@ export function StockTabs() {
   const { can, isOwner } = useMe();
   const tabs = [
     { href: '/app/stock', label: 'Overview', show: true, exact: true },
+    { href: '/app/stock/powers', label: 'Power grid', show: true },
     { href: '/app/stock/expiring', label: 'Expiring', show: can('MANAGE_STOCK') },
     { href: '/app/stock/low', label: 'Low stock', show: can('MANAGE_STOCK') },
     { href: '/app/stock/receipts', label: 'Receipts', show: true },

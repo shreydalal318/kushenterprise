@@ -128,6 +128,8 @@ export async function changeOrderStatus(tx: Tx, input: StatusInput, actor: { id:
     }
     if (person) deliveredWith = `${person.name}${person.mobile ? ` (${person.mobile})` : ''}`;
     const invoiceId = dsp.invoiceId ?? (undispatched.at(-1) ?? o.invoices.at(-1))!.id;
+    // Only this order's own issued invoices ship (never another order's, nor an opening balance bill from Tally).
+    if (!o.invoices.some((i) => i.id === invoiceId)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'That invoice is not on this order' });
     const exists = await tx.dispatch.findUnique({ where: { invoiceId } });
     const data = {
       orderId: o.id, invoiceId, method, courier: method === 'COURIER' || method === 'TRANSPORT' ? dsp.courier ?? null : null, docketNo: method === 'COURIER' || method === 'TRANSPORT' ? dsp.docketNo ?? null : null,

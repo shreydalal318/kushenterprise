@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Alert, Badge, Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { Checkbox, TextAreaField } from '@/components/ui/field';
 import { EmptyRow, LoadingRow, Table, Td, Th, THead, Tr } from '@/components/ui/table';
-import { PaymentBadge } from '@/components/sales/status';
+import { OpeningBadge, PaymentBadge } from '@/components/sales/status';
 import { ShareButton } from '@/components/sales/share-button';
 import { cn } from '@/lib/cn';
 import { errorMessage, fieldErrors } from '@/lib/errors';
@@ -20,6 +20,10 @@ const pdf = (kind: string, id: string) => `/api/documents/${kind}/${id}`;
 const DocLinks = ({ kind, id }: { kind: 'invoice' | 'proforma' | 'credit-note'; id: string }) => (
   <span className="flex items-center gap-3 text-sm"><a className="text-teal-700 hover:underline" href={pdf(kind, id)} target="_blank" rel="noreferrer">View</a><a className="text-teal-700 hover:underline" href={`${pdf(kind, id)}?download=1`}><Download className="inline size-3.5" aria-hidden /> PDF</a><ShareButton kind={kind} id={id} /></span>
 );
+/** A bill carried over from the earlier (Tally) books has no PDF here: label it instead of linking. */
+const InvoiceLinks = ({ id, opening }: { id: string; opening: boolean }) => (opening
+  ? <span className="flex items-center gap-2 text-sm"><OpeningBadge /><span className="text-xs text-muted">No PDF</span></span>
+  : <DocLinks kind="invoice" id={id} />);
 
 export function MyInvoices() {
   const q = trpc.portal.documents.useQuery();
@@ -39,7 +43,7 @@ export function MyInvoices() {
             <li key={i.id} className="flex flex-col gap-1.5 px-5 py-3">
               <div className="flex items-start justify-between gap-2"><div><p className="font-mono text-sm">{i.number}</p><p className="text-xs text-muted">{i.date ? formatDate(i.date) : ''}{i.dueDate ? ` · due ${formatDate(i.dueDate)}` : ''}</p></div><PaymentBadge status={i.status} /></div>
               <p className="text-sm">{rupees(i.total)}{i.due ? <span className="font-semibold"> · {rupees(i.due)} due</span> : ''}</p>
-              <DocLinks kind="invoice" id={i.id} />
+              <InvoiceLinks id={i.id} opening={i.isOpening} />
             </li>
           ))}
           {tab === 'proformas' && q.data?.proformas.length === 0 && <li className="px-5 py-8 text-center text-sm text-muted">No proformas.</li>}
@@ -66,7 +70,7 @@ export function MyInvoices() {
             <tbody>
               {!q.data && <LoadingRow cols={6} error={q.error} />}
               {q.data?.invoices.length === 0 && <EmptyRow cols={6}>No invoices yet.</EmptyRow>}
-              {q.data?.invoices.map((i) => <Tr key={i.id}><Td className="font-mono text-sm">{i.number}<div className="font-sans text-xs text-muted">{i.date ? formatDate(i.date) : ''}</div></Td><Td>{i.dueDate ? formatDate(i.dueDate) : ''}</Td><Td className="num">{rupees(i.total)}</Td><Td className="num font-semibold">{i.due ? rupees(i.due) : '—'}</Td><Td><PaymentBadge status={i.status} /></Td><Td><DocLinks kind="invoice" id={i.id} /></Td></Tr>)}
+              {q.data?.invoices.map((i) => <Tr key={i.id}><Td className="font-mono text-sm">{i.number}<div className="font-sans text-xs text-muted">{i.date ? formatDate(i.date) : ''}</div></Td><Td>{i.dueDate ? formatDate(i.dueDate) : ''}</Td><Td className="num">{rupees(i.total)}</Td><Td className="num font-semibold">{i.due ? rupees(i.due) : '—'}</Td><Td><PaymentBadge status={i.status} /></Td><Td><InvoiceLinks id={i.id} opening={i.isOpening} /></Td></Tr>)}
             </tbody>
           </Table>
         )}
@@ -119,7 +123,7 @@ export function MyAccount({ customerId }: { customerId: string }) {
         <ul className="divide-y divide-line text-sm sm:hidden">
           <li className="flex justify-between bg-canvas px-5 py-2.5 font-medium"><span>Opening Balance</span><span className="font-semibold">{drCr(d.opening)}</span></li>
           {d.rows.length === 0 && <li className="px-5 py-8 text-center text-muted">No entries in this period.</li>}
-          {d.rows.map((e) => { const t = tallyLedgerLine(e.type, e.mode); return (
+          {d.rows.map((e) => { const t = tallyLedgerLine(e.type, e.mode, e.other); return (
             <li key={`${e.type}-${e.id}`} className={cn('px-5 py-2.5', e.type === 'CANCELLED_INVOICE' && 'text-muted')}>
               <div className="flex justify-between gap-2"><span>{t.particulars} · {t.vchType} <span className="font-mono">{e.number}</span></span><span className="shrink-0 text-xs text-muted">{tallyDate(e.date)}</span></div>
               <div className="flex justify-between gap-2 text-xs"><span>{e.debit ? `Dr ${rupees(e.debit)}` : ''}{e.credit ? `Cr ${rupees(e.credit)}` : ''}</span><span>Balance <strong>{drCr(e.balance)}</strong></span></div>
@@ -132,7 +136,7 @@ export function MyAccount({ customerId }: { customerId: string }) {
           <tbody>
             <Tr className="bg-canvas"><Td>{from ? tallyDate(from) : ''}</Td><Td colSpan={3} className="font-semibold">Opening Balance</Td><Td className="num">{d.opening > 0 ? rupees(d.opening) : ''}</Td><Td className="num">{d.opening < 0 ? rupees(-d.opening) : ''}</Td><Td className="num font-semibold">{drCr(d.opening)}</Td></Tr>
             {d.rows.length === 0 && <EmptyRow cols={7}>No entries in this period.</EmptyRow>}
-            {d.rows.map((e) => { const t = tallyLedgerLine(e.type, e.mode); return <Tr key={`${e.type}-${e.id}`} className={e.type === 'CANCELLED_INVOICE' ? 'text-muted' : ''}><Td className="whitespace-nowrap">{tallyDate(e.date)}</Td><Td className="text-sm">{t.particulars}</Td><Td className="text-sm">{t.vchType}</Td><Td className="font-mono text-sm">{e.number}</Td><Td className="num">{e.debit ? rupees(e.debit) : ''}</Td><Td className="num">{e.credit ? rupees(e.credit) : ''}</Td><Td className="num font-semibold whitespace-nowrap">{drCr(e.balance)}</Td></Tr>; })}
+            {d.rows.map((e) => { const t = tallyLedgerLine(e.type, e.mode, e.other); return <Tr key={`${e.type}-${e.id}`} className={e.type === 'CANCELLED_INVOICE' ? 'text-muted' : ''}><Td className="whitespace-nowrap">{tallyDate(e.date)}</Td><Td className="text-sm">{t.particulars}</Td><Td className="text-sm">{t.vchType}</Td><Td className="font-mono text-sm">{e.number}</Td><Td className="num">{e.debit ? rupees(e.debit) : ''}</Td><Td className="num">{e.credit ? rupees(e.credit) : ''}</Td><Td className="num font-semibold whitespace-nowrap">{drCr(e.balance)}</Td></Tr>; })}
             <Tr className="bg-canvas"><Td /><Td colSpan={5} className="font-semibold">Closing Balance</Td><Td className="num font-semibold whitespace-nowrap">{drCr(d.closing)}</Td></Tr>
           </tbody>
         </Table>

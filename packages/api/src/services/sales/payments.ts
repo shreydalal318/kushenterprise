@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server';
 import { notifyCustomer } from '../../notify';
 import { round2 } from '@kush/core';
 import type { Tx } from '@kush/db';
+import { assertOpenPeriod } from '../accounts/lock';
 import { deleteVoucherFor, postReceipt } from '../accounts/posting';
 import { requireCashBankLedger } from '../accounts/ledgers';
 import { logActivity } from '../activity';
@@ -62,6 +63,7 @@ export interface PaymentInput {
 export async function recordPayment(tx: Tx, input: PaymentInput, actor: { id: string }, ip?: string | null) {
   const c = await tx.customer.findUnique({ where: { id: input.customerId } });
   if (!c) throw new TRPCError({ code: 'NOT_FOUND', message: 'Customer not found' });
+  await assertOpenPeriod(tx, input.date, 'A receipt');
   const allocations = input.autoAllocate ? await autoAllocations(tx, c.id, input.amount) : (input.allocations ?? []).filter((a) => a.amount > 0);
   const allocated = round2(allocations.reduce((t, a) => t + a.amount, 0));
   if (allocated > input.amount + 0.001) throw new TRPCError({ code: 'BAD_REQUEST', message: `Allocated ₹${allocated} is more than the ₹${input.amount} received` });
@@ -79,6 +81,7 @@ export async function recordPayment(tx: Tx, input: PaymentInput, actor: { id: st
 export async function allocatePayment(tx: Tx, paymentId: string, allocations: { invoiceId: string; amount: number }[], actor: { id: string }, ip?: string | null) {
   const p = await tx.payment.findUnique({ where: { id: paymentId }, include: { allocations: true } });
   if (!p) throw new TRPCError({ code: 'NOT_FOUND' });
+  await assertOpenPeriod(tx, p.date, `Receipt ${p.number}`);
   const free = round2(num(p.amount) - p.allocations.reduce((t, a) => t + num(a.amount), 0));
   const want = round2(allocations.reduce((t, a) => t + a.amount, 0));
   if (want > free + 0.001) throw new TRPCError({ code: 'BAD_REQUEST', message: `Only ₹${free} of ${p.number} is unallocated` });
@@ -92,6 +95,7 @@ export async function allocatePayment(tx: Tx, paymentId: string, allocations: { 
 export async function deletePayment(tx: Tx, paymentId: string, reason: string, actor: { id: string }, ip?: string | null) {
   const p = await tx.payment.findUnique({ where: { id: paymentId }, include: { allocations: true, customer: { select: { name: true } } } });
   if (!p) throw new TRPCError({ code: 'NOT_FOUND' });
+  await assertOpenPeriod(tx, p.date, `Receipt ${p.number}`);
   for (const a of p.allocations) await tx.invoice.update({ where: { id: a.invoiceId }, data: { amountPaid: { decrement: num(a.amount) } } });
   await deleteVoucherFor(tx, 'Payment', p.id);
   await tx.payment.delete({ where: { id: p.id } });

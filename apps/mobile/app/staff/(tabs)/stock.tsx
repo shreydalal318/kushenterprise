@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDate, istDateString } from '@kush/core';
-import { Alert, Badge, Button, Card, Loading, P, Row, s, Small } from '@/components/ui';
+import { Alert, Badge, Button, Card, LinkButton, Loading, P, Row, s, Small } from '@/components/ui';
+import { router } from 'expo-router';
 import { errorText } from '@/lib/format';
 import { C, R } from '@/lib/theme';
 import { trpc } from '@/lib/trpc';
@@ -73,6 +74,7 @@ function Sizes({ productId }: { productId: string }) {
   );
   return (
     <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10 }}>
+      {st.data.product.isLens && <LinkButton title="Open the power grid (what to reorder)" icon={<Ionicons name="grid-outline" size={18} color={C.teal700} />} onPress={() => router.push(`/staff/stock-reports/powers/${productId}`)} />}
       {all.length > 12 && <TextInput accessibilityLabel="Find a power or size" value={vq} onChangeText={setVq} placeholder="Find a power or size" style={s.input} placeholderTextColor="#9aa5b1" autoCorrect={false} autoCapitalize="none" />}
       {!shown.length && <Small>No size matches “{vq.trim()}”.</Small>}
       {all.length > 8 ? (

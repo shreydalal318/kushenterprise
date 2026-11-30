@@ -201,7 +201,8 @@ export const portalRouter = router({
     return {
       invoices: invoices.map((i) => {
         const settled = round2(num(i.amountPaid) + i.creditNotes.reduce((t, c) => t + num(c.grandTotal), 0));
-        return { id: i.id, number: i.number, date: isoDay(i.date), dueDate: isoDay(i.dueDate), total: num(i.grandTotal), due: i.status === 'CANCELLED' ? 0 : round2(num(i.grandTotal) - settled), status: paymentStatus({ total: num(i.grandTotal), settled, dueDate: isoDay(i.dueDate)!, cancelled: i.status === 'CANCELLED' }, today) };
+        // isOpening: a bill brought over from Tally's opening balances, shown as "Opening balance bill" with no PDF.
+        return { id: i.id, number: i.number, date: isoDay(i.date), dueDate: isoDay(i.dueDate), total: num(i.grandTotal), due: i.status === 'CANCELLED' ? 0 : round2(num(i.grandTotal) - settled), status: paymentStatus({ total: num(i.grandTotal), settled, dueDate: isoDay(i.dueDate)!, cancelled: i.status === 'CANCELLED' }, today), isOpening: i.isOpening };
       }),
       proformas: proformas.map((p) => ({ id: p.id, number: p.number, date: isoDay(p.date), validUntil: isoDay(p.validUntil), total: num(p.grandTotal), status: p.status })),
       creditNotes: credits.map((c) => ({ id: c.id, number: c.number, date: isoDay(c.date), total: num(c.grandTotal), invoice: c.invoice?.number ?? null })),

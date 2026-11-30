@@ -1,0 +1,9 @@
+KUSH ENTERPRISE,,,,,,,
+Party List with Opening Balance as on 01-04-2026,,,,,,,
+,,,,,,,
+S.No.,Party Name,Station,State,GST No,Mobile No,Op. Balance,Dr/Cr
+1,Shree Optics {{T}},Surat,Gujarat,{{GSTIN_SHREE}},9876543210,"12,500.00",Dr
+2,Nayan Eye Care {{T}},Rajkot,Gujarat,,98765 01234,4300.00,Dr
+3,Lens World Distributors {{T}},Mumbai,Maharashtra,,,"7,800.00",Cr
+4,Aarogya Hospital {{T}},Bhavnagar,Gujarat,{{GSTIN_AAROGYA}},,"3,540.00",Dr
+,Total,,,,,"28,140.00",

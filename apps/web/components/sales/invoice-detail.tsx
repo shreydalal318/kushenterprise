@@ -17,7 +17,7 @@ import { useMe } from '@/lib/use-me';
 import { DocViewer } from './doc-viewer';
 import { GstFiling } from './gst-filing';
 import { ShareButton } from './share-button';
-import { PaymentBadge } from './status';
+import { OpeningBadge, PaymentBadge } from './status';
 
 type Inv = RouterOutputs['invoices']['get'];
 
@@ -31,42 +31,54 @@ export function InvoiceDetail({ id, isNew }: { id: string; isNew: boolean }) {
   if (!q.data) return <p className="text-sm text-muted">Loading…</p>;
   const i = q.data;
   const cancelled = i.status === 'CANCELLED';
+  // Brought over from Tally's bill-wise opening balances: no lines, no PDF, nothing to file; payments still apply.
+  const opening = i.isOpening;
   return (
     <div className="flex flex-col gap-5">
       <Link href="/app/invoices" className="flex w-fit items-center gap-1 text-sm text-teal-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> All invoices</Link>
       <PageHeader title={i.number}
-        description={<span className="flex flex-wrap items-center gap-2">{i.customer.name} · {formatDate(i.date)} · {i.taxType === 'INTER_STATE' ? 'IGST' : 'CGST + SGST'} <PaymentBadge status={i.paymentStatus} /></span>}
+        description={<span className="flex flex-wrap items-center gap-2">{i.customer.name} · {formatDate(i.date)} · {opening ? <OpeningBadge /> : i.taxType === 'INTER_STATE' ? 'IGST' : 'CGST + SGST'} <PaymentBadge status={i.paymentStatus} /></span>}
         actions={<div className="flex flex-wrap gap-2">
           {!cancelled && i.due > 0 && can('RECORD_PAYMENTS') && <LinkButton href={`/app/payments?customer=${i.customer.id}&invoice=${i.id}`}><CreditCard className="size-4" aria-hidden /> Record payment</LinkButton>}
-          <ShareButton kind="invoice" id={i.id} />
-          {!cancelled && can('CREATE_TAX_INVOICE') && <Button variant="secondary" onClick={() => setCreditOpen(true)}><Undo2 className="size-4" aria-hidden /> Credit note (return)</Button>}
-          {!cancelled && isOwner && <Button variant="danger" onClick={() => setCancelOpen(true)}><Ban className="size-4" aria-hidden /> Cancel invoice</Button>}
+          {!opening && <ShareButton kind="invoice" id={i.id} />}
+          {!cancelled && !opening && can('CREATE_TAX_INVOICE') && <Button variant="secondary" onClick={() => setCreditOpen(true)}><Undo2 className="size-4" aria-hidden /> Credit note (return)</Button>}
+          {!cancelled && !opening && isOwner && <Button variant="danger" onClick={() => setCancelOpen(true)}><Ban className="size-4" aria-hidden /> Cancel invoice</Button>}
         </div>} />
       {isNew && <Alert tone="ok">Invoice saved and stock updated. Print or download it below.</Alert>}
       {cancelled && <Alert>Cancelled{i.cancelledBy ? ` by ${i.cancelledBy}` : ''}{i.cancelledAt ? ` on ${formatDateTime(i.cancelledAt)}` : ''}: {i.cancelReason}. Stock was returned.</Alert>}
 
       <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
-        <DocViewer kind="invoice" id={i.id} withCopies defaultCopies={(company.data?.defaultCopies as never) ?? ['ORIGINAL']} />
+        {opening ? (
+          <Card>
+            <CardHeader title="Opening balance bill" />
+            <CardBody className="flex flex-col gap-2 text-sm">
+              <p>This bill was brought over from Tally{i.referenceNo ? <> (bill ref <span className="font-mono">{i.referenceNo}</span>)</> : null}. It was raised before these books began, so it has no items and no PDF here.</p>
+              <p className="text-muted">Its amount is already part of the customer&apos;s opening balance. Payments can be applied to it as usual.</p>
+            </CardBody>
+          </Card>
+        ) : <DocViewer kind="invoice" id={i.id} withCopies defaultCopies={(company.data?.defaultCopies as never) ?? ['ORIGINAL']} />}
         <div className="flex flex-col gap-5">
           <Card>
             <CardHeader title="Amounts" />
             <CardBody>
               <dl className="grid grid-cols-2 gap-y-1 text-sm">
-                <dt className="text-muted">Taxable value</dt><dd className="num">{rupees(i.taxableTotal)}</dd>
-                {i.taxType === 'INTER_STATE' ? <><dt className="text-muted">IGST</dt><dd className="num">{rupees(i.igstTotal)}</dd></> : <><dt className="text-muted">CGST</dt><dd className="num">{rupees(i.cgstTotal)}</dd><dt className="text-muted">SGST</dt><dd className="num">{rupees(i.sgstTotal)}</dd></>}
-                {i.roundOff !== 0 && <><dt className="text-muted">Round off</dt><dd className="num">{rupees(i.roundOff)}</dd></>}
-                <dt className="border-t border-line pt-1 font-semibold">Total</dt><dd className="num border-t border-line pt-1 font-semibold">{rupees(i.grandTotal)}</dd>
+                {!opening && <>
+                  <dt className="text-muted">Taxable value</dt><dd className="num">{rupees(i.taxableTotal)}</dd>
+                  {i.taxType === 'INTER_STATE' ? <><dt className="text-muted">IGST</dt><dd className="num">{rupees(i.igstTotal)}</dd></> : <><dt className="text-muted">CGST</dt><dd className="num">{rupees(i.cgstTotal)}</dd><dt className="text-muted">SGST</dt><dd className="num">{rupees(i.sgstTotal)}</dd></>}
+                  {i.roundOff !== 0 && <><dt className="text-muted">Round off</dt><dd className="num">{rupees(i.roundOff)}</dd></>}
+                </>}
+                <dt className="border-t border-line pt-1 font-semibold">{opening ? 'Pending (from Tally)' : 'Total'}</dt><dd className="num border-t border-line pt-1 font-semibold">{rupees(i.grandTotal)}</dd>
                 <dt className="text-muted">Received</dt><dd className="num text-ok">{rupees(i.amountPaid)}</dd>
                 {i.credited > 0 && <><dt className="text-muted">Credit notes</dt><dd className="num text-ok">{rupees(i.credited)}</dd></>}
                 <dt className="font-semibold">Due{i.dueDate ? ` by ${formatDate(i.dueDate)}` : ''}</dt><dd className={cn('num font-semibold', i.due > 0 ? 'text-danger' : 'text-ok')}>{rupees(i.due)}</dd>
               </dl>
             </CardBody>
           </Card>
-          {can('CREATE_TAX_INVOICE') && <GstFiling invoice={{ id: i.id, number: i.number, grandTotal: i.grandTotal, status: i.status, irn: i.irn, ackNo: i.ackNo, ackDate: i.ackDate, ewayBillNo: i.ewayBillNo, ewayBillDate: i.ewayBillDate, buyerGstin: i.buyer.gstin }} />}
+          {can('CREATE_TAX_INVOICE') && !opening && <GstFiling invoice={{ id: i.id, number: i.number, grandTotal: i.grandTotal, status: i.status, irn: i.irn, ackNo: i.ackNo, ackDate: i.ackDate, ewayBillNo: i.ewayBillNo, ewayBillDate: i.ewayBillDate, buyerGstin: i.buyer.gstin }} />}
           <Card>
             <CardHeader title="Details" />
             <CardBody className="flex flex-col gap-2 text-sm">
-              <p><span className="text-muted">Ship to:</span> {i.consignee.name}{i.consignee.attn ? ` (${i.consignee.attn})` : ''}, {i.consignee.addressLines.join(', ')}</p>
+              {!opening && <p><span className="text-muted">Ship to:</span> {i.consignee.name}{i.consignee.attn ? ` (${i.consignee.attn})` : ''}, {i.consignee.addressLines.join(', ')}</p>}
               <p><span className="text-muted">Bill to:</span> {i.buyer.name}{i.buyer.gstin ? ` · GSTIN ${i.buyer.gstin}` : ''}</p>
               {i.order && <p><span className="text-muted">Order:</span> <Link className="text-teal-700 hover:underline" href={`/app/orders/${i.order.id}`}>{i.order.number}</Link></p>}
               {i.proforma && <p><span className="text-muted">From proforma:</span> <Link className="text-teal-700 hover:underline" href={`/app/proforma/${i.proforma.id}`}>{i.proforma.number}</Link></p>}

@@ -83,7 +83,7 @@ export default function Statement() {
               <Line k="Due on" v={`${tallyDate(i.dueDate)}${-daysUntil(i.dueDate, d.today) > 0 ? ` · overdue by ${-daysUntil(i.dueDate, d.today)} days` : ''}`} tone={i.status === 'OVERDUE' ? C.danger : undefined} />
               <Line k="Opening amount" v={`${rupees(i.total)} Dr`} />
               <Line k="Pending amount" v={`${rupees(i.due)} Dr`} strong />
-              <SmallButton icon="eye-outline" title="View" label={`View invoice ${i.number}`} onPress={() => router.push(previewHref('invoice', i.id, i.number))} />
+              {i.isOpening ? <Note>Opening balance bill brought over from Tally (no PDF)</Note> : <SmallButton icon="eye-outline" title="View" label={`View invoice ${i.number}`} onPress={() => router.push(previewHref('invoice', i.id, i.number))} />}
             </View>
           ))}
         </Card>
@@ -110,7 +110,7 @@ export default function Statement() {
         {!d.rows.length && <Note>No entries in this period.</Note>}
         {rows.map((e) => {
           const kind = e.type === 'INVOICE' || e.type === 'CANCELLED_INVOICE' ? 'invoice' as const : e.type === 'CREDIT_NOTE' ? 'credit-note' as const : null;
-          const t = tallyLedgerLine(e.type, e.mode);
+          const t = tallyLedgerLine(e.type, e.mode, e.other);
           return (
             <View key={`${e.type}-${e.id}`} style={[sep, e.type === 'CANCELLED_INVOICE' ? { opacity: 0.6 } : null]}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>

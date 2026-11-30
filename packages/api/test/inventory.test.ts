@@ -206,3 +206,43 @@ describe('barcode linking (no stickers: items are scanned by the maker\'s barcod
     expect((await api.scan.resolve({ code })).found).toBe(false);
   });
 });
+
+describe('power grid', () => {
+  it('colours each power, suggests what to order, and sets reorder levels for a range', async () => {
+    const { api } = await callerFor(owner.id);
+    const categoryId = (await api.settings.createCategory({ name: `Grid ${tag()}` })).id;
+    const code = `GRID${tag()}`.toUpperCase();
+    const p = await api.products.create({ code, name: `Grid IOL ${code}`, categoryId, hsnCode: '90213900', gstRate: 5, unit: 'pcs', defaultRate: 3000, mrp: 4000, purchaseCost: 1500, isLens: true, lensType: 'MONOFOCAL', trackSerial: true, reorderLevel: 2, powerRange: { from: 19, to: 21, step: 0.5 } });
+    const vs = (await api.products.get({ id: p.id })).variants;
+    const at = (pw: number) => vs.find((v) => v.powerSph === pw)!.id;
+    await api.inventory.createGrn({
+      supplierId, date: today,
+      lines: [
+        { variantId: at(20), batchNo: `G${tag()}`.toUpperCase(), expiryDate: addDays(today, 700), serialNos: serials(5), qty: 5 },
+        { variantId: at(20.5), batchNo: `G${tag()}`.toUpperCase(), expiryDate: addDays(today, 30), serialNos: serials(1), qty: 1 },
+      ],
+    });
+    let grid = await api.inventory.productStock({ productId: p.id });
+    const tone = (pw: number) => grid.variants.find((v) => v.powerSph === pw)!;
+    expect(grid.product.reorderLevel).toBe(2);
+    expect(tone(20)).toMatchObject({ qty: 5, tone: 'ok', toOrder: 0 });
+    expect(tone(20.5)).toMatchObject({ qty: 1, tone: 'low', toOrder: 3, expiringQty: 1 });
+    expect(tone(19).tone).toBe('none'); // never stocked, no level of its own
+
+    // Store staff can see the grid but not change the levels.
+    const { api: storeApi } = await callerFor(store.id);
+    await expect(storeApi.products.setPowerLevels({ productId: p.id, level: 6 })).rejects.toThrow();
+
+    // 2 for every power, then 6 for +20.00 to +21.00.
+    expect((await api.products.setPowerLevels({ productId: p.id, level: 2 })).updated).toBe(5);
+    expect((await api.products.setPowerLevels({ productId: p.id, from: 20, to: 21, level: 6 })).updated).toBe(3);
+    grid = await api.inventory.productStock({ productId: p.id });
+    expect(tone(19)).toMatchObject({ ownReorderLevel: 2, tone: 'out', toOrder: 4 });
+    expect(tone(20)).toMatchObject({ reorderLevel: 6, tone: 'low', toOrder: 7 });
+    await expect(api.products.setPowerLevels({ productId: p.id, from: 21, to: 20, level: 1 })).rejects.toThrow(/To/);
+    // Back to the product's level.
+    await api.products.setPowerLevels({ productId: p.id, level: null });
+    grid = await api.inventory.productStock({ productId: p.id });
+    expect(tone(19)).toMatchObject({ ownReorderLevel: null, tone: 'none' });
+  });
+});

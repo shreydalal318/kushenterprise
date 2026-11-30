@@ -11,6 +11,9 @@ import { getSettings } from '../settings';
 
 export type DocKind = 'invoice' | 'proforma' | 'credit-note' | 'purchase-order';
 
+/** Opening balance bills (isOpening) were brought over from Tally's bill-wise opening: no lines, so nothing to print. */
+export const OPENING_BILL_NO_PDF = 'This is an opening balance bill brought over from Tally; it has no PDF';
+
 const d = (x: Date | null | undefined) => (x ? tallyDate(isoDay(x)) : '');
 
 async function signature(db: Db): Promise<string | null> {
@@ -25,6 +28,7 @@ export async function documentSource(db: Db, kind: DocKind, id: string, copies: 
   if (kind === 'invoice') {
     const i = await db.invoice.findUnique({ where: { id }, include: { lines: { orderBy: { sl: 'asc' } }, order: { select: { number: true, createdAt: true } } } });
     if (!i) throw new TRPCError({ code: 'NOT_FOUND' });
+    if (i.isOpening) throw new TRPCError({ code: 'BAD_REQUEST', message: OPENING_BILL_NO_PDF });
     const supplier = i.supplierSnapshot as unknown as DocSupplier;
     return {
       customerId: i.customerId,
@@ -141,7 +145,7 @@ export async function renderStatementHtml(db: Db, customerId: string, opts: { fr
     customer: { name: c.name, code: c.code, gstin: c.gstin, addressLines: a ? [a.line1, a.line2, `${a.city} - ${a.pincode}`, stateByCode(a.stateCode)?.name].filter(Boolean) as string[] : [] },
     from: opts.from ?? null, to: opts.to ?? istDateString(), opening: ledger.opening, closing: ledger.closing,
     rows: ledger.rows.map((r) => {
-      const t = tallyLedgerLine(r.type, r.mode);
+      const t = tallyLedgerLine(r.type, r.mode, r.other);
       // Sales lines need no narration in Tally; receipts and credit notes keep theirs (mode, reference, reason).
       return { date: r.date, particulars: t.particulars, vchType: t.vchType, vchNo: r.number, narration: r.type === 'INVOICE' ? '' : r.narration, debit: r.debit, credit: r.credit, cancelled: r.type === 'CANCELLED_INVOICE' };
     }),

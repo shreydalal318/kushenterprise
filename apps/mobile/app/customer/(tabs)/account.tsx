@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { AGEING_BUCKETS, formatDate } from '@kush/core';
 import { Button, Card, H2, Loading, Row, Screen } from '@/components/ui';
-import { PayBadge } from '@/components/status';
+import { OpeningBadge, PayBadge } from '@/components/status';
 import { useToast } from '@/customer/toast';
 import { EmptyState, ErrorBox, Input, Line, Note, Notice, Segments } from '@/customer/ui';
 import { useAuth } from '@/lib/auth';
@@ -52,7 +52,7 @@ export default function AccountScreen() {
           {ledger.data.openInvoices.map((i) => (
             <Card key={i.id}>
               <Row style={{ justifyContent: 'space-between' }}><Text style={{ fontSize: 16, fontWeight: '700', color: C.navy }}>{i.number}</Text><PayBadge status={i.status} /></Row>
-              <Note>{rupees(i.due)} left to pay (of {rupees(i.total)}) · pay by {formatDate(i.dueDate)}</Note>
+              <Note>{rupees(i.due)} left to pay (of {rupees(i.total)}) · pay by {formatDate(i.dueDate)}{i.isOpening ? ' · opening balance bill' : ''}</Note>
             </Card>
           ))}
         </>
@@ -68,7 +68,9 @@ export default function AccountScreen() {
               <Card key={i.id}>
                 <Row style={{ justifyContent: 'space-between' }}><Text style={{ fontSize: 16, fontWeight: '700', color: C.navy }}>{i.number}</Text><PayBadge status={i.status} /></Row>
                 <Note>{[i.date && formatDate(i.date), rupees(i.total), i.due > 0 && `${rupees(i.due)} left to pay`].filter(Boolean).join(' · ')}</Note>
-                <Button variant="secondary" title="View invoice" icon={<Ionicons name="eye-outline" size={20} color={C.ink} />} onPress={() => router.push(previewHref('invoice', i.id, i.number))} />
+                {/* A bill carried over from our earlier (Tally) books has no PDF here. */}
+                {i.isOpening ? <OpeningBadge />
+                  : <Button variant="secondary" title="View invoice" icon={<Ionicons name="eye-outline" size={20} color={C.ink} />} onPress={() => router.push(previewHref('invoice', i.id, i.number))} />}
               </Card>
             ))}
             {docs.data.proformas.map((p) => (

@@ -5,12 +5,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { DocView } from '@/components/doc-view';
 import { Alert, Button, Loading } from '@/components/ui';
 import { API_URL } from '@/lib/config';
-import { documentUrls, openPdf, type PreviewKind } from '@/lib/documents';
+import { documentUrls, openPdf, PREVIEW_NAME, type PreviewKind } from '@/lib/documents';
 import { errorText } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { loadToken } from '@/lib/token';
 
-const NAME: Record<PreviewKind, string> = { invoice: 'Invoice', proforma: 'Proforma', 'credit-note': 'Credit note', 'purchase-order': 'Purchase order', statement: 'Ledger' };
+const NAME: Record<PreviewKind, string> = PREVIEW_NAME;
 
 /** See a tax invoice / proforma / credit note / purchase order / ledger as it prints, then share the PDF. */
 export default function Preview() {

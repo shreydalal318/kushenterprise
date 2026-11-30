@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { formatDate, formatDateTime, INVOICE_COPIES, PAYMENT_MODE_LABEL, type InvoiceCopy, type PaymentMode } from '@kush/core';
 import { CreditNoteForm } from '@/components/sales/credit-note';
 import { Amount, Confirm, Failed, Hint, MoreActions, Muted, PdfPill, Pick, ShareLink, usePdf } from '@/components/sales/common';
-import { PayBadge } from '@/components/status';
+import { OpeningBadge, PayBadge } from '@/components/status';
 import { Alert, Button, Card, Field, H2, LinkButton, Loading, P, Row, Screen } from '@/components/ui';
 import { useAuth, useCan } from '@/lib/auth';
 import { docPath, previewHref } from '@/lib/documents';
@@ -45,13 +45,15 @@ export default function InvoiceScreen() {
   const cancelled = i.status === 'CANCELLED';
   const owner = me?.role === 'OWNER';
   const inter = i.taxType === 'INTER_STATE';
+  // Brought over from Tally's bill-wise opening balances: no items, no PDF, no e-invoice; payments still apply.
+  const opening = i.isOpening;
   const copies = picked ?? ((company.data?.defaultCopies as InvoiceCopy[] | undefined)?.length ? (company.data!.defaultCopies as InvoiceCopy[]) : ['ORIGINAL']);
   const pdfPath = `${docPath('invoice', i.id)}?copies=${copies.join(',')}`;
   const openInvoicePdf = () => void pdf.open(pdfPath, `${i.number}.pdf`);
   // See it as it prints (Share PDF is on that screen too).
   const viewInvoice = () => router.push(previewHref('invoice', i.id, i.number, `copies=${copies.join(',')}`));
   const canPay = !cancelled && i.due > 0 && can('RECORD_PAYMENTS');
-  const canShare = !cancelled && (can('CREATE_TAX_INVOICE') || can('RECORD_PAYMENTS'));
+  const canShare = !cancelled && !opening && (can('CREATE_TAX_INVOICE') || can('RECORD_PAYMENTS'));
   const goPay = () => router.push(`/staff/payments/new?customerId=${i.customer.id}&invoiceId=${i.id}`);
 
   if (mode === 'credit') {
@@ -88,8 +90,8 @@ export default function InvoiceScreen() {
   }
 
   const more = [
-    ...(!cancelled && can('CREATE_TAX_INVOICE') ? [{ icon: 'return-down-back-outline' as const, title: 'Credit note (goods came back)', onPress: () => setMode('credit') }] : []),
-    ...(!cancelled && owner ? [{ icon: 'close-circle-outline' as const, title: 'Cancel invoice', danger: true, onPress: () => { setReason(''); setMode('cancel'); } }] : []),
+    ...(!cancelled && !opening && can('CREATE_TAX_INVOICE') ? [{ icon: 'return-down-back-outline' as const, title: 'Credit note (goods came back)', onPress: () => setMode('credit') }] : []),
+    ...(!cancelled && !opening && owner ? [{ icon: 'close-circle-outline' as const, title: 'Cancel invoice', danger: true, onPress: () => { setReason(''); setMode('cancel'); } }] : []),
   ];
 
   return (
@@ -100,7 +102,8 @@ export default function InvoiceScreen() {
             <Hint tone={i.paymentStatus === 'OVERDUE' ? 'danger' : 'navy'}>{`${rupees(i.due)} still to receive${i.dueDate ? ` by ${formatDate(i.dueDate)}` : ''}${i.paymentStatus === 'OVERDUE' ? ' (overdue)' : ''}.`}</Hint>
             <Button title="Record payment" icon={<Ionicons name="wallet-outline" size={20} color={C.white} />} onPress={goPay} />
           </>
-        ) : <Button title="View invoice" icon={<Ionicons name="eye-outline" size={20} color={C.white} />} onPress={viewInvoice} />}
+        ) : opening ? <Hint tone="muted">Opening balance bill from Tally: it has no PDF.</Hint>
+          : <Button title="View invoice" icon={<Ionicons name="eye-outline" size={20} color={C.white} />} onPress={viewInvoice} />}
       </>
     }>
       <Stack.Screen options={{ title: i.number }} />
@@ -111,22 +114,32 @@ export default function InvoiceScreen() {
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 20, fontWeight: '700', color: C.navy }}>{i.customer.name}</Text>
-          <Muted>{`${i.number} · ${formatDate(i.date)} · ${inter ? 'IGST' : 'CGST + SGST'}`}</Muted>
+          <Muted>{`${i.number} · ${formatDate(i.date)}${opening ? '' : ` · ${inter ? 'IGST' : 'CGST + SGST'}`}`}</Muted>
+          {opening && <OpeningBadge />}
         </View>
         <PayBadge status={i.paymentStatus} />
       </Row>
 
       <Card>
         <H2>Amounts</H2>
-        <Amount k="Taxable value" v={rupees(i.taxableTotal)} />
-        {inter ? <Amount k="IGST" v={rupees(i.igstTotal)} /> : <><Amount k="CGST" v={rupees(i.cgstTotal)} /><Amount k="SGST" v={rupees(i.sgstTotal)} /></>}
-        {i.roundOff !== 0 && <Amount k="Round off" v={rupees(i.roundOff)} />}
-        <Amount k="Total" v={rupees(i.grandTotal)} strong />
+        {!opening && <>
+          <Amount k="Taxable value" v={rupees(i.taxableTotal)} />
+          {inter ? <Amount k="IGST" v={rupees(i.igstTotal)} /> : <><Amount k="CGST" v={rupees(i.cgstTotal)} /><Amount k="SGST" v={rupees(i.sgstTotal)} /></>}
+          {i.roundOff !== 0 && <Amount k="Round off" v={rupees(i.roundOff)} />}
+        </>}
+        <Amount k={opening ? 'Pending (from Tally)' : 'Total'} v={rupees(i.grandTotal)} strong />
         <Amount k="Received" v={rupees(i.amountPaid)} tone="ok" />
         {i.credited > 0 && <Amount k="Credit notes" v={rupees(i.credited)} tone="ok" />}
         {!cancelled && <Amount k={`Still to receive${i.dueDate ? ` (by ${formatDate(i.dueDate)})` : ''}`} v={rupees(Math.max(0, i.due))} strong tone={i.due > 0 ? 'danger' : 'ok'} />}
       </Card>
 
+      {opening ? (
+        <Card>
+          <H2>Opening balance bill</H2>
+          <P>{`Brought over from Tally${i.referenceNo ? ` (bill ref ${i.referenceNo})` : ''}. It was raised before these books began, so it has no items and no PDF here.`}</P>
+          <Muted>Its amount is already part of the customer’s opening balance. Payments can be applied to it as usual.</Muted>
+        </Card>
+      ) : <>
       <Card>
         <H2>PDF</H2>
         <Muted>Copies to print</Muted>
@@ -157,6 +170,7 @@ export default function InvoiceScreen() {
           </View>
         ))}
       </Card>
+      </>}
 
       {(i.payments.length > 0 || i.creditNotes.length > 0) && (
         <Card>
@@ -178,7 +192,7 @@ export default function InvoiceScreen() {
 
       <Card>
         <H2>Details</H2>
-        <P><Text style={{ color: C.muted }}>Ship to: </Text>{`${i.consignee.name}${i.consignee.attn ? ` (${i.consignee.attn})` : ''}, ${i.consignee.addressLines.join(', ')}`}</P>
+        {!opening && <P><Text style={{ color: C.muted }}>Ship to: </Text>{`${i.consignee.name}${i.consignee.attn ? ` (${i.consignee.attn})` : ''}, ${i.consignee.addressLines.join(', ')}`}</P>}
         <P><Text style={{ color: C.muted }}>Bill to: </Text>{`${i.buyer.name}${i.buyer.gstin ? ` · GSTIN ${i.buyer.gstin}` : ''}`}</P>
         {!!i.paymentTerms && <P><Text style={{ color: C.muted }}>Payment terms: </Text>{i.paymentTerms}</P>}
         {i.dispatch && <P><Text style={{ color: C.muted }}>Dispatched: </Text>{[formatDate(i.dispatch.dispatchDate), i.dispatch.courier, i.dispatch.docketNo, i.dispatch.deliveryPersonName].filter(Boolean).join(' · ')}</P>}
@@ -191,7 +205,7 @@ export default function InvoiceScreen() {
         <Muted>{`Made by ${i.createdBy} on ${formatDateTime(i.createdAt)}`}</Muted>
       </Card>
 
-      {can('CREATE_TAX_INVOICE') && (
+      {can('CREATE_TAX_INVOICE') && !opening && (
         <Card>
           <H2>E-invoice and e-way bill</H2>
           {!!i.irn && <Muted>{`IRN ${i.irn}${i.ackNo ? ` · Ack ${i.ackNo}` : ''}${i.ackDate ? ` · ${formatDate(i.ackDate)}` : ''}`}</Muted>}

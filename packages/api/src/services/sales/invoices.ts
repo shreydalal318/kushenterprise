@@ -1,6 +1,7 @@
 import { TRPCError } from '@trpc/server';
 import { computeGst, dueDateFor, financialYear, round2 } from '@kush/core';
 import type { Tx } from '@kush/db';
+import { assertOpenPeriod } from '../accounts/lock';
 import { postInvoice } from '../accounts/posting';
 import { logActivity } from '../activity';
 import { dayToDate, num } from '../num';
@@ -53,6 +54,7 @@ export async function createInvoice(tx: Tx, input: InvoiceInput, actor: { id: st
     if (dup) return { id: dup.id, number: dup.number, total: num(dup.grandTotal), duplicate: true };
   }
   if (!input.lines.length) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Add at least one item' });
+  await assertOpenPeriod(tx, input.date, 'An invoice');
   const settings = await requireCompanyState(tx);
   const doc = await customerForDocument(tx, input.customerId, input);
   const variants = await Promise.all(input.lines.map((l) => loadVariant(tx, l.variantId)));
@@ -158,6 +160,8 @@ export async function cancelInvoice(tx: Tx, id: string, reason: string, actor: {
   const inv = await tx.invoice.findUnique({ where: { id }, include: { lines: true, allocations: true, creditNotes: true } });
   if (!inv) throw new TRPCError({ code: 'NOT_FOUND' });
   if (inv.status === 'CANCELLED') throw new TRPCError({ code: 'BAD_REQUEST', message: 'Already cancelled' });
+  if (inv.isOpening) throw new TRPCError({ code: 'BAD_REQUEST', message: `${inv.number} is an opening balance bill brought over from Tally; correct it by importing the pending bills again` });
+  await assertOpenPeriod(tx, inv.date, `Invoice ${inv.number}`);
   if (inv.allocations.length) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Payments are applied to this invoice; remove them first' });
   if (inv.creditNotes.length) throw new TRPCError({ code: 'BAD_REQUEST', message: 'A credit note exists for this invoice; it cannot be cancelled' });
   await tx.invoice.update({ where: { id }, data: { status: 'CANCELLED', cancelReason: reason, cancelledAt: new Date(), cancelledById: actor.id } });

@@ -5,7 +5,7 @@ import { logActivity } from './activity';
 import { dayToDate, isoDay, num } from './num';
 import { nextDocNumber } from './numbering';
 import { getSettings } from './settings';
-import { loadVariant, reorderLevelOf, variantStock } from './stock';
+import { loadVariant, needsReorder, reorderLevelOf, variantStock } from './stock';
 import { requireCompanyState, supplierSnapshot } from './sales/common';
 import { notify, notifyCustomer, staffForCustomer } from '../notify';
 import { istDateString, formatDate } from '@kush/core';
@@ -176,10 +176,10 @@ export async function receiveAgainstPo(tx: Tx, poId: string, supplierId: string,
  * Reorder suggestions: active items at or below their reorder level, with the quantity to bring
  * stock back to twice the level, less what is already on open POs. Optionally for one supplier.
  */
-export async function reorderSuggestions(db: Db, supplierId?: string | null) {
+export async function reorderSuggestions(db: Db, supplierId?: string | null, productId?: string | null) {
   const s = await getSettings(db);
   const variants = await db.productVariant.findMany({
-    where: { isActive: true, deletedAt: null, product: { isActive: true, deletedAt: null, ...(supplierId ? { supplierLinks: { some: { supplierId } } } : {}) } },
+    where: { isActive: true, deletedAt: null, ...(productId ? { productId } : {}), product: { isActive: true, deletedAt: null, ...(supplierId ? { supplierLinks: { some: { supplierId } } } : {}) } },
     include: { product: { select: { id: true, name: true, code: true, unit: true, reorderLevel: true, isLens: true, gstRate: true, supplierLinks: { take: 1, include: { supplier: { select: { id: true, name: true } } } } } } },
   });
   const stock = await variantStock(db, variants.map((v) => v.id));
@@ -190,7 +190,7 @@ export async function reorderSuggestions(db: Db, supplierId?: string | null) {
   }
   const rows = variants
     .map((v) => ({ v, qty: stock.get(v.id)?.qty ?? 0, level: reorderLevelOf(v, s.defaultReorderLevel), pending: onOrder.get(v.id) ?? 0 }))
-    .filter(({ v, qty, level }) => qty <= level && (everStocked.has(v.id) || (!v.product.isLens && v.reorderLevel != null)))
+    .filter(({ v, qty, level }) => needsReorder(v, qty, level, everStocked.has(v.id)))
     .map(({ v, qty, level, pending }) => ({
       variantId: v.id, productId: v.product.id, productName: v.product.name, code: v.product.code, sku: v.sku, label: v.label, unit: v.product.unit,
       qty, reorderLevel: level, onOrder: pending, suggestedQty: Math.max(level * 2 - qty - pending, 0), supplier: v.product.supplierLinks[0]?.supplier ?? null,

@@ -3,16 +3,17 @@ import { ACCOUNT_GROUPS, accountGroup, can, isCashBankGroup, round2, VOUCHER_TYP
 import type { Ledger } from '@kush/db';
 import { z } from 'zod';
 import {
-  ledgerCreateInput, ledgerListInput, ledgerReportInput, ledgerUpdateInput, manualVoucherInput, purchaseBillInput, purchaseBillListInput,
-  supplierPaymentInput, supplierPaymentListInput, trialBalanceInput, voucherCancelInput, voucherListInput,
+  ledgerCreateInput, ledgerListInput, ledgerReportInput, ledgerUpdateInput, manualVoucherInput,
+  trialBalanceInput, voucherCancelInput, voucherListInput,
 } from '../schemas';
-import { cancelPurchaseBill, createPurchaseBill, createSupplierPayment } from '../services/accounts/payables';
+import { assertOpeningsOpen } from '../services/accounts/lock';
 import { dayBook, ledgerBalances, ledgerReport, trialBalance } from '../services/accounts/reports';
 import { syncAccounts } from '../services/accounts/sync';
 import { cancelManualVoucher, createManualVoucher } from '../services/accounts/vouchers';
 import { diff, logActivity } from '../services/activity';
 import { dayToDate, isoDay, num } from '../services/num';
 import { anyPermissionProcedure, ownerProcedure, permissionProcedure, router } from '../trpc';
+import { payablesRouter, purchaseBillsRouter, supplierPaymentsRouter } from './accounts-purchases';
 
 // Reports and balances need VIEW_ACCOUNTS; entering needs MANAGE_ACCOUNTS (and the ledger / bill lists to pick from).
 const view = permissionProcedure('VIEW_ACCOUNTS');
@@ -59,9 +60,10 @@ const ledgersRouter = router({
   create: manage.input(ledgerCreateInput).mutation(({ ctx, input }) =>
     ctx.db.$transaction(async (tx) => {
       if (await tx.ledger.findFirst({ where: { name: { equals: input.name, mode: 'insensitive' } }, select: { id: true } })) throw new TRPCError({ code: 'CONFLICT', message: `A ledger named ${input.name} exists` });
+      if (input.openingBalance) await assertOpeningsOpen(tx, 'An opening balance');
       const bank = input.group === 'BANK_ACCOUNTS';
       const l = await tx.ledger.create({ data: { ...input, bankAccountNo: bank ? input.bankAccountNo : null, bankIfsc: bank ? input.bankIfsc : null } });
-      await logActivity(tx, { actorId: ctx.user.id, action: 'ledger.create', entityType: 'Ledger', entityId: l.id, ip: ctx.ip, summary: `Ledger ${l.name} under ${accountGroup(l.group)?.name}${input.openingBalance ? `, opening ₹${Math.abs(input.openingBalance)} ${input.openingBalance > 0 ? 'Dr' : 'Cr'}` : ''}` });
+      await logActivity(tx, { actorId: ctx.user.id, action: 'ledger.create', entityType: 'Ledger', entityId: l.id, ip: ctx.ip, summary: `Ledger ${l.name} under ${accountGroup(l.group)?.name}${input.openingBalance ? `, opening ₹${Math.abs(input.openingBalance)} ${input.openingBalance > 0 ? 'Dr' : 'Cr'}` : ''}`, after: { name: l.name, group: l.group, openingBalance: num(l.openingBalance), bankAccountNo: l.bankAccountNo, bankIfsc: l.bankIfsc, note: l.note } });
       return ledgerView(l, num(l.openingBalance));
     })),
 
@@ -78,6 +80,7 @@ const ledgersRouter = router({
         if (await tx.ledger.findFirst({ where: { id: { not: id }, name: { equals: data.name, mode: 'insensitive' } }, select: { id: true } })) throw new TRPCError({ code: 'CONFLICT', message: `A ledger named ${data.name} exists` });
       }
       if (!data.isActive && before.systemKey) throw new TRPCError({ code: 'BAD_REQUEST', message: `${before.name} is used by the app and can't be made inactive` });
+      if (round2(data.openingBalance) !== round2(num(before.openingBalance))) await assertOpeningsOpen(tx, `The opening balance of ${before.name}`);
       const bank = data.group === 'BANK_ACCOUNTS';
       const patch = { ...data, bankAccountNo: bank ? data.bankAccountNo : null, bankIfsc: bank ? data.bankIfsc : null };
       const l = await tx.ledger.update({ where: { id }, data: patch });
@@ -107,67 +110,6 @@ const vouchersRouter = router({
   cancel: ownerProcedure.input(voucherCancelInput).mutation(({ ctx, input }) => ctx.db.$transaction((tx) => cancelManualVoucher(tx, input.id, input.reason, ctx.user, ctx.ip))),
 });
 
-const purchaseBillsRouter = router({
-  list: viewOrManage.input(purchaseBillListInput).query(async ({ ctx, input }) => {
-    const rows = await ctx.db.purchaseBill.findMany({
-      where: {
-        ...(input?.supplierId ? { supplierId: input.supplierId } : {}), billDate: dateRange(input?.from, input?.to),
-        ...(input?.status === 'UNPAID' ? { status: 'ISSUED' as const } : input?.status ? { status: input.status } : {}),
-        ...(input?.q ? { OR: [{ number: { contains: input.q, mode: 'insensitive' } }, { billNo: { contains: input.q, mode: 'insensitive' } }, { supplier: { name: { contains: input.q, mode: 'insensitive' } } }] } : {}),
-      },
-      orderBy: [{ billDate: 'desc' }, { createdAt: 'desc' }], take: input?.limit ?? 200,
-      include: { supplier: { select: { id: true, name: true } } },
-    });
-    const out = rows.map((b) => ({
-      id: b.id, number: b.number, billNo: b.billNo, billDate: isoDay(b.billDate), dueDate: isoDay(b.dueDate), supplier: b.supplier, status: b.status,
-      total: num(b.grandTotal), paid: num(b.amountPaid), due: b.status === 'CANCELLED' ? 0 : round2(num(b.grandTotal) - num(b.amountPaid)),
-    }));
-    return input?.status === 'UNPAID' ? out.filter((b) => b.due > 0) : out;
-  }),
-
-  get: viewOrManage.input(z.object({ id: z.string() })).query(async ({ ctx, input }) => {
-    const b = await ctx.db.purchaseBill.findUnique({
-      where: { id: input.id },
-      include: {
-        supplier: { select: { id: true, code: true, name: true, stateCode: true } }, grn: { select: { id: true, number: true } },
-        lines: { orderBy: { sl: 'asc' }, include: { ledger: { select: { id: true, name: true } } } },
-        allocations: { include: { payment: { select: { id: true, number: true, date: true, mode: true } } } },
-      },
-    });
-    if (!b) throw new TRPCError({ code: 'NOT_FOUND' });
-    const voucher = await ctx.db.voucher.findUnique({ where: { sourceType_sourceId: { sourceType: 'PurchaseBill', sourceId: b.id } }, select: { id: true } });
-    return {
-      id: b.id, number: b.number, billNo: b.billNo, billDate: isoDay(b.billDate), dueDate: isoDay(b.dueDate), supplier: b.supplier, grn: b.grn, taxType: b.taxType, status: b.status,
-      taxableTotal: num(b.taxableTotal), cgstTotal: num(b.cgstTotal), sgstTotal: num(b.sgstTotal), igstTotal: num(b.igstTotal), roundOff: num(b.roundOff), grandTotal: num(b.grandTotal),
-      amountPaid: num(b.amountPaid), due: b.status === 'CANCELLED' ? 0 : round2(num(b.grandTotal) - num(b.amountPaid)), note: b.note, cancelReason: b.cancelReason, cancelledAt: b.cancelledAt,
-      voucherId: voucher?.id ?? null,
-      lines: b.lines.map((l) => ({ id: l.id, sl: l.sl, variantId: l.variantId, ledger: l.ledger, description: l.description, hsnCode: l.hsnCode, qty: l.qty == null ? null : num(l.qty), unit: l.unit, rate: num(l.rate), discPct: num(l.discPct), amount: num(l.amount), gstRate: num(l.gstRate), cgstAmount: num(l.cgstAmount), sgstAmount: num(l.sgstAmount), igstAmount: num(l.igstAmount) })),
-      payments: b.allocations.map((a) => ({ id: a.payment.id, number: a.payment.number, date: isoDay(a.payment.date), mode: a.payment.mode, amount: num(a.amount) })),
-    };
-  }),
-
-  create: manage.input(purchaseBillInput).mutation(({ ctx, input }) => ctx.db.$transaction((tx) => createPurchaseBill(tx, input, ctx.user, ctx.ip), tx60)),
-  cancel: ownerProcedure.input(voucherCancelInput).mutation(({ ctx, input }) => ctx.db.$transaction((tx) => cancelPurchaseBill(tx, input.id, input.reason, ctx.user, ctx.ip))),
-});
-
-const supplierPaymentsRouter = router({
-  list: viewOrManage.input(supplierPaymentListInput).query(async ({ ctx, input }) => {
-    const rows = await ctx.db.supplierPayment.findMany({
-      where: { ...(input?.supplierId ? { supplierId: input.supplierId } : {}), date: dateRange(input?.from, input?.to) },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], take: input?.limit ?? 200,
-      include: { supplier: { select: { id: true, name: true } }, ledger: { select: { id: true, name: true } }, allocations: { include: { bill: { select: { id: true, number: true, billNo: true } } } } },
-    });
-    return rows.map((p) => {
-      const allocated = round2(p.allocations.reduce((t, a) => t + num(a.amount), 0));
-      return {
-        id: p.id, number: p.number, date: isoDay(p.date), supplier: p.supplier, amount: num(p.amount), mode: p.mode, paidFrom: p.ledger, reference: p.reference,
-        allocated, onAccount: round2(num(p.amount) - allocated), bills: p.allocations.map((a) => ({ ...a.bill, amount: num(a.amount) })),
-      };
-    });
-  }),
-  create: manage.input(supplierPaymentInput).mutation(({ ctx, input }) => ctx.db.$transaction((tx) => createSupplierPayment(tx, input, ctx.user, ctx.ip), tx60)),
-});
-
 const reportsRouter = router({
   ledger: view.input(ledgerReportInput).query(({ ctx, input }) => ledgerReport(ctx.db, input.ledgerId, input)),
   trialBalance: view.input(trialBalanceInput).query(({ ctx, input }) => trialBalance(ctx.db, input ?? {})),
@@ -180,6 +122,8 @@ export const accountsRouter = router({
   vouchers: vouchersRouter,
   purchaseBills: purchaseBillsRouter,
   supplierPayments: supplierPaymentsRouter,
+  /** Who we owe: outstanding, overdue, ageing and pending bills per supplier. */
+  payables: payablesRouter,
   reports: reportsRouter,
   /** Owner: create missing ledgers and post every document that has no voucher yet (idempotent). */
   sync: ownerProcedure.mutation(async ({ ctx }) => {

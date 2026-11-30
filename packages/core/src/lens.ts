@@ -57,3 +57,47 @@ export function expandPowerRange(r: PowerRangeInput): { powerSph: number; cylind
   if (out.length > MAX_GENERATED_VARIANTS) throw new RangeError(`That would create ${out.length} variants; the limit is ${MAX_GENERATED_VARIANTS} at once`);
   return out;
 }
+
+// ---------------- power grid ----------------
+
+/**
+ * Colour of one power on the power grid.
+ * ok = above its reorder level · low = at or below it · out = none left of a power we keep ·
+ * none = nothing in stock and not kept (never stocked, or reorder level set to 0).
+ */
+export type PowerTone = 'ok' | 'low' | 'out' | 'none';
+
+export function powerTone(i: { qty: number; level: number; ownLevel: number | null; everStocked: boolean }): PowerTone {
+  if (i.qty > 0) return i.qty <= i.level ? 'low' : 'ok';
+  if (i.ownLevel === 0) return 'none';
+  return i.everStocked || (i.ownLevel ?? 0) > 0 ? 'out' : 'none';
+}
+
+/** How many to order for a power that is low or out: back up to twice its reorder level (same rule as the low-stock report). */
+export const suggestedOrder = (qty: number, level: number) => Math.max(level * 2 - qty, 1);
+
+type GridVariant = { powerSph: number | null; cylinder: number | null; addPower: number | null };
+
+/**
+ * Lay a lens model's powers out as a grid: one row per sphere power (low to high), one column per
+ * cylinder (toric) or add (multifocal). A plain monofocal lens has a single column.
+ */
+export function powerGrid<T extends GridVariant>(variants: T[]) {
+  const colKey = (v: GridVariant) => `${v.cylinder ?? ''}|${v.addPower ?? ''}`;
+  const colLabel = (v: GridVariant) => [v.cylinder != null ? `Cyl ${formatPower(v.cylinder, false)}` : '', v.addPower != null ? `Add ${formatPower(v.addPower, false)}` : ''].filter(Boolean).join(' ') || 'Stock';
+  const cols = new Map<string, { key: string; label: string; cylinder: number | null; addPower: number | null }>();
+  const rows = new Map<string, { power: number | null; label: string; cells: Map<string, T> }>();
+  for (const v of variants) {
+    const ck = colKey(v);
+    if (!cols.has(ck)) cols.set(ck, { key: ck, label: colLabel(v), cylinder: v.cylinder, addPower: v.addPower });
+    const rk = v.powerSph == null ? '' : v.powerSph.toFixed(2);
+    if (!rows.has(rk)) rows.set(rk, { power: v.powerSph, label: v.powerSph == null ? 'Standard' : formatPower(v.powerSph), cells: new Map() });
+    rows.get(rk)!.cells.set(ck, v);
+  }
+  const byNum = (a: number | null, b: number | null) => (a ?? Infinity) - (b ?? Infinity);
+  const columns = [...cols.values()].sort((a, b) => byNum(a.cylinder, b.cylinder) || byNum(a.addPower, b.addPower));
+  return {
+    columns,
+    rows: [...rows.values()].sort((a, b) => byNum(a.power, b.power)).map((r) => ({ power: r.power, label: r.label, cells: columns.map((c) => r.cells.get(c.key) ?? null) })),
+  };
+}

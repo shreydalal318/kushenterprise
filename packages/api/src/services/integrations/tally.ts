@@ -59,11 +59,15 @@ async function partyInfo(db: Db, ids: string[]) {
   return new Map(cs.map((c) => [c.id, c]));
 }
 
+/** The bill name Tally knows: ours, or for an opening balance bill brought over from Tally, its original Tally bill ref. */
+const billName = (i: { number: string; isOpening: boolean; referenceNo: string | null }) => (i.isOpening && i.referenceNo ? i.referenceNo : i.number);
+
 /** Ledger masters: one per customer (Sundry Debtors, bill-wise, GST details) plus the sales and tax ledgers used. */
 export async function tallyMastersXml(db: Db, r: TallyRange) {
   const s = await getSettings(db);
   const cfg = integrationsOf(s).tally;
-  const inv = await db.invoice.findMany({ where: { date: { gte: dayToDate(r.from)!, lte: dayToDate(r.to)! } }, select: { customerId: true, taxType: true, lines: { select: { gstRate: true } } } });
+  // Opening balance bills (isOpening) came from Tally and are already in the party's opening balance there.
+  const inv = await db.invoice.findMany({ where: { date: { gte: dayToDate(r.from)!, lte: dayToDate(r.to)! }, isOpening: false }, select: { customerId: true, taxType: true, lines: { select: { gstRate: true } } } });
   const cn = await db.creditNote.findMany({ where: { date: { gte: dayToDate(r.from)!, lte: dayToDate(r.to)! } }, select: { customerId: true, lines: { select: { gstRate: true } } } });
   const pay = await db.payment.findMany({ where: { date: { gte: dayToDate(r.from)!, lte: dayToDate(r.to)! } }, select: { customerId: true } });
   const parties = await partyInfo(db, [...new Set([...inv, ...cn, ...pay].map((x) => x.customerId))]);
@@ -98,9 +102,10 @@ export async function tallyVouchersXml(db: Db, r: TallyRange, kinds: { sales?: b
   const cfg = integrationsOf(s).tally;
   const range = { gte: dayToDate(r.from)!, lte: dayToDate(r.to)! };
   const [inv, cn, pay] = await Promise.all([
-    kinds.sales ? db.invoice.findMany({ where: { date: range }, orderBy: [{ date: 'asc' }, { number: 'asc' }], include: { lines: { select: { gstRate: true, amount: true } } } }) : [],
-    kinds.creditNotes ? db.creditNote.findMany({ where: { date: range }, orderBy: [{ date: 'asc' }, { number: 'asc' }], include: { lines: { select: { gstRate: true, amount: true } }, invoice: { select: { number: true } } } }) : [],
-    kinds.receipts ? db.payment.findMany({ where: { date: range }, orderBy: [{ date: 'asc' }, { number: 'asc' }], include: { allocations: { include: { invoice: { select: { number: true } } } } } }) : [],
+    // Never re-export an opening balance bill: it is a Tally bill already (party opening balance, bill-wise).
+    kinds.sales ? db.invoice.findMany({ where: { date: range, isOpening: false }, orderBy: [{ date: 'asc' }, { number: 'asc' }], include: { lines: { select: { gstRate: true, amount: true } } } }) : [],
+    kinds.creditNotes ? db.creditNote.findMany({ where: { date: range }, orderBy: [{ date: 'asc' }, { number: 'asc' }], include: { lines: { select: { gstRate: true, amount: true } }, invoice: { select: { number: true, isOpening: true, referenceNo: true } } } }) : [],
+    kinds.receipts ? db.payment.findMany({ where: { date: range }, orderBy: [{ date: 'asc' }, { number: 'asc' }], include: { allocations: { include: { invoice: { select: { number: true, isOpening: true, referenceNo: true } } } } } }) : [],
   ]);
   const parties = await partyInfo(db, [...new Set([...inv, ...cn, ...pay].map((x) => x.customerId))]);
   const msgs: string[] = [];
@@ -134,7 +139,7 @@ export async function tallyVouchersXml(db: Db, r: TallyRange, kinds: { sales?: b
     const total = num(n.grandTotal);
     const groups = byRate(n.lines, { cgst: num(n.cgstTotal), sgst: num(n.sgstTotal), igst: num(n.igstTotal) });
     const list: Entry[] = [
-      { ledger: c.name, amount: total, party: true, bills: [n.invoice ? { name: n.invoice.number, type: 'Agst Ref', amount: total } : { name: n.number, type: 'On Account', amount: total }] },
+      { ledger: c.name, amount: total, party: true, bills: [n.invoice ? { name: billName(n.invoice), type: 'Agst Ref', amount: total } : { name: n.number, type: 'On Account', amount: total }] },
       ...groups.map((g) => ({ ledger: ledgerName(cfg.salesReturnLedger, g.rate), amount: -g.taxable })),
       ...groups.flatMap((g) => [{ ledger: ledgerName(cfg.cgstLedger, g.rate), amount: -g.cgst }, { ledger: ledgerName(cfg.sgstLedger, g.rate), amount: -g.sgst }, { ledger: ledgerName(cfg.igstLedger, g.rate), amount: -g.igst }]),
       { ledger: cfg.roundOffLedger, amount: -num(n.roundOff) },
@@ -148,7 +153,7 @@ export async function tallyVouchersXml(db: Db, r: TallyRange, kinds: { sales?: b
     const d = isoDay(p.date)!;
     const amount = num(p.amount);
     const allocated = round2(p.allocations.reduce((t, a) => t + num(a.amount), 0));
-    const bills: Entry['bills'] = [...p.allocations.map((a) => ({ name: a.invoice.number, type: 'Agst Ref' as const, amount: num(a.amount) })), ...(amount - allocated > 0.004 ? [{ name: p.number, type: 'On Account' as const, amount: round2(amount - allocated) }] : [])];
+    const bills: Entry['bills'] = [...p.allocations.map((a) => ({ name: billName(a.invoice), type: 'Agst Ref' as const, amount: num(a.amount) })), ...(amount - allocated > 0.004 ? [{ name: p.number, type: 'On Account' as const, amount: round2(amount - allocated) }] : [])];
     const list: Entry[] = [{ ledger: c.name, amount, party: true, bills }, { ledger: p.mode === 'CASH' ? cfg.cashLedger : cfg.bankLedger, amount: -amount }];
     balance.push({ number: p.number, sum: round2(list.reduce((t, e) => t + e.amount, 0)) });
     msgs.push(`<VOUCHER REMOTEID="kush-rcpt-${p.id}" VCHTYPE="Receipt" ACTION="Create"><DATE>${tdate(d)}</DATE><EFFECTIVEDATE>${tdate(d)}</EFFECTIVEDATE><VOUCHERTYPENAME>Receipt</VOUCHERTYPENAME>${tag('VOUCHERNUMBER', p.number)}${tag('PARTYLEDGERNAME', c.name)}${tag('NARRATION', `Receipt ${p.number} (${p.mode.replace('_', '/')})${p.reference ? ` ${p.reference}` : ''}`)}${entries(list)}</VOUCHER>`);

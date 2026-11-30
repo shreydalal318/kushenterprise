@@ -23,12 +23,28 @@ export async function openPdf(path: string, filename: string) {
 export type DocKind = 'invoice' | 'proforma' | 'credit-note' | 'purchase-order';
 export const docPath = (kind: DocKind, id: string) => `/api/documents/${kind}/${id}`;
 
-/** Anything the app can preview: the four documents, and a customer's ledger (id = the customer). */
-export type PreviewKind = DocKind | 'statement';
+/**
+ * Anything the app can preview: the four documents, a customer's ledger (id = the customer), and the owner's
+ * Profit & Loss / Balance Sheet (id unused, pass '-'; the period goes in extra: "from=…&to=…" or "asOf=…").
+ */
+export type BooksKind = 'pl' | 'bs';
+export type PreviewKind = DocKind | 'statement' | BooksKind;
+const BOOKS_REPORT: Record<BooksKind, string> = { pl: 'profit-loss', bs: 'balance-sheet' };
+/** What the preview screen calls each kind. */
+export const PREVIEW_NAME: Record<PreviewKind, string> = {
+  invoice: 'Invoice', proforma: 'Proforma', 'credit-note': 'Credit note', 'purchase-order': 'Purchase order', statement: 'Ledger',
+  pl: 'Profit & Loss', bs: 'Balance Sheet',
+};
+
+function basePath(kind: PreviewKind, id: string) {
+  if (kind === 'statement') return `/api/statement/${id}`;
+  if (kind === 'pl' || kind === 'bs') return `/api/books/report/${BOOKS_REPORT[kind]}`;
+  return docPath(kind, id);
+}
 
 /** The PDF and its HTML page (the preview). extra: "copies=ORIGINAL,DUPLICATE" or "from=2026-04-01&to=2026-11-28". */
 export function documentUrls(kind: PreviewKind, id: string, extra?: string) {
-  const base = kind === 'statement' ? `/api/statement/${id}` : docPath(kind, id);
+  const base = basePath(kind, id);
   return { pdf: `${base}${extra ? `?${extra}` : ''}`, html: `${base}?format=html${extra ? `&${extra}` : ''}` };
 }
 

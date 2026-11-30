@@ -4,7 +4,7 @@ import { router, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDate } from '@kush/core';
 import { dueText, EmptyCard, Failed, isDay, ListShell, Muted, PdfPill, Pick, SearchBox, useDebounced, usePdf } from '@/components/sales/common';
-import { PayBadge } from '@/components/status';
+import { OpeningBadge, PayBadge } from '@/components/status';
 import { Alert, Button, Card, Field, LinkButton, Loading, P, Row, Tabs } from '@/components/ui';
 import { useCan } from '@/lib/auth';
 import { docPath } from '@/lib/documents';
@@ -39,7 +39,7 @@ export default function Invoices() {
 
   const q = tab === 'invoices' ? list : cns;
   const refresh = () => { setPulling(true); void q.refetch().finally(() => setPulling(false)); };
-  const billed = (list.data ?? []).filter((r) => r.status !== 'CANCELLED').reduce((t, r) => t + r.total, 0);
+  const billed = (list.data ?? []).filter((r) => r.status !== 'CANCELLED' && !r.isOpening).reduce((t, r) => t + r.total, 0); // opening bills from Tally are owed, not billed here
   const owed = (list.data ?? []).reduce((t, r) => t + Math.max(0, r.due), 0);
   const cnTerm = search.trim().toLowerCase();
   const credits = (cns.data ?? []).filter((c) => !cnTerm || `${c.number} ${c.customer.name} ${c.invoice?.number ?? ''} ${c.reason}`.toLowerCase().includes(cnTerm));
@@ -92,6 +92,7 @@ export default function Invoices() {
                       <P style={{ flex: 1 }} numberOfLines={2}>{r.customer.name}</P>
                       <P style={[{ fontWeight: '700' }, cancelled && { color: C.muted, textDecorationLine: 'line-through' }]}>{rupees(r.total)}</P>
                     </Row>
+                    {r.isOpening && <OpeningBadge />}
                     <Muted>{formatDate(r.date)}</Muted>
                     {r.due > 0 && <Text style={{ fontSize: 15, fontWeight: '600', color: r.status === 'OVERDUE' ? C.danger : C.ink }}>{dueText(r.due, r.dueDate)}</Text>}
                   </Card>

@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server';
 import { AGEING_BUCKETS, istDateString } from '@kush/core';
 import { buildReportWorkbook, type SheetSpec } from '@kush/api/server';
 import { getSessionUser, serverApi } from '@/lib/session';
+import { BOOKS_EXCEL } from '@/lib/books-excel';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -26,6 +27,18 @@ const REPORTS: Record<string, (api: Api, from: string, to: string) => Promise<{ 
       { header: 'GSTIN', key: 'gstin', width: 18 }, { header: 'Place of supply', key: 'placeOfSupply', width: 18 }, money('Taxable', 'taxable'), money('CGST', 'cgst'), money('SGST', 'sgst'), money('IGST', 'igst'),
       money('Round off', 'roundOff'), money('Total', 'total'), { header: 'Against invoice', key: 'against', width: 18 }, { header: 'Status / reason', key: 'status', width: 28 },
     ], rows: r.rows, totals: { customer: 'Total', ...r.totals } }] };
+  },
+  'purchase-register': async (api, from, to) => {
+    const r = await api.accounts.purchaseBills.register({ from, to });
+    const tax = [money('Taxable', 'taxable'), money('CGST', 'cgst'), money('SGST', 'sgst'), money('IGST', 'igst')];
+    return { title: `Purchase register ${from} to ${to}`, sheets: [
+      { name: 'Purchase register', columns: [
+        { header: 'Date', key: 'date', type: 'date' }, { header: 'Voucher no.', key: 'number', width: 20 }, { header: 'Supplier', key: 'supplier', width: 32 }, { header: 'GSTIN', key: 'gstin', width: 18 },
+        { header: 'State', key: 'state', width: 18 }, { header: 'Supplier bill no.', key: 'billNo', width: 18 }, { header: 'GRN', key: 'grn', width: 18 }, ...tax, money('Round off', 'roundOff'), money('Total', 'total'),
+        { header: 'Status / reason', key: 'status', width: 28 },
+      ], rows: r.rows, totals: { supplier: 'Total', ...r.totals } },
+      { name: 'Input tax by rate', title: `Input tax by ledger and GST rate ${from} to ${to}`, columns: [{ header: 'Bought', key: 'kind', width: 30 }, { header: 'GST rate %', key: 'rate', type: 'num' }, ...tax], rows: r.byRate, totals: { kind: 'Total', ...r.byRateTotals } },
+    ] };
   },
   gst: async (api, from, to) => {
     const g = await api.analytics.gst({ from, to });
@@ -84,6 +97,8 @@ const REPORTS: Record<string, (api: Api, from: string, to: string) => Promise<{ 
       { header: 'Code', key: 'code', width: 14 }, { header: 'Product', key: 'productName', width: 36 }, { header: 'Power / variant', key: 'label', width: 16 }, { header: 'On hand', key: 'qty', type: 'int' }, { header: 'Reorder level', key: 'reorderLevel', type: 'int' }, { header: 'Suggested order', key: 'suggestedOrder', type: 'int' }, { header: 'Usual supplier', key: 'supplierName', width: 28 },
     ], rows: rows.map((r) => ({ ...r, supplierName: r.supplier?.name ?? '' })) }] };
   },
+  // Books (Trial Balance, P&L, Balance Sheet, Day Book, Sales / Purchase Register, GSTR-3B): apps/web/lib/books-excel.ts
+  ...BOOKS_EXCEL,
 };
 
 /** GET /api/reports/<name>.xlsx?from=YYYY-MM-DD&to=YYYY-MM-DD */

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDate, istDateString } from '@kush/core';
 import { Grid, Stat } from '@/components/admin/bits';
+import { AccountsHighlights } from '@/components/accounts/books';
 import { StaffStatusBadge, SurgeryChip, surgeryIn } from '@/components/status';
 import { Alert, Button, Card, H2, Loading, P, Small } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -110,9 +111,12 @@ export function OwnerHome() {
             <Line icon="trending-down-outline" label="Low stock" value={d.stock.lowCount} warn={d.stock.lowCount > 0} onPress={() => router.push('/staff/stock-reports/low')} />
             <Line icon="close-circle-outline" label="Out of stock" value={d.stock.outCount} warn={d.stock.outCount > 0} onPress={() => router.push('/staff/stock-reports/low')} />
             <Line icon="time-outline" label={`Expiring in ${d.stock.expiryWindowDays} days (units)`} value={d.stock.expiringUnits} onPress={() => router.push('/staff/stock-reports/expiring')} />
+            <Line icon="grid-outline" label="Lens power grid" value="" onPress={() => router.push('/staff/stock-reports/powers')} />
             {d.stock.expiredUnits > 0 && <Alert tone="danger">{`${d.stock.expiredUnits} expired unit${d.stock.expiredUnits === 1 ? ' is' : 's are'} still on the shelf.`}</Alert>}
           </Card>
         )}
+
+        <AccountsHighlights />
 
         {!!d && d.topOverdue.length > 0 && (
           <Card style={{ gap: 0 }}>

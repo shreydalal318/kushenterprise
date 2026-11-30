@@ -1,6 +1,6 @@
 import { TRPCError } from '@trpc/server';
 import {
-  addDays, can, expiryBucket, istDateString, stockStatus, type StockStatus,
+  addDays, can, expiryBucket, istDateString, powerTone, stockStatus, suggestedOrder, type StockStatus,
 } from '@kush/core';
 import type { Prisma } from '@kush/db';
 import { z } from 'zod';
@@ -8,11 +8,11 @@ import {
   adjustInput, grnCreateInput, ledgerInput, locationInput, openingStockInput, stockOverviewInput, supplierReturnInput,
 } from '../schemas';
 import { logActivity } from '../services/activity';
-import { dayToDate, isoDay, num } from '../services/num';
+import { dayToDate, isoDay, num, numOrNull } from '../services/num';
 import { createReceipt } from '../services/receipts';
 import { getSettings } from '../services/settings';
 import { createSupplierReturn } from '../services/supplier-returns';
-import { costOf, defaultLocationId, ensureBatch, fefoPick, loadVariant, postMovement, reorderLevelOf, variantStock } from '../services/stock';
+import { costOf, defaultLocationId, ensureBatch, fefoPick, loadVariant, needsReorder, postMovement, reorderLevelOf, variantStock } from '../services/stock';
 import { ownerProcedure, permissionProcedure, router, staffProcedure } from '../trpc';
 
 const manage = permissionProcedure('MANAGE_STOCK');
@@ -48,9 +48,10 @@ export const inventoryRouter = router({
         const vq = st?.qty ?? 0;
         qty += vq; value += st?.value ?? 0;
         if (vq > 0) inStock++;
-        const status = stockStatus({ qty: vq, reorderLevel: reorderLevelOf({ reorderLevel: v.reorderLevel, product: p }, s.defaultReorderLevel), nearestExpiry: st?.nearestExpiry }, today, window);
-        // Lens powers that were never stocked aren't "out of stock" alerts; they're simply not carried.
-        if (status === 'OUT_OF_STOCK' && (everStocked.has(v.id) || !p.isLens)) out++;
+        const level = reorderLevelOf({ reorderLevel: v.reorderLevel, product: p }, s.defaultReorderLevel);
+        const status = stockStatus({ qty: vq, reorderLevel: level, nearestExpiry: st?.nearestExpiry }, today, window);
+        // Lens powers that aren't kept (never stocked, or reorder level 0) aren't "out of stock" alerts; same rule as the power grid.
+        if (status === 'OUT_OF_STOCK' && (p.isLens ? powerTone({ qty: vq, level, ownLevel: v.reorderLevel, everStocked: everStocked.has(v.id) }) === 'out' : true)) out++;
         if (status === 'LOW_STOCK') low++;
         if (st?.nearestExpiry && st.nearestExpiry <= addDays(today, window)) { expiring++; if (!nearestExpiry || st.nearestExpiry < nearestExpiry) nearestExpiry = st.nearestExpiry; }
       }
@@ -79,8 +80,13 @@ export const inventoryRouter = router({
       where: { variantId: { in: p.variants.map((v) => v.id) }, qty: { gt: 0 } },
       include: { batch: { include: { serials: { where: { status: 'IN_STOCK' }, select: { serialNo: true, locationId: true } } } }, location: { select: { id: true, name: true } } },
     });
+    const everStocked = new Set((await ctx.db.stockMovement.groupBy({ by: ['variantId'], where: { variantId: { in: p.variants.map((v) => v.id) } } })).map((r) => r.variantId));
+    const soon = addDays(today, window);
     return {
-      product: { id: p.id, code: p.code, name: p.name, unit: p.unit, isLens: p.isLens, category: p.category.name, trackSerial: p.trackSerial, trackBatch: p.trackBatch, trackExpiry: p.trackExpiry },
+      product: {
+        id: p.id, code: p.code, name: p.name, unit: p.unit, isLens: p.isLens, category: p.category.name, trackSerial: p.trackSerial, trackBatch: p.trackBatch, trackExpiry: p.trackExpiry,
+        reorderLevel: p.reorderLevel ?? s.defaultReorderLevel, expiryWindowDays: window,
+      },
       variants: p.variants.map((v) => {
         const bs = balances.filter((b) => b.variantId === v.id)
           .map((b) => ({
@@ -93,7 +99,16 @@ export const inventoryRouter = router({
         const qty = bs.reduce((t, b) => t + b.qty, 0);
         const nearestExpiry = bs.find((b) => b.expiryDate)?.expiryDate ?? null;
         const reorderLevel = reorderLevelOf({ reorderLevel: v.reorderLevel, product: p }, s.defaultReorderLevel);
-        return { id: v.id, sku: v.sku, label: v.label, barcode: v.barcode, gtin: v.gtin, aliasCount: v._count.aliases, isActive: v.isActive, qty, reorderLevel, nearestExpiry, status: stockStatus({ qty, reorderLevel, nearestExpiry }, today, window), batches: bs };
+        const expiringQty = bs.filter((b) => b.expiryDate && !b.expired && b.expiryDate <= soon).reduce((t, b) => t + b.qty, 0);
+        const expiredQty = bs.filter((b) => b.expired).reduce((t, b) => t + b.qty, 0);
+        const tone = powerTone({ qty, level: reorderLevel, ownLevel: v.reorderLevel, everStocked: everStocked.has(v.id) });
+        return {
+          id: v.id, sku: v.sku, label: v.label, barcode: v.barcode, gtin: v.gtin, aliasCount: v._count.aliases, isActive: v.isActive,
+          powerSph: numOrNull(v.powerSph), cylinder: numOrNull(v.cylinder), addPower: numOrNull(v.addPower),
+          qty, reorderLevel, ownReorderLevel: v.reorderLevel, nearestExpiry, expiringQty, expiredQty, tone,
+          toOrder: tone === 'out' || tone === 'low' ? suggestedOrder(qty, reorderLevel) : 0,
+          status: stockStatus({ qty, reorderLevel, nearestExpiry }, today, window), batches: bs,
+        };
       }),
     };
   }),
@@ -161,10 +176,10 @@ export const inventoryRouter = router({
     const everStocked = new Set((await ctx.db.stockMovement.groupBy({ by: ['variantId'] })).map((r) => r.variantId));
     return variants
       .map((v) => ({ v, qty: stock.get(v.id)?.qty ?? 0, level: reorderLevelOf(v, s.defaultReorderLevel) }))
-      .filter(({ v, qty, level }) => qty <= level && (input?.includeNeverStocked || everStocked.has(v.id) || (!v.product.isLens && v.reorderLevel != null)))
+      .filter(({ v, qty, level }) => input?.includeNeverStocked ? qty <= level : needsReorder(v, qty, level, everStocked.has(v.id)))
       .map(({ v, qty, level }) => ({
         variantId: v.id, productId: v.product.id, productName: v.product.name, code: v.product.code, sku: v.sku, label: v.label,
-        qty, reorderLevel: level, suggestedOrder: Math.max(level * 2 - qty, 1), supplier: v.product.supplierLinks[0]?.supplier ?? null,
+        qty, reorderLevel: level, suggestedOrder: suggestedOrder(qty, level), supplier: v.product.supplierLinks[0]?.supplier ?? null,
       }))
       .sort((a, b) => a.qty - b.qty || a.productName.localeCompare(b.productName));
   }),

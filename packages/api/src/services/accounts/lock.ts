@@ -22,3 +22,16 @@ export async function assertOpenPeriod(db: Db | Tx, date: string | Date, what = 
     throw new TRPCError({ code: 'BAD_REQUEST', message: `The books are locked up to ${tallyDate(lock)}. ${what} dated ${tallyDate(day)} can't be entered or changed. Ask the owner to unlock that period.` });
   }
 }
+
+/**
+ * Opening balances are as on the books start date: once the lock reaches that date they can't change
+ * (ledger openings, Tally / Excel imports, opening bills).
+ */
+export async function assertOpeningsOpen(db: Db | Tx, what = 'Opening balances') {
+  const s = await db.companySettings.findUnique({ where: { id: 'company' }, select: { booksLockedUntil: true, booksFrom: true } });
+  const lock = isoDay(s?.booksLockedUntil ?? null);
+  const from = isoDay(s?.booksFrom ?? null);
+  if (lock && from && from <= lock) {
+    throw new TRPCError({ code: 'BAD_REQUEST', message: `The books are locked up to ${tallyDate(lock)}. ${what} (as on ${tallyDate(from)}) can't be changed. Ask the owner to unlock that period.` });
+  }
+}

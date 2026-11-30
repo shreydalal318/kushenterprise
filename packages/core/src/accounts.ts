@@ -210,3 +210,13 @@ export function openingDifferenceLine(openingTotal: number): { debit: number; cr
   const t = round2(openingTotal);
   return t > 0 ? { debit: 0, credit: t } : { debit: round2(-t), credit: 0 };
 }
+
+// ------------------------------------------------------------------ purchases (direct bills)
+
+/** Groups a direct purchase-bill line (courier, rent, repairs, equipment) may be booked to. */
+export const PURCHASE_LINE_GROUPS: readonly string[] = ['PURCHASE', 'DIRECT_EXPENSES', 'INDIRECT_EXPENSES', 'FIXED_ASSETS'];
+/** System ledgers that are filled in by the posting itself, never picked on a bill line. */
+const NOT_ON_BILL_LINE = ['ROUND_OFF', 'PURCHASE_RETURNS'];
+/** Can this ledger be picked for a direct line on a supplier's bill? (Party, cash / bank and GST ledgers never.) */
+export const canBookOnPurchaseLine = (l: { group: string; systemKey?: string | null; customerId?: string | null; supplierId?: string | null }) =>
+  PURCHASE_LINE_GROUPS.includes(l.group) && !l.customerId && !l.supplierId && !(l.systemKey && NOT_ON_BILL_LINE.includes(l.systemKey));

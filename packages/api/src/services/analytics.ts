@@ -1,7 +1,8 @@
 /**
  * Owner dashboard, sales & margin analytics and statutory reports. Sales are the taxable value
  * (before GST) of issued invoices, less credit notes (returns), on the document date.
- * Cancelled invoices never count.
+ * Cancelled invoices never count, nor do opening balance bills brought over from Tally (isOpening):
+ * they were sold before the books began and are only part of the customer's opening balance.
  */
 import { addDays, AGEING_BUCKETS, istDateString, round2, stateByCode } from '@kush/core';
 import type { Db } from '@kush/db';
@@ -29,7 +30,7 @@ export function periods(today = istDateString()) {
 async function salesLines(db: Db, r: Range) {
   const [inv, cn] = await Promise.all([
     db.invoiceLine.findMany({
-      where: { invoice: { status: 'ISSUED', date: dayRange(r) } },
+      where: { invoice: { status: 'ISSUED', isOpening: false, date: dayRange(r) } },
       select: {
         qty: true, amount: true, costAtSale: true,
         invoice: { select: { date: true, customerId: true, createdById: true } },
@@ -83,7 +84,7 @@ async function totalsFor(db: Db, r: Range) {
   const [lines, orders, invoices, payments] = await Promise.all([
     salesLines(db, r),
     db.salesOrder.count({ where: { createdAt: { gte: new Date(`${r.from}T00:00:00+05:30`), lte: new Date(`${r.to}T23:59:59.999+05:30`) } } }),
-    db.invoice.count({ where: { status: 'ISSUED', date: dayRange(r) } }),
+    db.invoice.count({ where: { status: 'ISSUED', isOpening: false, date: dayRange(r) } }),
     db.payment.aggregate({ where: { date: dayRange(r) }, _sum: { amount: true } }),
   ]);
   return { sales: round2(lines.reduce((t, l) => t + l.sales, 0)), orders, invoices, received: num(payments._sum.amount ?? 0) };
@@ -200,7 +201,7 @@ export async function salesAnalytics(db: Db, r: Range, opts: { showMargin: boole
 /** Sales register: every invoice (and credit note as a negative row) with its tax split. */
 export async function salesRegister(db: Db, r: Range) {
   const [inv, cn] = await Promise.all([
-    db.invoice.findMany({ where: { date: dayRange(r) }, orderBy: [{ date: 'asc' }, { number: 'asc' }], include: { customer: { select: { name: true, gstin: true } } } }),
+    db.invoice.findMany({ where: { date: dayRange(r), isOpening: false }, orderBy: [{ date: 'asc' }, { number: 'asc' }], include: { customer: { select: { name: true, gstin: true } } } }),
     db.creditNote.findMany({ where: { date: dayRange(r) }, orderBy: [{ date: 'asc' }, { number: 'asc' }], include: { customer: { select: { name: true, gstin: true } }, invoice: { select: { number: true } } } }),
   ]);
   const rows = [
@@ -231,7 +232,7 @@ export async function salesRegister(db: Db, r: Range) {
 export async function gstSummary(db: Db, r: Range) {
   const [lines, cnLines] = await Promise.all([
     db.invoiceLine.findMany({
-      where: { invoice: { status: 'ISSUED', date: dayRange(r) } },
+      where: { invoice: { status: 'ISSUED', isOpening: false, date: dayRange(r) } },
       select: { qty: true, unit: true, hsnCode: true, description: true, gstRate: true, amount: true, cgstAmount: true, sgstAmount: true, igstAmount: true,
         invoice: { select: { id: true, number: true, date: true, placeOfSupply: true, grandTotal: true, buyerSnapshot: true, customer: { select: { name: true } } } } },
     }),

@@ -21,15 +21,19 @@ export const ORDER_STEPS: OrderStatus[] = ['PLACED', 'PACKED', 'DISPATCHED', 'DE
 /** How far along the four steps an order is: 1 New … 4 Delivered, 0 when on hold or cancelled. */
 export const orderStep = (s: OrderStatus) => ({ PLACED: 1, CONFIRMED: 1, PACKED: 2, DISPATCHED: 3, DELIVERED: 4, ON_HOLD: 0, CANCELLED: 0 })[s];
 
-export type LedgerEntryType = 'INVOICE' | 'PAYMENT' | 'CREDIT_NOTE' | 'CANCELLED_INVOICE';
+/** JOURNAL: any other voucher on the party's ledger (a journal, a refund paid out, an adjustment entered in Accounts). */
+export type LedgerEntryType = 'INVOICE' | 'PAYMENT' | 'CREDIT_NOTE' | 'CANCELLED_INVOICE' | 'JOURNAL';
+/** For JOURNAL lines: the other side's ledger, whether the party is debited, and the voucher type. */
+export interface LedgerOtherSide { ledger: string; debit: boolean; vchType?: string | null }
 /**
  * A party ledger line the way Tally prints it: Particulars is "To" (debit) or "By" (credit) and the other
- * ledger (Sales, Bank or Cash, Sales Returns), next to the voucher type.
+ * ledger (Sales, Bank or Cash, Sales Returns, or a journal's other ledger), next to the voucher type.
  */
-export function tallyLedgerLine(type: LedgerEntryType, paymentMode?: string | null): { particulars: string; vchType: string } {
+export function tallyLedgerLine(type: LedgerEntryType, paymentMode?: string | null, other?: LedgerOtherSide | null): { particulars: string; vchType: string } {
   if (type === 'INVOICE') return { particulars: 'To Sales', vchType: 'Sales' };
   if (type === 'CANCELLED_INVOICE') return { particulars: '(cancelled)', vchType: 'Sales' };
   if (type === 'CREDIT_NOTE') return { particulars: 'By Sales Returns', vchType: 'Credit Note' };
+  if (type === 'JOURNAL') return { particulars: other ? `${other.debit ? 'To' : 'By'} ${other.ledger}` : 'Journal', vchType: other?.vchType || 'Journal' };
   return { particulars: paymentMode === 'CASH' ? 'By Cash' : 'By Bank', vchType: 'Receipt' };
 }
 /** Tally's balance style: "9,773.00 Dr" (the party owes us) / "1,200.00 Cr" (in their favour). */

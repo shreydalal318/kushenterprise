@@ -66,5 +66,7 @@ const STOCK: Record<string, [string, 'ok' | 'warn' | 'neutral']> = { AVAILABLE: 
 export const StockBadge = ({ stock }: { stock: string }) => <Badge label={(STOCK[stock] ?? STOCK.ON_REQUEST!)[0]} tone={(STOCK[stock] ?? STOCK.ON_REQUEST!)[1]} />;
 const PAY: Record<string, [string, 'ok' | 'warn' | 'danger' | 'neutral']> = { PAID: ['Paid', 'ok'], PARTLY_PAID: ['Part paid', 'warn'], UNPAID: ['Unpaid', 'neutral'], OVERDUE: ['Overdue', 'danger'], CANCELLED: ['Cancelled', 'neutral'] };
 export const PayBadge = ({ status }: { status: string }) => <Badge label={(PAY[status] ?? [status, 'neutral'])[0]} tone={(PAY[status] ?? [status, 'neutral'])[1] as 'neutral'} />;
+/** A bill brought over from Tally's bill-wise opening balances: no items and no PDF, but still owed. */
+export const OpeningBadge = () => <Badge label="Opening balance bill" tone="teal" />;
 export const LENS_TYPE_LABEL: Record<string, string> = { MONOFOCAL: 'Monofocal', TORIC: 'Toric', MULTIFOCAL: 'Multifocal', EDOF: 'EDOF' };
 export const fmtPower = (p: number) => `${p > 0 ? '+' : ''}${p.toFixed(2)}`;

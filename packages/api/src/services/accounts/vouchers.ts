@@ -4,6 +4,8 @@ import type { Tx } from '@kush/db';
 import { logActivity } from '../activity';
 import { dayToDate } from '../num';
 import { nextDocNumber } from '../numbering';
+import { systemLedgerIds } from './ledgers';
+import { assertOpenPeriod } from './lock';
 
 export interface ManualVoucherInput {
   type: ManualVoucherType;
@@ -27,6 +29,7 @@ const bad = (message: string) => new TRPCError({ code: 'BAD_REQUEST', message })
  * refunds the other way round are fine.
  */
 export async function createManualVoucher(tx: Tx, input: ManualVoucherInput, actor: { id: string }, ip?: string | null) {
+  await assertOpenPeriod(tx, input.date, 'This voucher');
   const entries = input.entries.map((e) => ({ ledgerId: e.ledgerId, amount: round2(e.amount) })).filter((e) => e.amount !== 0);
   if (entries.length < 2 || !entries.some((e) => e.amount > 0) || !entries.some((e) => e.amount < 0)) throw bad('A voucher needs at least one debit and one credit line');
   const diff = entriesTotal(entries);
@@ -78,7 +81,46 @@ export async function cancelManualVoucher(tx: Tx, id: string, reason: string, ac
   if (!v) throw new TRPCError({ code: 'NOT_FOUND' });
   if (v.sourceType) throw bad(`${VOUCHER_TYPE_LABEL[v.type]} ${v.number} comes from its ${v.sourceType.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}; cancel or change that instead`);
   if (v.cancelled) throw bad('Already cancelled');
+  await assertOpenPeriod(tx, v.date, 'This voucher');
   await tx.voucher.update({ where: { id }, data: { cancelled: true, cancelReason: reason, cancelledAt: new Date() } });
   await logActivity(tx, { actorId: actor.id, action: 'voucher.cancel', entityType: 'Voucher', entityId: id, ip, summary: `Cancelled ${VOUCHER_TYPE_LABEL[v.type]} ${v.number}: ${reason}` });
   return { ok: true };
+}
+
+export interface ExpenseInput {
+  date: string;
+  /** The cash or bank ledger the money went out of. */
+  paidFromId: string;
+  narration?: string | null;
+  /** What it was for (expense, asset or advance ledgers) and the amount before GST. */
+  lines: { ledgerId: string; amount: number }[];
+  /** GST on the bill, claimed as input tax: CGST + SGST within the state, IGST from another state. */
+  gstRate?: number | null;
+  interState?: boolean;
+}
+
+/**
+ * "Record an expense": a Payment voucher built for the user. Dr each expense ledger, Dr Input CGST + SGST
+ * (or IGST) when the bill carries GST, Cr the cash / bank ledger with the total. Same checks as any
+ * manual Payment (period lock, cash / bank only on the credit side, no supplier ledgers).
+ */
+export async function recordExpense(tx: Tx, input: ExpenseInput, actor: { id: string }, ip?: string | null) {
+  const lines = input.lines.map((l) => ({ ledgerId: l.ledgerId, amount: round2(l.amount) })).filter((l) => l.amount > 0);
+  if (!lines.length) throw bad('Enter what the money was spent on and how much');
+  const taxable = round2(lines.reduce((t, l) => t + l.amount, 0));
+  const rate = input.gstRate ?? 0;
+  const tax = rate > 0 ? round2((taxable * rate) / 100) : 0;
+  const entries: { ledgerId: string; amount: number }[] = [...lines];
+  if (tax > 0) {
+    const ids = await systemLedgerIds(tx, input.interState ? ['INPUT_IGST'] : ['INPUT_CGST', 'INPUT_SGST']);
+    if (input.interState) entries.push({ ledgerId: ids.get('INPUT_IGST')!, amount: tax });
+    else {
+      const half = round2(tax / 2);
+      entries.push({ ledgerId: ids.get('INPUT_CGST')!, amount: half }, { ledgerId: ids.get('INPUT_SGST')!, amount: round2(tax - half) });
+    }
+  }
+  const total = round2(taxable + tax);
+  entries.push({ ledgerId: input.paidFromId, amount: -total });
+  const r = await createManualVoucher(tx, { type: 'PAYMENT', date: input.date, narration: input.narration ?? null, entries }, actor, ip);
+  return { ...r, amount: total, taxable, tax };
 }

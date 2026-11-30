@@ -68,11 +68,22 @@ export const purchaseBillInput = z.object({
 export const purchaseBillListInput = z.object({
   supplierId: z.string().optional(),
   status: z.enum(['ISSUED', 'CANCELLED', 'UNPAID']).optional(),
+  /** Still to pay (any part), nothing paid, part paid, fully paid, past the due date. */
+  payment: z.enum(['DUE', 'UNPAID', 'PART', 'PAID', 'OVERDUE']).optional(),
+  /** true: only opening bills brought over from Tally; false: leave them out. */
+  opening: z.boolean().optional(),
   from: isoDate.optional(),
   to: isoDate.optional(),
   q: z.string().trim().max(60).optional(),
   limit: z.number().int().min(1).max(500).default(200),
 }).optional();
+export const grnBillDraftInput = z.object({ grnId: id });
+export const unbilledGrnsInput = z.object({
+  supplierId: z.string().optional(),
+  q: z.string().trim().max(60).optional(),
+  limit: z.number().int().min(1).max(500).default(200),
+}).optional();
+export const purchaseRegisterInput = z.object({ from: isoDate, to: isoDate, supplierId: z.string().optional() });
 
 export const supplierPaymentInput = z.object({
   supplierId: z.string().min(1, 'Choose the supplier'),
@@ -89,8 +100,19 @@ export const supplierPaymentListInput = z.object({
   supplierId: z.string().optional(),
   from: isoDate.optional(),
   to: isoDate.optional(),
+  q: z.string().trim().max(60).optional(),
+  /** Only payments with money still on account (advances not yet applied to a bill). */
+  onAccount: z.boolean().optional(),
   limit: z.number().int().min(1).max(500).default(200),
 }).optional();
+/** Apply money left on account to bills: oldest first, or the bills and amounts chosen. */
+export const supplierPaymentAllocateInput = z.object({
+  paymentId: id,
+  autoAllocate: z.boolean().default(false),
+  allocations: z.array(z.object({ billId: id, amount: money })).max(200).optional(),
+});
+export const supplierPaymentDeleteInput = z.object({ id, reason: z.string().trim().min(5, 'Give a reason (at least 5 characters)').max(300) });
+export const payablesSupplierInput = z.object({ supplierId: id });
 
 export const ledgerReportInput = z.object({ ledgerId: id, from: isoDate.optional(), to: isoDate.optional() });
 export const trialBalanceInput = z.object({ asOf: isoDate.optional() }).optional();

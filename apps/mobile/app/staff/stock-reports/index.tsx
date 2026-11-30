@@ -18,6 +18,7 @@ export default function StockReports() {
     <Screen>
       <Stack.Screen options={{ title: 'Stock reports' }} />
       <NavRow icon="layers-outline" label="Stock now" hint="Every product and power in stock (the Stock tab)" onPress={() => router.push('/staff/stock')} />
+      <NavRow icon="grid-outline" label="Power grid" hint="Each lens model: every power at a glance, and what to reorder" onPress={() => router.push('/staff/stock-reports/powers')} />
       {store && (
         <>
           <SectionTitle>Needs attention</SectionTitle>

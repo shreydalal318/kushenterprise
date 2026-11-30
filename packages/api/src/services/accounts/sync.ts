@@ -14,10 +14,10 @@ import { postCreditNote, postDebitNote, postInvoice, postPurchaseBill, postRecei
 
 type Poster = (tx: Tx, id: string) => Promise<unknown>;
 const SOURCES: { table: string; source: VoucherSource; date: string; post: Poster; extra?: string }[] = [
-  { table: 'Invoice', source: 'Invoice', date: 'date', post: postInvoice },
+  { table: 'Invoice', source: 'Invoice', date: 'date', post: postInvoice, extra: 'AND t."isOpening" = false' },
   { table: 'CreditNote', source: 'CreditNote', date: 'date', post: postCreditNote },
   { table: 'Payment', source: 'Payment', date: 'date', post: postReceipt },
-  { table: 'PurchaseBill', source: 'PurchaseBill', date: 'billDate', post: postPurchaseBill },
+  { table: 'PurchaseBill', source: 'PurchaseBill', date: 'billDate', post: postPurchaseBill, extra: 'AND t."isOpening" = false' },
   { table: 'SupplierReturn', source: 'SupplierReturn', date: 'date', post: postDebitNote, extra: 'AND t."grandTotal" <> 0' },
   { table: 'SupplierPayment', source: 'SupplierPayment', date: 'date', post: postSupplierPayment },
 ];
@@ -33,7 +33,7 @@ export async function syncAccounts(db: PrismaClient) {
   let booksFrom = isoDay(settings.booksFrom);
   if (!booksFrom) {
     const [inv, grn] = await Promise.all([
-      db.invoice.findFirst({ orderBy: { date: 'asc' }, select: { date: true } }),
+      db.invoice.findFirst({ where: { isOpening: false }, orderBy: { date: 'asc' }, select: { date: true } }),
       db.grn.findFirst({ orderBy: { date: 'asc' }, select: { date: true } }),
     ]);
     const first = [isoDay(inv?.date), isoDay(grn?.date)].filter((d): d is string => !!d).sort()[0] ?? istDateString();

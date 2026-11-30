@@ -1,5 +1,5 @@
 import { TRPCError } from '@trpc/server';
-import { can, expandPowerRange, istDateString, variantLabel, variantSku, type Principal } from '@kush/core';
+import { can, expandPowerRange, formatPower, istDateString, variantLabel, variantSku, type Principal } from '@kush/core';
 import { Prisma, type Tx } from '@kush/db';
 import { z } from 'zod';
 import {
@@ -304,6 +304,36 @@ export const productsRouter = router({
       .catch((e) => conflict(e, 'Variant'));
     await logActivity(ctx.db, { actorId: ctx.user.id, action: 'product.variant_update', entityType: 'ProductVariant', entityId: v.id, summary: `${v.sku} updated`, ip: ctx.ip });
     return { id: v.id };
+  }),
+
+  /**
+   * Power grid → "Set reorder levels": one level for every power of a lens model, or for a range of
+   * powers (e.g. 2 for all, then 6 for +19.00 to +23.00). null = use the product's level; 0 = not kept.
+   */
+  setPowerLevels: permissionProcedure('MANAGE_PRODUCTS').input(z.object({
+    productId: z.string().min(1),
+    from: z.number().min(-60).max(60).nullable().optional(),
+    to: z.number().min(-60).max(60).nullable().optional(),
+    variantIds: z.array(z.string().min(1)).max(1000).optional(),
+    level: z.number().int().min(0).max(9999).nullable(),
+  })).mutation(async ({ ctx, input }) => {
+    const p = await ctx.db.product.findUnique({ where: { id: input.productId }, select: { id: true, code: true } });
+    if (!p) throw new TRPCError({ code: 'NOT_FOUND' });
+    const from = input.from ?? null, to = input.to ?? null;
+    if (from != null && to != null && to < from) throw new TRPCError({ code: 'BAD_REQUEST', message: '"To" power must be the same as or higher than "From"' });
+    const r = await ctx.db.productVariant.updateMany({
+      where: {
+        productId: p.id, deletedAt: null, ...(input.variantIds ? { id: { in: input.variantIds } } : {}),
+        ...(from != null || to != null ? { powerSph: { ...(from != null ? { gte: from } : {}), ...(to != null ? { lte: to } : {}) } } : {}),
+      },
+      data: { reorderLevel: input.level },
+    });
+    const range = input.variantIds ? `${input.variantIds.length} chosen power(s)` : from == null && to == null ? 'all powers' : `${from != null ? formatPower(from) : 'lowest'} to ${to != null ? formatPower(to) : 'highest'}`;
+    await logActivity(ctx.db, {
+      actorId: ctx.user.id, action: 'product.variant_update', entityType: 'Product', entityId: p.id, ip: ctx.ip,
+      summary: `${p.code}: reorder level ${input.level == null ? "set back to the product's" : input.level} for ${range} (${r.count} power(s))`,
+    });
+    return { updated: r.count };
   }),
 
   /** Hard delete only while the variant has never been stocked or sold; otherwise deactivate. */

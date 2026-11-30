@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server';
 import { computeGst } from '@kush/core';
 import type { Db, Tx } from '@kush/db';
 import { logActivity } from './activity';
+import { assertOpenPeriod } from './accounts/lock';
 import { postDebitNote } from './accounts/posting';
 import { dayToDate } from './num';
 import { nextDocNumber } from './numbering';
@@ -38,6 +39,7 @@ export async function valueSupplierReturn(db: Db, returnId: string) {
 export async function createSupplierReturn(tx: Tx, input: SupplierReturnInput, actor: { id: string }, ip?: string | null) {
   const sup = await tx.supplier.findUnique({ where: { id: input.supplierId } });
   if (!sup) throw new TRPCError({ code: 'NOT_FOUND', message: 'Supplier not found' });
+  await assertOpenPeriod(tx, input.date, 'A return to supplier');
   const number = await nextDocNumber(tx, 'DEBIT_NOTE', input.date);
   const ret = await tx.supplierReturn.create({ data: { number, date: dayToDate(input.date)!, supplierId: sup.id, reason: input.reason, note: input.note ?? null, createdById: actor.id } });
   const loc = await defaultLocationId(tx);

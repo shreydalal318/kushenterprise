@@ -15,3 +15,4 @@ export { runSurgeryReminders, startSurgeryReminderSchedule } from './services/re
 export { buildReportWorkbook, type SheetSpec } from './services/report-excel';
 export { tallyMastersXml, tallyVouchersXml } from './services/integrations/tally';
 export { verifyShareToken } from './services/integrations/share';
+export { booksReportHtml, htmlToPdf, isBooksReport, ledgerAccountHtml, voucherHtml, BOOKS_REPORTS, type BooksReport } from './services/accounts/books-print';

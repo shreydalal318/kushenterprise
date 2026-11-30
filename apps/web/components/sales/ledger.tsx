@@ -56,7 +56,7 @@ export function CustomerLedger({ customerId }: { customerId: string }) {
             {d.rows.length === 0 && <EmptyRow cols={7}>No entries in this period.</EmptyRow>}
             {d.rows.map((e) => {
               const h = href(e);
-              const t = tallyLedgerLine(e.type, e.mode);
+              const t = tallyLedgerLine(e.type, e.mode, e.other);
               return (
                 <Tr key={`${e.type}-${e.id}`} className={e.type === 'CANCELLED_INVOICE' ? 'text-muted' : ''}>
                   <Td className="whitespace-nowrap">{tallyDate(e.date)}</Td>

@@ -1,6 +1,7 @@
 import { TRPCError } from '@trpc/server';
 import { computeGst, financialYear, round2 } from '@kush/core';
 import type { Tx } from '@kush/db';
+import { assertOpenPeriod } from '../accounts/lock';
 import { postCreditNote } from '../accounts/posting';
 import { logActivity } from '../activity';
 import { dayToDate, isoDay, num } from '../num';
@@ -33,6 +34,8 @@ export async function createCreditNote(tx: Tx, input: CreditNoteInput, actor: { 
   const inv = await tx.invoice.findUnique({ where: { id: input.invoiceId }, include: { lines: true, customer: true } });
   if (!inv) throw new TRPCError({ code: 'NOT_FOUND', message: 'Invoice not found' });
   if (inv.status === 'CANCELLED') throw new TRPCError({ code: 'BAD_REQUEST', message: 'Cancelled invoices cannot be credited' });
+  if (inv.isOpening) throw new TRPCError({ code: 'BAD_REQUEST', message: `${inv.number} is an opening balance bill from Tally with no items to return; record the adjustment as a journal in Accounts` });
+  await assertOpenPeriod(tx, input.date, 'A credit note');
   const credited = await tx.creditNoteLine.groupBy({ by: ['invoiceLineId'], where: { creditNote: { invoiceId: inv.id } }, _sum: { qty: true } });
   const done = new Map(credited.map((c) => [c.invoiceLineId!, c._sum.qty ?? 0]));
   // A lens that already came back on an earlier credit note can't come back again (5 sold, 3 back, then the other 2).

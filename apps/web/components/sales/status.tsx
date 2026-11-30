@@ -9,3 +9,5 @@ const O_TONE: Record<OrderStatus, 'ok' | 'warn' | 'danger' | 'neutral' | 'teal' 
 export const OrderBadge = ({ status }: { status: OrderStatus }) => <Badge tone={O_TONE[status]}>{ORDER_STATUS_LABEL[status]}</Badge>;
 /** A doctor's words: Order placed / Invoice ready / On the way / Delivered. */
 export const CustomerOrderBadge = ({ status }: { status: OrderStatus }) => <Badge tone={O_TONE[status]}>{CUSTOMER_ORDER_STATUS_LABEL[status]}</Badge>;
+/** A bill brought over from Tally's bill-wise opening balances: no lines and no PDF, but it is still owed. */
+export const OpeningBadge = () => <Badge tone="warn">Opening balance bill</Badge>;

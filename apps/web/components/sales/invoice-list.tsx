@@ -11,7 +11,7 @@ import { errorMessage } from '@/lib/errors';
 import { rupees } from '@/lib/format';
 import { trpc } from '@/lib/trpc';
 import { useMe } from '@/lib/use-me';
-import { PaymentBadge } from './status';
+import { OpeningBadge, PaymentBadge } from './status';
 
 const sel = 'h-10 rounded-lg border border-line bg-white px-3 text-sm';
 
@@ -24,7 +24,8 @@ export function InvoiceList() {
   const [to, setTo] = useState('');
   const list = trpc.invoices.list.useQuery({ q: q || undefined, status: status || undefined, from: from || undefined, to: to || undefined }, { enabled: tab === 'invoices' });
   const cns = trpc.creditNotes.list.useQuery({ from: from || undefined, to: to || undefined }, { enabled: tab === 'credit' && (can('CREATE_TAX_INVOICE') || can('RECORD_PAYMENTS')) });
-  const total = list.data?.filter((r) => r.status !== 'CANCELLED').reduce((t, r) => t + r.total, 0) ?? 0;
+  // Opening balance bills (from Tally) are still owed, but were not billed in this period.
+  const total = list.data?.filter((r) => r.status !== 'CANCELLED' && !r.isOpening).reduce((t, r) => t + r.total, 0) ?? 0;
   const due = list.data?.reduce((t, r) => t + r.due, 0) ?? 0;
   return (
     <>
@@ -56,7 +57,7 @@ export function InvoiceList() {
           <li key={r.id}>
             <Link href={`/app/invoices/${r.id}`} className="block rounded-xl border border-line bg-white px-4 py-3 active:bg-aqua-50">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0"><p className="font-mono text-sm font-medium text-navy">{r.number}</p><p className="truncate font-medium">{r.customer.name}</p></div>
+                <div className="min-w-0"><p className="font-mono text-sm font-medium text-navy">{r.number}</p><p className="truncate font-medium">{r.customer.name}</p>{r.isOpening && <OpeningBadge />}</div>
                 <PaymentBadge status={r.status} />
               </div>
               <p className="mt-2 flex justify-between gap-2 text-xs text-muted">
@@ -85,7 +86,7 @@ export function InvoiceList() {
               {!list.data && <LoadingRow cols={7} error={list.error} />}{list.data?.length === 0 && <EmptyRow cols={7}>No invoices yet.</EmptyRow>}
               {list.data?.map((r) => (
                 <Tr key={r.id} className="hover:bg-aqua-50/60">
-                  <Td><Link href={`/app/invoices/${r.id}`} className="font-mono text-sm font-medium text-navy hover:underline">{r.number}</Link><div className="text-xs text-muted">{r.taxType === 'INTER_STATE' ? 'IGST' : 'CGST + SGST'}</div></Td>
+                  <Td><Link href={`/app/invoices/${r.id}`} className="font-mono text-sm font-medium text-navy hover:underline">{r.number}</Link>{r.isOpening ? <div><OpeningBadge /></div> : <div className="text-xs text-muted">{r.taxType === 'INTER_STATE' ? 'IGST' : 'CGST + SGST'}</div>}</Td>
                   <Td>{formatDate(r.date)}</Td>
                   <Td>{r.customer.name}</Td>
                   <Td className={cn('num font-semibold', r.status === 'CANCELLED' && 'text-muted line-through')}>{rupees(r.total)}</Td>

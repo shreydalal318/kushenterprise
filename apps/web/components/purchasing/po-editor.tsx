@@ -48,7 +48,7 @@ export function PoEditor({ poId }: { poId?: string }) {
   const supplier = suppliers.data?.find((s) => s.id === head.supplierId);
   const rates = trpc.purchaseOrders.rates.useQuery({ supplierId: head.supplierId || null, variantIds: lines.map((l) => l.variantId) }, { enabled: lines.length > 0 });
   const rateOf = (l: PoLine) => l.rate ?? rates.data?.[l.variantId]?.rate ?? null;
-  const suggestions = trpc.purchaseOrders.suggestions.useQuery({ supplierId: head.supplierId || null }, { enabled: showSuggest });
+  const suggestions = trpc.purchaseOrders.suggestions.useQuery({ supplierId: head.supplierId || null, productId: params.get('product') || null }, { enabled: showSuggest });
   const [picked, setPicked] = useState<Record<string, number>>({});
 
   const totals = useMemo(() => {

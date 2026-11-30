@@ -1,3 +1,4 @@
+import { TRPCError } from '@trpc/server';
 import { can, INVOICE_COPIES, type InvoiceCopy, type Permission } from '@kush/core';
 import { prisma } from '@kush/db';
 import { renderDocument, renderDocumentHtml, type DocKind } from '@kush/api/server';
@@ -45,6 +46,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
     });
   } catch (e) {
     const msg = (e as Error).message;
+    // e.g. an opening balance bill brought over from Tally: it has no PDF.
+    if (e instanceof TRPCError && e.code === 'BAD_REQUEST') return new Response(msg, { status: 400, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     return new Response(/NOT_FOUND|not found/i.test(msg) ? 'Not found' : `Could not create the PDF: ${msg}`, { status: /NOT_FOUND|not found/i.test(msg) ? 404 : 500 });
   }
 }

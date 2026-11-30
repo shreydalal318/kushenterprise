@@ -1,5 +1,5 @@
 import { TRPCError } from '@trpc/server';
-import { istDateString } from '@kush/core';
+import { istDateString, powerTone } from '@kush/core';
 import type { Db, MovementType, Prisma, SerialStatus, Tx } from '@kush/db';
 import { dayToDate, isoDay, num } from './num';
 
@@ -188,6 +188,13 @@ export async function fefoPick(db: Db, variantId: string, qty: number, opts: { l
 /** Effective reorder level: variant override → product → settings default. */
 export const reorderLevelOf = (v: { reorderLevel: number | null; product: { reorderLevel: number | null } }, defaultLevel: number) =>
   v.reorderLevel ?? v.product.reorderLevel ?? defaultLevel;
+
+/**
+ * Is this item due for reordering? Lens powers follow the power grid: only powers we keep (stocked
+ * before, or given a reorder level above 0). Other items once stocked or given a level of their own.
+ */
+export const needsReorder = (v: { reorderLevel: number | null; product: { isLens: boolean } }, qty: number, level: number, everStocked: boolean) =>
+  qty <= level && (v.product.isLens ? powerTone({ qty, level, ownLevel: v.reorderLevel, everStocked }) !== 'none' : everStocked || v.reorderLevel != null);
 
 /** Unit cost for valuation: batch landed cost → variant override → product cost. */
 export const costOf = (b: { unitCost: Prisma.Decimal | null } | null, v: { purchaseCost: Prisma.Decimal | null; product: { purchaseCost: Prisma.Decimal } }) =>

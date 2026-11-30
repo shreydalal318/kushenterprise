@@ -47,14 +47,17 @@ async function writeVoucher(tx: Db, d: VoucherDraft) {
   };
   const existing = await tx.voucher.findUnique({ where: { sourceType_sourceId: { sourceType: d.sourceType, sourceId: d.sourceId } }, select: { id: true } });
   let id: string;
+  // Re-posting keeps bank reconciliation: an entry for the same ledger and amount keeps its bank date.
+  const banked = new Map<string, Date>();
   if (existing) {
+    for (const e of await tx.voucherEntry.findMany({ where: { voucherId: existing.id, reconciledOn: { not: null } }, select: { ledgerId: true, amount: true, reconciledOn: true } })) banked.set(`${e.ledgerId}|${round2(Number(e.amount))}`, e.reconciledOn!);
     await tx.voucherEntry.deleteMany({ where: { voucherId: existing.id } });
     await tx.voucher.update({ where: { id: existing.id }, data });
     id = existing.id;
   } else {
     id = (await tx.voucher.create({ data: { ...data, sourceType: d.sourceType, sourceId: d.sourceId }, select: { id: true } })).id;
   }
-  if (entries.length) await tx.voucherEntry.createMany({ data: entries.map((e, i) => ({ voucherId: id, ledgerId: e.ledgerId, amount: e.amount, billRef: e.billRef ?? null, sl: i + 1 })) });
+  if (entries.length) await tx.voucherEntry.createMany({ data: entries.map((e, i) => ({ voucherId: id, ledgerId: e.ledgerId, amount: e.amount, billRef: e.billRef ?? null, sl: i + 1, reconciledOn: banked.get(`${e.ledgerId}|${round2(e.amount)}`) ?? null })) });
   return { id };
 }
 
@@ -75,6 +78,8 @@ const moneyNote = (mode: PaymentMode, reference: string | null) => `${PAYMENT_MO
 /** Sales: Dr customer; Cr Sales GST r%, Output CGST + SGST (or IGST), Round Off. */
 export async function postInvoice(tx: Db, invoiceId: string) {
   const inv = await tx.invoice.findUniqueOrThrow({ where: { id: invoiceId }, include: { lines: { select: { gstRate: true, amount: true } } } });
+  // An opening bill from Tally is part of the customer's opening balance: it never posts.
+  if (inv.isOpening) { await deleteVoucherFor(tx, 'Invoice', inv.id); return null; }
   const party = await ledgerForCustomer(tx, inv.customerId);
   const lines = gstVoucherEntries('SALES', {
     lines: inv.lines.map((l) => ({ gstRate: num(l.gstRate), amount: num(l.amount) })),
@@ -120,6 +125,8 @@ export async function postReceipt(tx: Db, paymentId: string) {
 /** Purchase: Dr Purchase GST r% (or the line's own ledger), Dr Input taxes; Cr supplier. */
 export async function postPurchaseBill(tx: Db, billId: string) {
   const b = await tx.purchaseBill.findUniqueOrThrow({ where: { id: billId }, include: { supplier: { select: { name: true } }, lines: { select: { gstRate: true, amount: true, ledgerId: true } } } });
+  // An opening bill from Tally is part of the supplier's opening balance: it never posts.
+  if (b.isOpening) { await deleteVoucherFor(tx, 'PurchaseBill', b.id); return null; }
   const party = await ledgerForSupplier(tx, b.supplierId);
   const lines = gstVoucherEntries('PURCHASE', {
     lines: b.lines.map((l) => ({ gstRate: num(l.gstRate), amount: num(l.amount), ledgerId: l.ledgerId })),

@@ -145,7 +145,7 @@ export const settingsRouter = router({
 /** Count documents already numbered in a series (tables arrive in later phases; safe if empty). */
 async function countIssued(tx: Prisma.TransactionClient, docType: string, prefix: string, fy: string): Promise<number> {
   switch (docType) {
-    case 'TAX_INVOICE': return tx.invoice.count({ where: { number: { startsWith: `${prefix}${fy}/` } } });
+    case 'TAX_INVOICE': return tx.invoice.count({ where: { number: { startsWith: `${prefix}${fy}/` }, isOpening: false } }); // Tally opening bills keep Tally's numbers
     case 'PROFORMA': return tx.proforma.count({ where: { number: { startsWith: `${prefix}${fy}/` } } });
     case 'PURCHASE_ORDER': return tx.purchaseOrder.count({ where: { number: { startsWith: `${prefix}${fy}/` } } });
     case 'CREDIT_NOTE': return tx.creditNote.count({ where: { number: { startsWith: `${prefix}${fy}/` } } });

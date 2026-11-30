@@ -194,7 +194,7 @@ export const invoicesRouter = router({
     const out = rows.map((i) => {
       const settled = round2(num(i.amountPaid) + i.creditNotes.reduce((t, c) => t + num(c.grandTotal), 0));
       const status = paymentStatus({ total: num(i.grandTotal), settled, dueDate: isoDay(i.dueDate)!, cancelled: i.status === 'CANCELLED' }, today);
-      return { id: i.id, number: i.number, date: isoDay(i.date), dueDate: isoDay(i.dueDate), customer: i.customer, total: num(i.grandTotal), settled, due: i.status === 'CANCELLED' ? 0 : round2(num(i.grandTotal) - settled), status, taxType: i.taxType, lines: i._count.lines };
+      return { id: i.id, number: i.number, date: isoDay(i.date), dueDate: isoDay(i.dueDate), customer: i.customer, total: num(i.grandTotal), settled, due: i.status === 'CANCELLED' ? 0 : round2(num(i.grandTotal) - settled), status, taxType: i.taxType, lines: i._count.lines, isOpening: i.isOpening };
     });
     return input?.status ? out.filter((r) => r.status === input.status) : out;
   }),
@@ -215,6 +215,7 @@ export const invoicesRouter = router({
     const back = await returnedSerials(ctx.db, i.id);
     return {
       id: i.id, number: i.number, date: isoDay(i.date), dueDate: isoDay(i.dueDate), status: i.status, taxType: i.taxType, customer: i.customer, order: i.order, proforma: i.proforma,
+      isOpening: i.isOpening, referenceNo: i.referenceNo, // isOpening: a bill brought over from Tally's opening balances (no lines, no PDF)
       buyer: i.buyerSnapshot as { name: string; addressLines: string[]; gstin: string | null; stateName: string }, consignee: i.consigneeSnapshot as { name: string; attn: string | null; addressLines: string[]; stateName: string },
       placeOfSupply: i.placeOfSupply, paymentTerms: i.paymentTerms, dispatchedThrough: i.dispatchedThrough, dispatchDocNo: i.dispatchDocNo,
       taxableTotal: num(i.taxableTotal), cgstTotal: num(i.cgstTotal), sgstTotal: num(i.sgstTotal), igstTotal: num(i.igstTotal), roundOff: num(i.roundOff), grandTotal: num(i.grandTotal),

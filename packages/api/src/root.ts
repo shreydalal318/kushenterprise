@@ -1,10 +1,13 @@
 import { accountsRouter } from './routers/accounts';
+import { booksRouter } from './routers/accounts-books';
+import { accountsSetupRouter } from './routers/accounts-setup';
 import { activityRouter } from './routers/activity';
 import { analyticsRouter } from './routers/analytics';
 import { authRouter } from './routers/auth';
 import { customersRouter } from './routers/customers';
 import { deliveriesRouter } from './routers/deliveries';
 import { employeesRouter } from './routers/employees';
+import { importsRouter } from './routers/imports';
 import { integrationsRouter } from './routers/integrations';
 import { inventoryRouter } from './routers/inventory';
 import { notificationsRouter } from './routers/notifications';
@@ -31,6 +34,7 @@ export const appRouter = router({
   pricing: pricingRouter,
   priceLists: priceListsRouter,
   inventory: inventoryRouter,
+  imports: importsRouter,
   scan: scanRouter,
   sales: salesLookupRouter,
   orders: ordersRouter,
@@ -48,6 +52,8 @@ export const appRouter = router({
   integrations: integrationsRouter,
   deliveries: deliveriesRouter,
   accounts: accountsRouter,
+  books: booksRouter,
+  accountsSetup: accountsSetupRouter,
 });
 
 export type AppRouter = typeof appRouter;

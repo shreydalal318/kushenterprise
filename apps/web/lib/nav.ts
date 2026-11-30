@@ -1,7 +1,7 @@
 import { can, isOwner, type Permission, type Principal } from '@kush/core';
 import {
-  Activity, BarChart3, Boxes, ClipboardList, Factory, FileText, LayoutDashboard, Package, PackagePlus, Receipt, ScanLine, Settings, ShoppingCart,
-  Tags, Truck, Users, UserCog, Wallet, Bike, type LucideIcon,
+  Activity, BarChart3, BookOpen, Boxes, Calculator, ClipboardList, Factory, FileText, FileUp, Grid3x3, HandCoins, Landmark, LayoutDashboard, Package, PackagePlus,
+  Receipt, ReceiptText, Scale, ScanLine, Settings, ShieldCheck, ShoppingCart, Tags, Truck, Users, UserCog, Wallet, Bike, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -32,9 +32,11 @@ export const NAV: { section: string; items: NavItem[] }[] = [
     section: 'Inventory',
     items: [
       { href: '/app/stock', label: 'Stock', icon: Boxes },
+      { href: '/app/stock/powers', label: 'Power grid', icon: Grid3x3 },
       { href: '/app/scan', label: 'Scan', icon: ScanLine },
       { href: '/app/stock/receive', label: 'Receive goods', icon: PackagePlus, permission: 'MANAGE_STOCK' },
       { href: '/app/products', label: 'Products', icon: Package },
+      { href: '/app/stock/import', label: 'Import from Excel', icon: FileUp, anyOf: ['MANAGE_PRODUCTS', 'MANAGE_STOCK'] },
     ],
   },
   {
@@ -53,11 +55,23 @@ export const NAV: { section: string; items: NavItem[] }[] = [
       { href: '/app/suppliers', label: 'Suppliers', icon: Factory, anyOf: ['CREATE_PURCHASE_ORDERS', 'MANAGE_STOCK', 'VIEW_PRICES_MARGINS'] },
     ],
   },
+  {
+    section: 'Accounts',
+    items: [
+      { href: '/app/accounts', label: 'Accounts', icon: BookOpen, anyOf: ['VIEW_ACCOUNTS', 'MANAGE_ACCOUNTS'] },
+      { href: '/app/accounts/purchases', label: 'Purchase bills', icon: ReceiptText, anyOf: ['VIEW_ACCOUNTS', 'MANAGE_ACCOUNTS'] },
+      { href: '/app/accounts/supplier-payments', label: 'Supplier payments', icon: HandCoins, anyOf: ['VIEW_ACCOUNTS', 'MANAGE_ACCOUNTS'] },
+      { href: '/app/accounts/payables', label: 'Who we owe', icon: Scale, permission: 'VIEW_ACCOUNTS' },
+      { href: '/app/accounts/bank', label: 'Bank reconciliation', icon: Landmark, permission: 'MANAGE_ACCOUNTS' },
+    ],
+  },
   { section: 'Insights', items: [{ href: '/app/analytics', label: 'Analytics & reports', icon: BarChart3, permission: 'VIEW_ANALYTICS' }] },
   {
     section: 'Admin',
     items: [
       { href: '/app/employees', label: 'Employees', icon: UserCog, ownerOnly: true },
+      { href: '/app/accounts/setup', label: 'Accounts setup', icon: Calculator, ownerOnly: true },
+      { href: '/app/accounts/audit', label: 'Accounts audit trail', icon: ShieldCheck, ownerOnly: true },
       { href: '/app/activity', label: 'Activity log', icon: Activity, ownerOnly: true },
       { href: '/app/settings', label: 'Settings', icon: Settings, ownerOnly: true },
     ],
