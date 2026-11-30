@@ -11,6 +11,7 @@ export { exportPriceSheet, previewPriceImport, type SheetTarget } from './servic
 export { resolveCustomerPrices } from './services/pricing';
 export { renderDocument, renderDocumentHtml, renderStatement, renderStatementHtml, documentSource, type DocKind } from './services/sales/documents';
 export { deliverQueued } from './notify';
+export { runSurgeryReminders, startSurgeryReminderSchedule } from './services/reminders';
 export { buildReportWorkbook, type SheetSpec } from './services/report-excel';
 export { tallyMastersXml, tallyVouchersXml } from './services/integrations/tally';
 export { verifyShareToken } from './services/integrations/share';
